@@ -55,54 +55,91 @@ export function custoDoItem(precoCentavos: number | null, quantidade: number | n
  * Consumo de referência por pessoa por dia, para sugerir a quantidade quando ninguém informou.
  * Valores médios de churrasco/fim de semana em grupo; é só uma sugestão, editável por item.
  */
-const REFERENCIAS: { palavras: string[]; unidade: string; porPessoaDia: number }[] = [
+export type Referencia = {
+  /** Grupo de consumo: itens do mesmo grupo dividem a mesma necessidade (picanha + linguiça = carnes). */
+  grupo: string;
+  rotulo: string;
+  palavras: string[];
+  unidade: string;
+  porPessoaDia: number;
+};
+
+const CARNES = [
+  "picanha",
+  "carne",
+  "costela",
+  "alcatra",
+  "maminha",
+  "fraldinha",
+  "contra",
+  "cupim",
+  "linguiça",
+  "linguica",
+  "frango",
+  "coxa",
+  "asa",
+  "lombo",
+  "pernil",
+  "bisteca",
+];
+
+export const REFERENCIAS: Referencia[] = [
+  { grupo: "carnes", rotulo: "Carnes", palavras: CARNES, unidade: "kg", porPessoaDia: 0.4 },
   {
-    palavras: [
-      "picanha",
-      "carne",
-      "costela",
-      "alcatra",
-      "maminha",
-      "fraldinha",
-      "contra",
-      "cupim",
-      "linguiça",
-      "linguica",
-      "frango",
-      "coxa",
-      "asa",
-      "lombo",
-      "pernil",
-      "bisteca",
-    ],
-    unidade: "kg",
-    porPessoaDia: 0.4,
+    grupo: "pao-de-alho",
+    rotulo: "Pão de alho",
+    palavras: ["pão de alho", "pao de alho"],
+    unidade: "un",
+    porPessoaDia: 1,
   },
-  { palavras: ["pão de alho", "pao de alho"], unidade: "un", porPessoaDia: 1 },
-  { palavras: ["pão", "pao"], unidade: "un", porPessoaDia: 3 },
-  { palavras: ["cerveja", "chopp", "chope"], unidade: "L", porPessoaDia: 1.5 },
-  { palavras: ["cerveja"], unidade: "lata", porPessoaDia: 4 },
-  { palavras: ["cerveja"], unidade: "long neck", porPessoaDia: 4 },
-  { palavras: ["vinho"], unidade: "garrafa", porPessoaDia: 0.25 },
-  { palavras: ["refrigerante", "refri"], unidade: "L", porPessoaDia: 0.6 },
-  { palavras: ["refrigerante", "refri"], unidade: "lata", porPessoaDia: 2 },
-  { palavras: ["água", "agua"], unidade: "L", porPessoaDia: 1.5 },
-  { palavras: ["suco"], unidade: "L", porPessoaDia: 0.3 },
-  { palavras: ["leite"], unidade: "L", porPessoaDia: 0.2 },
-  { palavras: ["café", "cafe"], unidade: "g", porPessoaDia: 15 },
-  { palavras: ["arroz"], unidade: "kg", porPessoaDia: 0.1 },
-  { palavras: ["feijão", "feijao"], unidade: "kg", porPessoaDia: 0.08 },
-  { palavras: ["farofa", "farinha"], unidade: "kg", porPessoaDia: 0.05 },
-  { palavras: ["queijo", "muçarela", "mussarela"], unidade: "kg", porPessoaDia: 0.05 },
-  { palavras: ["presunto", "peito de peru"], unidade: "kg", porPessoaDia: 0.04 },
-  { palavras: ["ovo"], unidade: "un", porPessoaDia: 1 },
-  { palavras: ["ovo"], unidade: "dúzia", porPessoaDia: 0.1 },
-  { palavras: ["gelo"], unidade: "kg", porPessoaDia: 1 },
-  { palavras: ["carvão", "carvao"], unidade: "kg", porPessoaDia: 0.3 },
-  { palavras: ["papel higiênico", "papel higienico"], unidade: "rolo", porPessoaDia: 0.5 },
-  { palavras: ["copo"], unidade: "un", porPessoaDia: 4 },
-  { palavras: ["prato"], unidade: "un", porPessoaDia: 2 },
-  { palavras: ["guardanapo"], unidade: "un", porPessoaDia: 5 },
+  { grupo: "pao", rotulo: "Pão", palavras: ["pão", "pao"], unidade: "un", porPessoaDia: 3 },
+  { grupo: "cerveja", rotulo: "Cerveja", palavras: ["cerveja", "chopp", "chope"], unidade: "L", porPessoaDia: 1.5 },
+  { grupo: "cerveja", rotulo: "Cerveja", palavras: ["cerveja"], unidade: "lata", porPessoaDia: 4 },
+  { grupo: "cerveja", rotulo: "Cerveja", palavras: ["cerveja"], unidade: "long neck", porPessoaDia: 4 },
+  { grupo: "vinho", rotulo: "Vinho", palavras: ["vinho"], unidade: "garrafa", porPessoaDia: 0.25 },
+  {
+    grupo: "refrigerante",
+    rotulo: "Refrigerante",
+    palavras: ["refrigerante", "refri"],
+    unidade: "L",
+    porPessoaDia: 0.6,
+  },
+  {
+    grupo: "refrigerante",
+    rotulo: "Refrigerante",
+    palavras: ["refrigerante", "refri"],
+    unidade: "lata",
+    porPessoaDia: 2,
+  },
+  { grupo: "agua", rotulo: "Água", palavras: ["água", "agua"], unidade: "L", porPessoaDia: 1.5 },
+  { grupo: "suco", rotulo: "Suco", palavras: ["suco"], unidade: "L", porPessoaDia: 0.3 },
+  { grupo: "leite", rotulo: "Leite", palavras: ["leite"], unidade: "L", porPessoaDia: 0.2 },
+  { grupo: "cafe", rotulo: "Café", palavras: ["café", "cafe"], unidade: "g", porPessoaDia: 15 },
+  { grupo: "arroz", rotulo: "Arroz", palavras: ["arroz"], unidade: "kg", porPessoaDia: 0.1 },
+  { grupo: "feijao", rotulo: "Feijão", palavras: ["feijão", "feijao"], unidade: "kg", porPessoaDia: 0.08 },
+  { grupo: "farofa", rotulo: "Farofa", palavras: ["farofa", "farinha"], unidade: "kg", porPessoaDia: 0.05 },
+  {
+    grupo: "queijo",
+    rotulo: "Queijo",
+    palavras: ["queijo", "muçarela", "mussarela"],
+    unidade: "kg",
+    porPessoaDia: 0.05,
+  },
+  { grupo: "frios", rotulo: "Frios", palavras: ["presunto", "peito de peru"], unidade: "kg", porPessoaDia: 0.04 },
+  { grupo: "ovo", rotulo: "Ovos", palavras: ["ovo"], unidade: "un", porPessoaDia: 1 },
+  { grupo: "ovo", rotulo: "Ovos", palavras: ["ovo"], unidade: "dúzia", porPessoaDia: 0.1 },
+  { grupo: "gelo", rotulo: "Gelo", palavras: ["gelo"], unidade: "kg", porPessoaDia: 1 },
+  { grupo: "carvao", rotulo: "Carvão", palavras: ["carvão", "carvao"], unidade: "kg", porPessoaDia: 0.3 },
+  {
+    grupo: "papel-higienico",
+    rotulo: "Papel higiênico",
+    palavras: ["papel higiênico", "papel higienico"],
+    unidade: "rolo",
+    porPessoaDia: 0.5,
+  },
+  { grupo: "copo", rotulo: "Copos", palavras: ["copo"], unidade: "un", porPessoaDia: 4 },
+  { grupo: "prato", rotulo: "Pratos", palavras: ["prato"], unidade: "un", porPessoaDia: 2 },
+  { grupo: "guardanapo", rotulo: "Guardanapos", palavras: ["guardanapo"], unidade: "un", porPessoaDia: 5 },
 ];
 
 /** Consumo de referência por pessoa por dia pelo nome e unidade do item (null se não souber). */

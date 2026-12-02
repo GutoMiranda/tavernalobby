@@ -4,6 +4,7 @@ import Link from "next/link";
 import { Dica } from "@/components/dica";
 import { Ajuda } from "@/components/ajuda";
 import { IconeMantimentos } from "@/components/icones";
+import { AvaliadorDespensa } from "@/components/armazem/avaliador-despensa";
 import { GavetaNovoItem } from "@/components/armazem/gaveta-novo-item";
 import { type LinhaArmazem, TabelaArmazem } from "@/components/armazem/tabela-armazem";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
@@ -19,11 +20,18 @@ export default async function ArmazemPage({ params }: { params: Promise<{ id: st
   const { id } = await params;
   const { supabase, pessoa } = await exigirMembro();
   const dados = await carregarAventura(supabase, id);
-  const { despensa, pessoasRateio, totalDias } = await carregarCustos(supabase, dados);
+  const { despensa, pessoasRateio, totalDias, periodo } = await carregarCustos(supabase, dados);
 
   const comida = pessoasDia(pessoasRateio, false, totalDias ?? 1);
   const bebida = pessoasDia(pessoasRateio, true, totalDias ?? 1);
   const { alimentacaoCentavos, alcoolCentavos } = custosDoArmazem(despensa);
+  const presentes = pessoasRateio.filter((p) => p.vai);
+  const presenca = {
+    pessoasDiaComida: comida,
+    pessoasDiaAlcool: bebida,
+    pessoas: presentes.length,
+    bebem: presentes.filter((p) => !p.crianca && p.alcool).length,
+  };
   const podeExcluirTudo = (await getPermissoes()).armazem.excluir;
 
   const linhas: LinhaArmazem[] = despensa.map((i) => {
@@ -52,7 +60,17 @@ export default async function ArmazemPage({ params }: { params: Promise<{ id: st
                 valor total entra em Custos e é dividido entre quem vai; bebida alcoólica só entre quem bebe.
               </Dica>
             </CardTitle>
-            <GavetaNovoItem eventoId={id} />
+            <div className="flex flex-wrap gap-2">
+              <AvaliadorDespensa
+                eventoId={id}
+                itens={despensa}
+                presenca={presenca}
+                membros={pessoasRateio.length}
+                dias={totalDias}
+                fonteDias={periodo?.fonte ?? null}
+              />
+              <GavetaNovoItem eventoId={id} />
+            </div>
           </div>
           <Ajuda resumo="Tudo o que vamos comprar e quanto custa.">
             O custo entra sozinho na divisão de{" "}

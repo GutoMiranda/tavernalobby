@@ -127,3 +127,30 @@ export async function removerItensArmazem(_: EstadoAcao, d: FormData): Promise<E
       (negados ? ` ${negados} não ${negados === 1 ? "pôde" : "puderam"} ser excluídos (sem permissão).` : ""),
   };
 }
+
+/** Aplica de uma vez as quantidades propostas pelo avaliador da despensa (pares "id" + "quantidade"). */
+export async function aplicarAjustesArmazem(_: EstadoAcao, d: FormData): Promise<EstadoAcao> {
+  const { supabase } = await exigirMembro();
+  const eventId = txt(d, "evento", 40);
+  if (!UUID.test(eventId)) return { erro: "Aventura inválida." };
+  const ids = d.getAll("id").map(String);
+  const quantidades = d.getAll("quantidade").map((q) => Number(String(q).replace(",", ".")));
+  const pares = ids
+    .map((id, i) => ({ id, quantidade: Math.round((quantidades[i] ?? 0) * 100) / 100 }))
+    .filter((p) => UUID.test(p.id) && Number.isFinite(p.quantidade) && p.quantidade > 0 && p.quantidade <= 99999)
+    .slice(0, 500);
+  if (pares.length === 0) return { erro: "Nenhum ajuste para aplicar." };
+  let feitos = 0;
+  for (const p of pares) {
+    const { data, error } = await supabase
+      .from("pantry_items")
+      .update({ quantity: p.quantidade })
+      .eq("id", p.id)
+      .eq("event_id", eventId)
+      .select("id");
+    if (error) return { erro: mensagemErro(error) };
+    feitos += data?.length ?? 0;
+  }
+  atualizar(eventId);
+  return { ok: `${feitos} ${feitos === 1 ? "quantidade ajustada" : "quantidades ajustadas"}.` };
+}
