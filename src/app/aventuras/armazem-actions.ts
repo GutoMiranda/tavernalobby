@@ -1,6 +1,7 @@
 "use server";
 
 import { revalidarAventura } from "@/lib/revalidar";
+import { conferirItem, LIMITE_LINHAS } from "@/lib/armazem-planilha";
 import { exigirMembro } from "@/lib/auth";
 import { reaisParaCentavos } from "@/lib/dinheiro";
 import { type EstadoAcao, mensagemErro } from "@/lib/erros";
@@ -126,4 +127,54 @@ export async function removerItensArmazem(_: EstadoAcao, d: FormData): Promise<E
       `${feitos} ${feitos === 1 ? "item excluído" : "itens excluídos"}.` +
       (negados ? ` ${negados} não ${negados === 1 ? "pôde" : "puderam"} ser excluídos (sem permissão).` : ""),
   };
+}
+
+/**
+ * Importa itens da planilha: insere os novos e substitui os duplicados que o usuário escolheu.
+ * O navegador já analisou o arquivo; aqui cada item é conferido de novo (nunca confie no cliente).
+ * Os duplicados são casados pelo id do item existente, então o RLS e o evento continuam valendo.
+ */
+export async function importarItensArmazem(
+  eventId: string,
+  novos: unknown[],
+  substituir: { id: string; item: unknown }[],
+): Promise<EstadoAcao> {
+  const { supabase, pessoa } = await exigirMembro();
+  if (!UUID.test(eventId)) return { erro: "Aventura inválida." };
+  if (!Array.isArray(novos) || !Array.isArray(substituir) || novos.length + substituir.length > LIMITE_LINHAS) {
+    return { erro: `Envie no máximo ${LIMITE_LINHAS} itens por vez.` };
+  }
+  const inserir = novos.map(conferirItem);
+  const trocar = substituir.map((s) => ({ id: s?.id, item: conferirItem(s?.item) }));
+  if (inserir.some((i) => !i) || trocar.some((t) => !t.item || typeof t.id !== "string" || !UUID.test(t.id))) {
+    return { erro: "Algum item veio com dados inválidos. Analise o arquivo de novo." };
+  }
+  if (inserir.length + trocar.length === 0) return { erro: "Nada para importar." };
+
+  if (inserir.length) {
+    const { error } = await supabase
+      .from("pantry_items")
+      .insert(inserir.map((i) => ({ ...i!, event_id: eventId, created_by: pessoa.id })));
+    if (error) return { erro: mensagemErro(error) };
+  }
+  let trocados = 0;
+  for (const t of trocar) {
+    const { data, error } = await supabase
+      .from("pantry_items")
+      .update(t.item!)
+      .eq("id", t.id)
+      .eq("event_id", eventId)
+      .select("id");
+    if (error) {
+      atualizar(eventId);
+      return { erro: `${inserir.length} adicionados, mas parei ao substituir: ${mensagemErro(error)}` };
+    }
+    trocados += data?.length ?? 0;
+  }
+  atualizar(eventId);
+  const partes = [];
+  if (inserir.length)
+    partes.push(`${inserir.length} ${inserir.length === 1 ? "item adicionado" : "itens adicionados"}`);
+  if (trocar.length) partes.push(`${trocados} ${trocados === 1 ? "substituído" : "substituídos"}`);
+  return { ok: `Importação concluída: ${partes.join(" e ")}.` };
 }

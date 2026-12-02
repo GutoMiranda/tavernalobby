@@ -5,6 +5,7 @@ import { Dica } from "@/components/dica";
 import { Ajuda } from "@/components/ajuda";
 import { IconeMantimentos } from "@/components/icones";
 import { GavetaNovoItem } from "@/components/armazem/gaveta-novo-item";
+import { PlanilhaArmazem } from "@/components/armazem/planilha-armazem";
 import { type LinhaArmazem, TabelaArmazem } from "@/components/armazem/tabela-armazem";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { exigirMembro, getPermissoes } from "@/lib/auth";
@@ -52,7 +53,23 @@ export default async function ArmazemPage({ params }: { params: Promise<{ id: st
                 valor total entra em Custos e é dividido entre quem vai; bebida alcoólica só entre quem bebe.
               </Dica>
             </CardTitle>
-            <GavetaNovoItem eventoId={id} />
+            <div className="flex flex-wrap gap-2">
+              <PlanilhaArmazem
+                eventoId={id}
+                itens={despensa.map((i) => ({
+                  id: i.id,
+                  name: i.name,
+                  category: i.category,
+                  unit: i.unit ?? "un",
+                  unit_price_cents: i.unit_price_cents,
+                  quantity: i.quantity,
+                  quantity_per_person: i.quantity_per_person,
+                  is_alcoholic: i.is_alcoholic,
+                  cost_cents: i.cost_cents,
+                }))}
+              />
+              <GavetaNovoItem eventoId={id} />
+            </div>
           </div>
           <Ajuda resumo="Tudo o que vamos comprar e quanto custa.">
             O custo entra sozinho na divisão de{" "}
@@ -60,7 +77,8 @@ export default async function ArmazemPage({ params }: { params: Promise<{ id: st
               Custos
             </Link>
             : comida e bebidas sem álcool para todos os adultos que vão; bebidas alcoólicas só para quem marcou na
-            Presença. Edite pelo lápis, exclua pela lixeira ou marque vários para excluir de uma vez.
+            Presença. Edite pelo lápis, exclua pela lixeira ou marque vários para excluir de uma vez. Em “Planilha” você
+            baixa o modelo do Excel, exporta a lista e importa vários itens de uma vez.
           </Ajuda>
         </CardHeader>
         <CardContent className="flex flex-col gap-4">
