@@ -24,7 +24,7 @@ Guia rápido para quem vai usar o site. Termos do tema aparecem com a palavra co
 | Datas | Curta 👍 ou descurta 👎 cada data candidata. Uma reação por pessoa por data. |
 | Estalagens · hospedagens | Sugira opções e reaja. O admin escolhe a final. |
 | Presença | Um adulto confirma por todo o núcleo: quem vai, quantos dias e quem entra no rateio de bebida alcoólica. |
-| Armazém · lista de compras | Itens com unidade, preço por unidade e quantidade. O custo é calculado. A coluna Sugestão diz quanto comprar pelo número de pessoas e dias. |
+| Armazém · lista de compras | Itens com unidade, preço por unidade e quantidade. O custo é calculado. A coluna Sugestão diz quanto comprar pelo número de pessoas e dias. Em "Planilha" dá para baixar o modelo do Excel, exportar a lista e importar vários itens de uma vez. |
 | Custos | Itens de custo e a memória de cálculo da sua parte. Enquanto a data ou a estalagem não forem definidas, usa a mais votada como prévia. |
 | Baú · caixinha | Saldo, meta, plano de depósitos e como pagar. |
 
