@@ -56,6 +56,7 @@ describe("AvaliadorDespensa", () => {
     fireEvent.click(screen.getByLabelText(/Outra quantidade/));
     fireEvent.change(screen.getByLabelText("Pessoas"), { target: { value: "5" } });
     expect(screen.getByText("Na medida")).toBeTruthy();
+    expect(screen.getByText(/Vocês precisam para 5 pessoas/).textContent).toContain("100%");
     expect(screen.getByText(/data mais votada, prévia/)).toBeTruthy();
   });
 });

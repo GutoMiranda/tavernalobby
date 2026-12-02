@@ -262,11 +262,11 @@ export function AvaliadorDespensa({ eventoId, itens, presenca, membros, dias, fo
           )}
 
           <p className="text-xs text-muted-foreground">
-            Como funciona: cada item rende quantidade ÷ consumo por pessoa por dia (o que você informou ou a referência
-            do site). Itens parecidos somam (picanha + linguiça = Carnes). Até {FOLGA_PERCENTUAL}% acima do necessário
-            conta como na medida. Os ajustes mantêm a proporção entre os itens do grupo e arredondam para cima (kg e L
-            em 1 casa; latas, pacotes e unidades inteiras). Comida conta todos, inclusive crianças; álcool, só quem
-            bebe.
+            Como funciona: pessoa-dia é uma pessoa comendo por um dia (15 pessoas × 4 dias = 60 pessoas-dia). Cada item
+            rende quantidade ÷ consumo por pessoa por dia (o que você informou ou a referência do site). Itens parecidos
+            somam (picanha + linguiça = Carnes). Até {FOLGA_PERCENTUAL}% acima do necessário conta como na medida. Os
+            ajustes mantêm a proporção entre os itens do grupo e arredondam para cima (kg e L em 1 casa; latas, pacotes
+            e unidades inteiras). Comida conta todos, inclusive crianças; álcool, só quem bebe.
           </p>
         </div>
       </Gaveta>
@@ -303,8 +303,10 @@ function Grupo({
         </p>
       ) : (
         <p className="text-muted-foreground">
-          Dá para {g.servePessoas} {g.servePessoas === 1 ? "pessoa" : "pessoas"} por {dias}{" "}
-          {dias === 1 ? "dia" : "dias"} ({num(g.coberturaPessoasDia)} de {g.necessidadePessoasDia} pessoas-dia).
+          Dá para {g.servePessoas} {g.servePessoas === 1 ? "pessoa" : "pessoas"} nos {dias}{" "}
+          {dias === 1 ? "dia" : "dias"}. Vocês precisam para {num(g.necessidadePessoasDia / dias)}{" "}
+          {g.necessidadePessoasDia === dias ? "pessoa" : "pessoas"}: a lista cobre{" "}
+          <strong>{Math.floor((g.coberturaPessoasDia * 100) / g.necessidadePessoasDia)}%</strong> do necessário.
         </p>
       )}
       <ul className="mt-2 flex flex-col gap-2">
