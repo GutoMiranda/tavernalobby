@@ -9,6 +9,13 @@ import { FASES, type Fase } from "@/lib/aventura";
 import { lerDatasCandidatas } from "@/lib/datas-candidatas";
 import { reaisParaCentavos } from "@/lib/dinheiro";
 import { type EstadoAcao, mensagemErro } from "@/lib/erros";
+import {
+  avisarDataDefinida,
+  avisarEstalagemDefinida,
+  avisarNovaAventura,
+  avisarNovaEstalagem,
+  avisarPrimeiroVoto,
+} from "@/lib/discord/avisos";
 
 function txt(d: FormData, campo: string, max = 200) {
   return String(d.get(campo) ?? "")
@@ -72,6 +79,7 @@ export async function criarAventura(_: EstadoAcao, d: FormData): Promise<EstadoA
       .insert(datas.map((x) => ({ ...x, event_id: data.id, created_by: pessoa.id })));
     if (e2) return { erro: `A aventura foi criada, mas as datas não: ${mensagemErro(e2)}` };
   }
+  avisarNovaAventura(data.id);
   revalidatePath("/aventuras");
   revalidatePath("/mestre", "layout");
   redirect(`/mestre/aventuras/${data.id}/datas`);
@@ -194,6 +202,7 @@ export async function fecharDatas(_: EstadoAcao, d: FormData): Promise<EstadoAca
     })
     .eq("id", eventId);
   if (error) return { erro: mensagemErro(error) };
+  avisarDataDefinida(eventId, opcao.id);
   revalidarAventura(eventId);
   return { ok: avanca ? "Data definida! A aventura seguiu para a escolha da estalagem." : "Data trocada." };
 }
@@ -224,6 +233,8 @@ export async function reagir(_: EstadoAcao, d: FormData): Promise<EstadoAcao> {
     error = r.error;
     if (!error && !r.count) {
       ({ error } = await supabase.from(tabela).insert({ [coluna]: alvo, person_id: pessoa.id, value: valor }));
+      if (!error)
+        avisarPrimeiroVoto(txt(d, "evento", 40), tipo === "data" ? "datas" : "estalagens", pessoa.id, pessoa.name);
     }
   }
   if (error) return { erro: mensagemErro(error) };
@@ -273,10 +284,13 @@ export async function adicionarEstalagem(_: EstadoAcao, d: FormData): Promise<Es
   const eventId = txt(d, "evento", 40);
   const r = camposEstalagem(d);
   if ("erro" in r) return { erro: r.erro };
-  const { error } = await supabase
+  const { data: nova, error } = await supabase
     .from("accommodations")
-    .insert({ ...r.campos, event_id: eventId, created_by: pessoa.id });
+    .insert({ ...r.campos, event_id: eventId, created_by: pessoa.id })
+    .select("id")
+    .single<{ id: string }>();
   if (error) return { erro: mensagemErro(error) };
+  avisarNovaEstalagem(nova.id, eventId, pessoa.name);
   revalidarAventura(eventId);
   return { ok: "Estalagem adicionada. Agora a party pode reagir!" };
 }
@@ -312,11 +326,13 @@ export async function removerEstalagem(_: EstadoAcao, d: FormData): Promise<Esta
 export async function escolherEstalagem(_: EstadoAcao, d: FormData): Promise<EstadoAcao> {
   const { supabase } = await exigirPermissao("decisao", "editar");
   const eventId = txt(d, "evento", 40);
+  const estalagemId = txt(d, "id", 40);
   const { data, error } = await supabase.rpc("decide_accommodation", {
     p_event_id: eventId,
-    p_accommodation_id: txt(d, "id", 40),
+    p_accommodation_id: estalagemId,
   });
   if (error) return { erro: mensagemErro(error) };
+  avisarEstalagemDefinida(eventId, estalagemId);
   revalidarAventura(eventId);
   return {
     ok:

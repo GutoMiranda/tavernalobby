@@ -3,10 +3,18 @@
  * Aqui só as regras puras; o envio fica em `aviso-entrada-envio.ts`.
  */
 
+import { textoSeguroDiscord } from "./discord/formato";
+
+export { textoSeguroDiscord };
+
 export type PedidoEntrada = { nome: string; email: string | null; quando: Date };
 
 /** Avisa só no primeiro login de quem ficou aguardando, e não para quem veio assumir um perfil da família. */
-export function deveAvisarPedido(p: { status: string | null | undefined; jaAvisado: boolean; destino: string }): boolean {
+export function deveAvisarPedido(p: {
+  status: string | null | undefined;
+  jaAvisado: boolean;
+  destino: string;
+}): boolean {
   if (p.status !== "pending" || p.jaAvisado) return false;
   return !p.destino.startsWith("/familia/aceitar/");
 }
@@ -21,20 +29,7 @@ export function listaDeEmails(texto: string | null | undefined): string[] {
   return [...vistos];
 }
 
-/** Só aceita webhooks do próprio Discord, em https. */
-export function webhookDiscordValido(url: string | null | undefined): boolean {
-  if (!url) return false;
-  try {
-    const u = new URL(url.trim());
-    return (
-      u.protocol === "https:" &&
-      ["discord.com", "discordapp.com", "ptb.discord.com", "canary.discord.com"].includes(u.hostname) &&
-      u.pathname.startsWith("/api/webhooks/")
-    );
-  } catch {
-    return false;
-  }
-}
+export { webhookDiscordValido } from "./discord/formato";
 
 /** Data e hora em São Paulo, dd/mm/aaaa hh:mm. */
 export function dataHoraSaoPaulo(d: Date): string {
@@ -49,14 +44,6 @@ export function dataHoraSaoPaulo(d: Date): string {
   }).formatToParts(d);
   const v = (t: string) => partes.find((p) => p.type === t)?.value ?? "";
   return `${v("day")}/${v("month")}/${v("year")} ${v("hour")}:${v("minute")}`;
-}
-
-/** Tira a formatação do Discord (negrito, links, menções) de textos que vêm do usuário. */
-export function textoSeguroDiscord(texto: string): string {
-  return texto
-    .replace(/[\\*_~`|>#\[\]()]/g, (c) => `\\${c}`)
-    .replace(/@/g, "@​")
-    .slice(0, 200);
 }
 
 export function emailDoPedido(p: PedidoEntrada, site: string): { assunto: string; texto: string } {

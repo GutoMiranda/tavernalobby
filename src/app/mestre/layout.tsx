@@ -13,6 +13,7 @@ export default async function SalaoLayout({ children }: { children: React.ReactN
     { href: "/mestre", rotulo: "Painel", comum: "aventuras", exata: true },
     ...(permissoes.membros.ver ? [{ href: "/mestre/membros", rotulo: "Membros", comum: "aprovação" }] : []),
     ...(permissoes.permissoes.ver ? [{ href: "/mestre/permissoes", rotulo: "Permissões", comum: "por usuário" }] : []),
+    ...(pessoa.is_admin ? [{ href: "/mestre/discord", rotulo: "Discord", comum: "avisos" }] : []),
   ];
   return (
     <div className="flex flex-col gap-5">

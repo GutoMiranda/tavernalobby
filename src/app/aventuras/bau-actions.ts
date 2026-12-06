@@ -7,6 +7,7 @@ import { redirect } from "next/navigation";
 import { revalidarAventura } from "@/lib/revalidar";
 import { exigirAdmin, exigirMembro } from "@/lib/auth";
 import { reaisParaCentavos } from "@/lib/dinheiro";
+import { avisarDeposito } from "@/lib/discord/avisos";
 import { enviarEmail } from "@/lib/email";
 import { type EstadoAcao, mensagemErro } from "@/lib/erros";
 import { urlDoAviso } from "@/lib/finance/infinitepay";
@@ -199,8 +200,10 @@ export async function pagarComInfinitePay(_: EstadoAcao, d: FormData): Promise<E
 /** Tesoureiro/admin confirma uma cobrança da InfinitePay depois de ver o pagamento no app. */
 export async function confirmarCobrancaManual(_: EstadoAcao, d: FormData): Promise<EstadoAcao> {
   const { supabase } = await exigirMembro();
-  const { error } = await supabase.rpc("confirm_pix_checkout_manual", { p_checkout_id: txt(d, "id", 40) });
+  const cobrancaId = txt(d, "id", 40);
+  const { error } = await supabase.rpc("confirm_pix_checkout_manual", { p_checkout_id: cobrancaId });
   if (error) return { erro: mensagemErro(error) };
+  avisarDeposito({ cobrancaId });
   atualizar(txt(d, "evento", 40));
   return { ok: "Confirmado. Loot guardado!" };
 }
@@ -216,8 +219,10 @@ export async function cancelarCobranca(_: EstadoAcao, d: FormData): Promise<Esta
 
 export async function confirmarDeposito(_: EstadoAcao, d: FormData): Promise<EstadoAcao> {
   const { supabase } = await exigirMembro();
-  const { error } = await supabase.rpc("confirm_deposit", { p_transaction_id: txt(d, "id", 40) });
+  const transacaoId = txt(d, "id", 40);
+  const { error } = await supabase.rpc("confirm_deposit", { p_transaction_id: transacaoId });
   if (error) return { erro: mensagemErro(error) };
+  avisarDeposito({ transacaoId });
   atualizar(txt(d, "evento", 40));
   return { ok: "Confirmado. Loot guardado!" };
 }

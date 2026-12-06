@@ -1,38 +1,18 @@
 import "server-only";
 
+import type { SupabaseClient } from "@supabase/supabase-js";
+
+import { emailDoPedido, listaDeEmails, mensagemDiscordDoPedido, type PedidoEntrada } from "./aviso-entrada";
+import { enviarParaDiscord, tipoLigado } from "./discord/enviar";
 import { enviarEmail } from "./email";
-import {
-  emailDoPedido,
-  listaDeEmails,
-  mensagemDiscordDoPedido,
-  webhookDiscordValido,
-  type PedidoEntrada,
-} from "./aviso-entrada";
 import { createAdminClient } from "./supabase/admin";
 
 /** Marca na conta de login que o aviso já saiu (app_metadata: só o servidor pode mudar). */
 export const MARCA_AVISO = "pedido_entrada_avisado_em";
 
-async function enviarDiscord(p: PedidoEntrada, site: string): Promise<boolean> {
-  const url = process.env.DISCORD_WEBHOOK_URL?.trim();
-  if (!url) return false;
-  if (!webhookDiscordValido(url)) {
-    console.error("[aviso-entrada] DISCORD_WEBHOOK_URL não parece um webhook do Discord.");
-    return false;
-  }
-  try {
-    const r = await fetch(url, {
-      method: "POST",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify(mensagemDiscordDoPedido(p, site)),
-      signal: AbortSignal.timeout(8000),
-    });
-    if (!r.ok) console.error(`[aviso-entrada] Discord respondeu ${r.status}.`);
-    return r.ok;
-  } catch (e) {
-    console.error(`[aviso-entrada] Discord falhou: ${e instanceof Error ? e.message : String(e)}`);
-    return false;
-  }
+async function enviarDiscord(p: PedidoEntrada, site: string, admin: SupabaseClient): Promise<boolean> {
+  if (!(await tipoLigado(admin, "pedido_entrada"))) return false;
+  return enviarParaDiscord(mensagemDiscordDoPedido(p, site));
 }
 
 /**
@@ -60,8 +40,10 @@ export async function avisarPedidoDeEntrada(userId: string, p: PedidoEntrada): P
     const site = (process.env.NEXT_PUBLIC_SITE_URL ?? "http://localhost:3000").replace(/\/+$/, "");
     const para = listaDeEmails(process.env.AVISO_ENTRADA_EMAILS || process.env.ADMIN_EMAIL);
     const { assunto, texto } = emailDoPedido(p, site);
-    const [email, discord] = await Promise.all([enviarEmail(para, assunto, texto), enviarDiscord(p, site)]);
-    console.info(`[aviso-entrada] e-mail: ${email ? "enviado" : "não enviado"}; Discord: ${discord ? "enviado" : "não enviado"}.`);
+    const [email, discord] = await Promise.all([enviarEmail(para, assunto, texto), enviarDiscord(p, site, admin)]);
+    console.info(
+      `[aviso-entrada] e-mail: ${email ? "enviado" : "não enviado"}; Discord: ${discord ? "enviado" : "não enviado"}.`,
+    );
   } catch (e) {
     console.error(`[aviso-entrada] falhou: ${e instanceof Error ? e.message : String(e)}`);
   }

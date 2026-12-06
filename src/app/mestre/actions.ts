@@ -3,6 +3,7 @@
 import { revalidatePath } from "next/cache";
 
 import { exigirAdmin, exigirPermissao } from "@/lib/auth";
+import { avisarMembroAprovado } from "@/lib/discord/avisos";
 import { type EstadoAcao, mensagemErro } from "@/lib/erros";
 import { AREAS, normalizarPermissao } from "@/lib/permissoes";
 import { createAdminClient } from "@/lib/supabase/admin";
@@ -18,11 +19,13 @@ function valor(dados: FormData, campo: string, max = 80) {
 export async function decidirMembro(_: EstadoAcao, dados: FormData): Promise<EstadoAcao> {
   const { supabase } = await exigirPermissao("membros", "editar");
   const aprovar = dados.get("decisao") === "aprovar";
+  const pessoaId = valor(dados, "id", 40);
   const { error } = await supabase.rpc("approve_member", {
-    p_person_id: valor(dados, "id", 40),
+    p_person_id: pessoaId,
     p_approve: aprovar,
   });
   if (error) return { erro: mensagemErro(error) };
+  if (aprovar) avisarMembroAprovado(pessoaId);
   revalidatePath("/mestre", "layout");
   return { ok: aprovar ? "Aprovado!" : "Acesso recusado." };
 }
