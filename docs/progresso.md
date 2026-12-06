@@ -78,3 +78,4 @@ Legenda: [ ] a fazer · [~] em andamento · [x] pronto (lint + typecheck + teste
 - 06/12/2026: dono confirmou e-mail e Discord chegando. Mensagem do Discord mais festiva (frases sorteadas de chegada, cores, brasão, emojis e link para aprovar). 280 testes Vitest passando.
 - 06/12/2026: avisos do grupo no Discord (depósitos, meta, estalagens, datas, votos, presença, aventura e membro) e resumo periódico pelo Cron da Vercel, configuráveis no Salão do Mestre → Discord (decisão 117). Migração 26. 297 testes Vitest passando. Aguardando o dono: migração 26 e `CRON_SECRET` na Vercel.
 - 06/12/2026: porcentagem da meta no Discord com 2 casas e barra acendendo com qualquer depósito (decisão 118). 297 testes Vitest passando.
+- 06/12/2026: Baú e Custos com porcentagem de 2 casas e barra da meta avançando desde o primeiro real (decisão 119). 299 testes Vitest passando.

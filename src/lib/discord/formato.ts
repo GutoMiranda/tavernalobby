@@ -44,18 +44,8 @@ export function barraDeProgresso(parte: number, total: number): string {
   return "🟨".repeat(cheios) + "⬛".repeat(10 - cheios);
 }
 
-/**
- * Porcentagem com 2 casas, cortada para baixo (99,999% não vira 100%), em centésimos exatos:
- * R$ 15,00 de R$ 9.096,25 = "0,16%".
- */
-export function porcentagem(parte: number, total: number): string {
-  if (total <= 0 || parte <= 0) return "0%";
-  const centesimos = Math.floor((parte * 10_000) / total);
-  const inteiro = Math.floor(centesimos / 100);
-  const resto = centesimos % 100;
-  const texto = resto === 0 ? String(inteiro) : `${inteiro},${String(resto).padStart(2, "0")}`;
-  return `${texto.replace(/\B(?=(\d{3})+(?!\d))/g, ".")}%`;
-}
+/** Porcentagem com 2 casas, a mesma da tela do Baú. */
+export { porcentagemDaMeta as porcentagem } from "../finance/tesouro";
 
 /** "Ana, Beto e Caio" (com "e mais N" depois do limite). */
 export function listaDeNomes(nomes: string[], limite = 12): string {

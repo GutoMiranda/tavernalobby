@@ -15,6 +15,7 @@ import { carregarCustos, type ItemCusto } from "@/lib/custos-dados";
 import { centavosParaCampo } from "@/lib/dinheiro";
 import { type ItemRateio, NOME_CATEGORIA, type ParteRateio, type RateioItem, elegiveis } from "@/lib/finance/rateio";
 import { depositosDoNucleo, dividirEmParcelas, nomeDoMes, planoDeEconomia } from "@/lib/finance/economia";
+import { porcentagemDaMeta } from "@/lib/finance/tesouro";
 import { formatarCentavos, formatarData, formatarDia, hojeEmSaoPaulo } from "@/lib/format";
 import { contextoDaTela } from "@/lib/telas";
 
@@ -128,7 +129,7 @@ export async function TelaCustos({ id, gerenciar }: { id: string; gerenciar: boo
             />
             <Indicador
               rotulo="Progresso"
-              valor={`${meta ? Math.min(100, Math.floor((deposito.confirmadoCentavos * 100) / meta)) : 0}%`}
+              valor={porcentagemDaMeta(Math.min(deposito.confirmadoCentavos, meta), meta)}
               detalhe="da sua parte"
             />
           </ul>

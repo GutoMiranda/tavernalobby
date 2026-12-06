@@ -3,10 +3,12 @@ import { describe, expect, it } from "vitest";
 import {
   ehDepositoNovo,
   escalaDoTesouro,
+  larguraDaBarra,
   metaAlcancadaAgora,
   MOEDAS_MAXIMAS,
   moedasDaPilha,
   nivelDoTesouro,
+  porcentagemDaMeta,
   posicoesDaPilha,
 } from "./tesouro";
 
@@ -65,5 +67,25 @@ describe("baú desenhado que cresce", () => {
     expect(escalaDoTesouro(50)).toBeCloseTo(0.81);
     expect(escalaDoTesouro(100)).toBeCloseTo(1);
     expect(escalaDoTesouro(300)).toBeCloseTo(1);
+  });
+});
+
+describe("porcentagem e barra da meta", () => {
+  it("todo depósito mexe na porcentagem, com 2 casas cortadas para baixo", () => {
+    expect(porcentagemDaMeta(1_500, 909_625)).toBe("0,16%");
+    expect(porcentagemDaMeta(100, 909_625)).toBe("0,01%");
+    expect(porcentagemDaMeta(123_456, 300_000)).toBe("41,15%");
+    expect(porcentagemDaMeta(299_999, 300_000)).toBe("99,99%");
+    expect(porcentagemDaMeta(300_000, 300_000)).toBe("100%");
+    expect(porcentagemDaMeta(600_000, 300_000)).toBe("200%");
+    expect(porcentagemDaMeta(0, 300_000)).toBe("0%");
+    expect(porcentagemDaMeta(100, 0)).toBe("0%");
+  });
+  it("barra aparece com qualquer valor e só enche ao bater a meta", () => {
+    expect(larguraDaBarra(0, 909_625)).toBe(0);
+    expect(larguraDaBarra(100, 909_625)).toBe(2);
+    expect(larguraDaBarra(150_000, 300_000)).toBe(50);
+    expect(larguraDaBarra(299_999, 300_000)).toBe(99.5);
+    expect(larguraDaBarra(300_000, 300_000)).toBe(100);
   });
 });
