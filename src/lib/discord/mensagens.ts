@@ -51,7 +51,7 @@ export function camposDoBau(b: Bau): Embed["fields"] {
   if (b.metaCentavos > 0)
     campos.push({
       name: "Progresso",
-      value: `${barraDeProgresso(b.arrecadadoCentavos, b.metaCentavos)} **${porcentagem(b.arrecadadoCentavos, b.metaCentavos)}%**`,
+      value: `${barraDeProgresso(b.arrecadadoCentavos, b.metaCentavos)} **${porcentagem(b.arrecadadoCentavos, b.metaCentavos)}**`,
       inline: false,
     });
   return campos;

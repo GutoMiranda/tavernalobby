@@ -11,8 +11,16 @@ const agora = new Date("2026-12-06T12:00:00Z");
 describe("Discord · formato", () => {
   it("barra e porcentagem arredondam para baixo (99,9% não vira 100%)", () => {
     expect(barraDeProgresso(299_900, 300_000)).toBe("🟨".repeat(9) + "⬛");
-    expect(porcentagem(299_999, 300_000)).toBe(99);
-    expect(porcentagem(300_000, 300_000)).toBe(100);
+    expect(barraDeProgresso(299_999, 300_000)).toBe("🟨".repeat(9) + "⬛");
+    expect(barraDeProgresso(1_500, 909_625)).toBe("🟨" + "⬛".repeat(9));
+    expect(barraDeProgresso(0, 909_625)).toBe("⬛".repeat(10));
+    expect(porcentagem(1_500, 909_625)).toBe("0,16%");
+    expect(porcentagem(100, 909_625)).toBe("0,01%");
+    expect(porcentagem(1, 909_625)).toBe("0%");
+    expect(porcentagem(299_999, 300_000)).toBe("99,99%");
+    expect(porcentagem(300_000, 300_000)).toBe("100%");
+    expect(porcentagem(123_456, 300_000)).toBe("41,15%");
+    expect(porcentagem(0, 300_000)).toBe("0%");
     expect(barraDeProgresso(500_000, 300_000)).toBe("🟨".repeat(10));
     expect(barraDeProgresso(10, 0)).toBe("⬛".repeat(10));
   });
@@ -54,7 +62,7 @@ describe("Discord · baú (contas exatas da tela do Baú)", () => {
       "R$ 3.000,00 (soma dos custos)",
       "R$ 1.765,44",
     ]);
-    expect(campos[3].value).toBe("🟨🟨🟨🟨⬛⬛⬛⬛⬛⬛ **41%**");
+    expect(campos[3].value).toBe("🟨🟨🟨🟨⬛⬛⬛⬛⬛⬛ **41,15%**");
   });
 
   it("falta nunca fica negativa e mostra o saldo quando houve saídas", () => {

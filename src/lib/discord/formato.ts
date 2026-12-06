@@ -32,17 +32,29 @@ export function textoSeguroDiscord(texto: string, max = 200): string {
     .slice(0, max);
 }
 
-/** Barra de progresso com 10 quadradinhos (🟨 cheio, ⬛ vazio). Sempre arredonda para baixo. */
+/**
+ * Barra de progresso com 10 quadradinhos (🟨 cheio, ⬛ vazio). Qualquer valor acima de zero já acende
+ * o primeiro; só fica toda cheia ao chegar a 100%.
+ */
 export function barraDeProgresso(parte: number, total: number): string {
   if (total <= 0) return "⬛".repeat(10);
-  const cheios = Math.max(0, Math.min(10, Math.floor((parte * 10) / total)));
+  let cheios = Math.max(0, Math.min(10, Math.floor((parte * 10) / total)));
+  if (parte > 0 && cheios === 0) cheios = 1;
+  if (parte < total && cheios === 10) cheios = 9;
   return "🟨".repeat(cheios) + "⬛".repeat(10 - cheios);
 }
 
-/** Porcentagem inteira, para baixo (99,9% não vira 100%). */
-export function porcentagem(parte: number, total: number): number {
-  if (total <= 0) return 0;
-  return Math.max(0, Math.floor((parte * 100) / total));
+/**
+ * Porcentagem com 2 casas, cortada para baixo (99,999% não vira 100%), em centésimos exatos:
+ * R$ 15,00 de R$ 9.096,25 = "0,16%".
+ */
+export function porcentagem(parte: number, total: number): string {
+  if (total <= 0 || parte <= 0) return "0%";
+  const centesimos = Math.floor((parte * 10_000) / total);
+  const inteiro = Math.floor(centesimos / 100);
+  const resto = centesimos % 100;
+  const texto = resto === 0 ? String(inteiro) : `${inteiro},${String(resto).padStart(2, "0")}`;
+  return `${texto.replace(/\B(?=(\d{3})+(?!\d))/g, ".")}%`;
 }
 
 /** "Ana, Beto e Caio" (com "e mais N" depois do limite). */
