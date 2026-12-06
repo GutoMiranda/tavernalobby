@@ -77,13 +77,17 @@ Pix com confirmação automática no Baú. Taxa zero no Pix pelo link. O dinheir
 4. O aviso automático (webhook) só chega quando o site estiver publicado em https (Vercel, seção 6). Rodando no seu PC, o crédito acontece quando a pessoa volta da página de pagamento.
 5. Não existe ambiente de teste: teste com um Pix real de R$ 1,00.
 
-## 8. Aviso de pedido de entrada (e-mail e Discord)
+## 8. Avisos no Discord e por e-mail
 
-Quando alguém entra pela primeira vez e fica "Aguardando aprovação", o site avisa os admins uma vez só, fora do site. Se algo falhar, a pessoa entra normalmente e o erro só aparece no log.
+**Pedido de entrada**: quando alguém entra pela primeira vez e fica "Aguardando aprovação", o site avisa os admins uma vez só, por e-mail e no Discord. Se algo falhar, a pessoa entra normalmente e o erro só aparece no log.
 
 - **E-mail**: usa o Gmail da seção 5 (`SMTP_USER` e `SMTP_APP_PASSWORD`). Vai para `ADMIN_EMAIL`, ou para a lista em `AVISO_ENTRADA_EMAILS` (separada por vírgula), se você preencher.
 - **Discord**: no servidor, clique com o botão direito no canal → **Editar canal → Integrações → Webhooks → Novo webhook** → dê um nome (ex.: "Taverna") → **Copiar URL do webhook**. Grave em `DISCORD_WEBHOOK_URL` (**segredo**: quem tem a URL consegue escrever no canal). Para trocar de servidor depois, crie outro webhook e troque só essa variável.
-- Na Vercel: **Settings → Environment Variables**, adicione as variáveis e faça **Deployments → ⋯ no mais recente → Redeploy**.
+
+**Avisos do grupo no Discord** (migração 26): depósitos confirmados, meta batida, novas estalagens, estalagem e data definidas, primeiro voto de cada pessoa, presença, nova aventura e novo membro. O Mestre liga e desliga cada um em **Salão do Mestre → Discord**, onde também escolhe de quantos em quantos dias sai o **resumo** (pergaminho com baú, confirmados, dias que faltam e quem falta votar) e pode mandar um teste ou o resumo na hora.
+
+- O resumo usa o agendamento grátis da Vercel (Cron, 1 vez por dia, por volta das 9h). Crie a variável `CRON_SECRET` com um texto aleatório. No PowerShell: `[guid]::NewGuid().ToString("N") + [guid]::NewGuid().ToString("N")` e copie o resultado (**segredo**). A Vercel usa esse valor sozinha para chamar o site.
+- Na Vercel: em **Settings → Environments → Production → Environment Variables**, adicione as variáveis e faça **Deployments → ⋯ no mais recente → Redeploy**.
 
 ## Resumo das variáveis (`.env.local`)
 
@@ -100,4 +104,5 @@ NEXT_PUBLIC_SITE_URL=http://localhost:3000
 INFINITEPAY_HANDLE=
 DISCORD_WEBHOOK_URL=
 AVISO_ENTRADA_EMAILS=
+CRON_SECRET=
 ```

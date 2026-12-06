@@ -6,6 +6,7 @@ import {
   deveConfirmar,
   normalizarHandle,
 } from "@/lib/finance/infinitepay";
+import { avisarDeposito } from "@/lib/discord/avisos";
 import { createAdminClient } from "@/lib/supabase/admin";
 
 const API = "https://api.checkout.infinitepay.io";
@@ -122,5 +123,6 @@ export async function confirmarCobranca(aviso: AvisoInfinitePay): Promise<Result
     p_receipt_url: aviso.receiptUrl,
   });
   if (error) throw new Error(`Falha ao creditar cobrança: ${error.message}`);
+  avisarDeposito({ cobrancaId: c.id });
   return { situacao: "pago", eventId };
 }
