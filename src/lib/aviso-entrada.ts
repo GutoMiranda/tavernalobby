@@ -75,21 +75,49 @@ export function emailDoPedido(p: PedidoEntrada, site: string): { assunto: string
   };
 }
 
-/** Corpo do webhook. `allowed_mentions` vazio: nada no texto consegue marcar @everyone ou alguém. */
-export function mensagemDiscordDoPedido(p: PedidoEntrada, site: string) {
+/** Frases de chegada; `{nome}` vira o nome de quem pediu. */
+export const FRASES_CHEGADA = [
+  "As portas da taverna rangem... **{nome}** está na soleira, de capa molhada e olhar esperançoso!",
+  "Um forasteiro se aproxima! **{nome}** bate três vezes na porta e pede um lugar perto da lareira.",
+  "O sino da porta tocou! **{nome}** quer se juntar à party.",
+  "Os bardos já afinam o alaúde: **{nome}** chegou pedindo para entrar!",
+  "Rolem os dados! **{nome}** tirou 20 natural em Persuasão e pede passagem.",
+  "Um corvo trouxe a carta: **{nome}** deseja um assento à mesa redonda.",
+  "Canecas ao alto! **{nome}** atravessou o reino para chegar à Taverna O Lobby.",
+  "Alerta de nova aventura: **{nome}** está esperando o Mestre abrir a porta!",
+];
+
+const CORES_FESTA = [0xf2b134, 0xe8743b, 0xc0392b, 0x8e44ad, 0x2e86c1, 0x27ae60];
+
+/**
+ * Corpo do webhook, no clima da taverna. `sorteio` (0 a 1) escolhe frase e cor; nos testes é fixo.
+ * `allowed_mentions` vazio: nada no texto consegue marcar @everyone ou alguém.
+ */
+export function mensagemDiscordDoPedido(p: PedidoEntrada, site: string, sorteio = Math.random()) {
+  const nome = textoSeguroDiscord(p.nome) || "Um viajante misterioso";
+  const indice = (n: number) => Math.min(n - 1, Math.floor(Math.max(0, sorteio) * n));
+  const frase = FRASES_CHEGADA[indice(FRASES_CHEGADA.length)].replace("{nome}", nome);
+  const link = `${site}/mestre/membros`;
+  const icone = site.startsWith("https://") ? `${site}/icons/icon-192.png` : undefined;
   return {
-    username: "Taverna O Lobby",
-    content: `🍺 **Novo pedido de entrada na Taverna:** ${textoSeguroDiscord(p.nome)}`,
+    username: "Taverneiro do Lobby",
+    ...(icone ? { avatar_url: icone } : {}),
+    content: "🎉🍺 **TEMOS VISITA NA TAVERNA!** 🍺🎉",
     embeds: [
       {
-        title: "Aprovar ou recusar no Salão do Mestre",
-        url: `${site}/mestre/membros`,
-        color: 0xd4a24c,
+        author: { name: "🛡️ Pedido de entrada · Taverna O Lobby", url: link, ...(icone ? { icon_url: icone } : {}) },
+        title: `⚔️ ${nome} quer entrar na party!`,
+        url: link,
+        description: `${frase}\n\n🎲 **Mestre, a decisão é sua:** [abrir o Salão do Mestre e aprovar](${link})`,
+        color: CORES_FESTA[indice(CORES_FESTA.length)],
+        ...(icone ? { thumbnail: { url: icone } } : {}),
         fields: [
-          { name: "Nome", value: textoSeguroDiscord(p.nome) || "-", inline: true },
-          { name: "E-mail", value: p.email ? textoSeguroDiscord(p.email) : "-", inline: true },
-          { name: "Quando", value: dataHoraSaoPaulo(p.quando), inline: false },
+          { name: "🧙 Aventureiro", value: nome, inline: true },
+          { name: "📜 E-mail", value: p.email ? textoSeguroDiscord(p.email) : "-", inline: true },
+          { name: "🕯️ Chegou em", value: `${dataHoraSaoPaulo(p.quando)} (Brasília)`, inline: false },
         ],
+        footer: { text: "🍻 Que os dados rolem a favor! · Taverna O Lobby" },
+        timestamp: p.quando.toISOString(),
       },
     ],
     allowed_mentions: { parse: [] as string[] },

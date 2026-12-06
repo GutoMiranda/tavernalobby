@@ -4,6 +4,7 @@ import {
   dataHoraSaoPaulo,
   deveAvisarPedido,
   emailDoPedido,
+  FRASES_CHEGADA,
   listaDeEmails,
   mensagemDiscordDoPedido,
   textoSeguroDiscord,
@@ -46,6 +47,21 @@ describe("aviso de pedido de entrada", () => {
     expect(corpo.allowed_mentions.parse).toEqual([]);
     expect(corpo.content).not.toContain("@here");
     expect(corpo.embeds[0].url).toBe("https://site.app/mestre/membros");
+  });
+
+  it("mensagem festiva: frase com o nome, ícone só em https e sorteio dentro da lista", () => {
+    const primeiro = mensagemDiscordDoPedido(pedido, "https://site.app", 0);
+    expect(primeiro.embeds[0].description).toContain(FRASES_CHEGADA[0].replace("{nome}", "Ana Souza"));
+    expect(primeiro.embeds[0].title).toBe("⚔️ Ana Souza quer entrar na party!");
+    expect(primeiro.avatar_url).toBe("https://site.app/icons/icon-192.png");
+    expect(primeiro.embeds[0].timestamp).toBe("2026-12-06T22:40:00.000Z");
+    const ultimo = mensagemDiscordDoPedido(pedido, "http://localhost:3000", 1);
+    expect(ultimo.embeds[0].description).toContain(FRASES_CHEGADA.at(-1)!.replace("{nome}", "Ana Souza"));
+    expect(ultimo.avatar_url).toBeUndefined();
+    expect(ultimo.embeds[0].thumbnail).toBeUndefined();
+    expect(mensagemDiscordDoPedido({ ...pedido, nome: "" }, "https://site.app", 0).embeds[0].title).toContain(
+      "Um viajante misterioso",
+    );
   });
 
   it("e-mail traz nome, e-mail, hora e link para aprovar", () => {
