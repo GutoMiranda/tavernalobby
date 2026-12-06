@@ -29,6 +29,7 @@ import { carregarCustos } from "@/lib/custos-dados";
 import { centavosParaCampo } from "@/lib/dinheiro";
 import { proximoDeposito } from "@/lib/agenda";
 import { avisoPixAtivo, lembreteDoPlano, saldoDoBau } from "@/lib/finance/bau";
+import { larguraDaBarra, porcentagemDaMeta } from "@/lib/finance/tesouro";
 import { depositosDoNucleo, planoDeEconomia, valoresDoDeposito } from "@/lib/finance/economia";
 import { formatarCentavos, formatarData, formatarDataHora, formatarDia, hojeEmSaoPaulo } from "@/lib/format";
 import { handleInfinitePay } from "@/lib/infinitepay";
@@ -314,9 +315,12 @@ export async function TelaBau({ id, gerenciar, retornoPix }: { id: string; geren
                 Arrecadado {formatarCentavos(entradasCentavos)} de {formatarCentavos(meta)}
                 {fundo.goal_cents == null && " (soma dos custos)"}
               </span>
-              <span className="font-display text-lg text-gold">{progresso}%</span>
+              <span className="font-display text-lg text-gold">{porcentagemDaMeta(entradasCentavos, meta)}</span>
             </div>
-            <BarraDaMeta progresso={progresso} />
+            <BarraDaMeta
+              progresso={larguraDaBarra(entradasCentavos, meta)}
+              rotulo={porcentagemDaMeta(entradasCentavos, meta)}
+            />
           </div>
           <ul className="grid grid-cols-2 gap-3 text-sm sm:grid-cols-4">
             <li className="rounded-md bg-surface p-2">
