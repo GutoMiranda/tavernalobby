@@ -53,11 +53,11 @@ describe("aviso de pedido de entrada", () => {
     const primeiro = mensagemDiscordDoPedido(pedido, "https://site.app", 0);
     expect(primeiro.embeds[0].description).toContain(FRASES_CHEGADA[0].replace("{nome}", "Ana Souza"));
     expect(primeiro.embeds[0].title).toBe("⚔️ Ana Souza quer entrar na party!");
-    expect(primeiro.avatar_url).toBe("https://site.app/icons/icon-192.png");
+    expect(primeiro).not.toHaveProperty("username");
+    expect(primeiro).not.toHaveProperty("avatar_url");
     expect(primeiro.embeds[0].timestamp).toBe("2026-12-06T22:40:00.000Z");
     const ultimo = mensagemDiscordDoPedido(pedido, "http://localhost:3000", 1);
     expect(ultimo.embeds[0].description).toContain(FRASES_CHEGADA.at(-1)!.replace("{nome}", "Ana Souza"));
-    expect(ultimo.avatar_url).toBeUndefined();
     expect(ultimo.embeds[0].thumbnail).toBeUndefined();
     expect(mensagemDiscordDoPedido({ ...pedido, nome: "" }, "https://site.app", 0).embeds[0].title).toContain(
       "Um viajante misterioso",

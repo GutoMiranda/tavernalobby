@@ -23,6 +23,13 @@ const RASTREIO = /^(utm_.*|fbclid|gclid|gbraid|wbraid|msclkid|mc_[a-z]+|ref|ref_
 /** No Booking, só estes parâmetros importam para quem abre o link. */
 const BOOKING_MANTER = new Set(["checkin", "checkout", "group_adults", "group_children", "no_rooms"]);
 
+/** No Airbnb, só datas e hóspedes importam. */
+const AIRBNB_MANTER = new Set(["check_in", "check_out", "adults", "children", "infants", "pets"]);
+
+function ehAirbnb(url: URL): boolean {
+  return /(^|\.)airbnb\.[a-z.]+$/i.test(url.hostname);
+}
+
 function ehBooking(url: URL): boolean {
   return /(^|\.)booking\.com$/i.test(url.hostname);
 }
@@ -40,9 +47,9 @@ function lerUrl(link: string): URL | null {
 export function limparLink(link: string): string {
   const url = lerUrl(link);
   if (!url) return link.trim();
-  const booking = ehBooking(url);
+  const manter = ehBooking(url) ? BOOKING_MANTER : ehAirbnb(url) ? AIRBNB_MANTER : null;
   for (const chave of [...url.searchParams.keys()]) {
-    if (booking ? !BOOKING_MANTER.has(chave) : RASTREIO.test(chave)) url.searchParams.delete(chave);
+    if (manter ? !manter.has(chave) : RASTREIO.test(chave)) url.searchParams.delete(chave);
   }
   url.hash = "";
   return url.toString();

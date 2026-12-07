@@ -87,8 +87,7 @@ export function mensagemDiscordDoPedido(p: PedidoEntrada, site: string, sorteio 
   const link = `${site}/mestre/membros`;
   const icone = site.startsWith("https://") ? `${site}/icons/icon-192.png` : undefined;
   return {
-    username: "Taverneiro do Lobby",
-    ...(icone ? { avatar_url: icone } : {}),
+    // Nome e imagem vêm do próprio webhook no Discord (decisão 128).
     content: "🎉🍺 **TEMOS VISITA NA TAVERNA!** 🍺🎉",
     embeds: [
       {

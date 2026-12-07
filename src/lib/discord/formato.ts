@@ -74,9 +74,11 @@ export type Embed = {
   footer?: { text: string };
   timestamp?: string;
 };
+/**
+ * Sem `username` e `avatar_url`: vale o nome e a imagem configurados no próprio webhook do Discord
+ * (decisão 128), para o Mestre trocar por lá sem mexer no site.
+ */
 export type MensagemDiscord = {
-  username: string;
-  avatar_url?: string;
   content?: string;
   embeds: Embed[];
   allowed_mentions: { parse: string[] };
@@ -87,17 +89,14 @@ export function iconeDoSite(site: string): string | undefined {
   return site.startsWith("https://") ? `${site}/icons/icon-192.png` : undefined;
 }
 
-/** Monta a mensagem no padrão da taverna: Taverneiro do Lobby, brasão, rodapé e menções bloqueadas. */
+/** Monta a mensagem no padrão da taverna: rodapé e menções bloqueadas (nome e imagem vêm do webhook). */
 export function mensagem(
-  site: string,
+  _site: string,
   conteudo: string | undefined,
   embeds: Embed[],
   agora: Date = new Date(),
 ): MensagemDiscord {
-  const icone = iconeDoSite(site);
   return {
-    username: "Taverneiro do Lobby",
-    ...(icone ? { avatar_url: icone } : {}),
     ...(conteudo ? { content: conteudo } : {}),
     embeds: embeds.map((e) => ({
       footer: { text: "🍻 Taverna O Lobby" },

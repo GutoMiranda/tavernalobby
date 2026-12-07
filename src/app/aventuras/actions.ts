@@ -8,6 +8,7 @@ import { revalidarAventura } from "@/lib/revalidar";
 import { FASES, type Fase } from "@/lib/aventura";
 import { lerDatasCandidatas } from "@/lib/datas-candidatas";
 import { reaisParaCentavos } from "@/lib/dinheiro";
+import { limparLink } from "@/lib/anuncio-link";
 import { BUCKET_FOTOS, fotosDoTexto, fotosParaApagar } from "@/lib/fotos-estalagem";
 import { BUCKET_FUNDOS, caminhoDeFundoValido } from "@/lib/fundo-aventura";
 import { type EstadoAcao, mensagemErro } from "@/lib/erros";
@@ -295,7 +296,7 @@ function camposEstalagem(d: FormData) {
   return {
     campos: {
       name: nome,
-      url: urlOuNull(linkTexto),
+      url: urlOuNull(linkTexto) && limparLink(linkTexto),
       address: txt(d, "lugar_texto", 300) || null,
       lat: numeroOuNull(d, "lugar_lat"),
       lng: numeroOuNull(d, "lugar_lng"),
