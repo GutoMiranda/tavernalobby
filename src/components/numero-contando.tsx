@@ -13,8 +13,6 @@ function texto(p: Props, fracao: number): string {
   return porcentagemDaMeta(Math.round(p.parte * fracao), p.total);
 }
 
-const DURACAO_MS = 1000;
-
 /**
  * Efeito "Números contando" (decisão 121): o valor sobe de zero até o valor exato quando aparece na tela.
  * O servidor já entrega o valor final (e é ele que o leitor de tela lê); o último quadro é sempre o exato.
@@ -28,7 +26,9 @@ export function NumeroContando(props: Props) {
   useEffect(() => {
     setMostrado(final);
     const el = ref.current;
-    if (!el || efeitoAtivo("numeros") !== "contando" || movimentoReduzido()) return;
+    const modo = efeitoAtivo("numeros");
+    if (!el || modo === "desligado" || movimentoReduzido()) return;
+    const duracao = modo === "rapido" ? 500 : 1000;
     if ((props.tipo === "moeda" ? props.centavos : props.parte) <= 0) return;
     let quadro = 0;
     const obs = new IntersectionObserver(([e]) => {
@@ -36,7 +36,7 @@ export function NumeroContando(props: Props) {
       obs.disconnect();
       const inicio = performance.now();
       const passo = (agora: number) => {
-        const t = Math.min(1, (agora - inicio) / DURACAO_MS);
+        const t = Math.min(1, (agora - inicio) / duracao);
         const suave = 1 - (1 - t) ** 3;
         setMostrado(t >= 1 ? final : texto(props, suave));
         if (t < 1) quadro = requestAnimationFrame(passo);

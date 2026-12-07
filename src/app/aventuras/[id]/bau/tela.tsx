@@ -346,7 +346,7 @@ export async function TelaBau({ id, gerenciar, retornoPix }: { id: string; geren
         </CardContent>
       </Card>
 
-      <Card className="border-bottle/60 lg:row-span-2">
+      <Card className="border-bottle/60 lg:row-span-2" data-acao-principal="Depositar">
         <CardHeader>
           <CardTitle className="flex items-center gap-2">
             <IconeMoedas className="text-gold" /> Depositar no baú

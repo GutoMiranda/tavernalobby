@@ -1,5 +1,7 @@
 import { AoVivo } from "@/components/ao-vivo";
 import { AbasAventura } from "@/components/aventura/abas-aventura";
+import { AcaoFlutuante } from "@/components/aventura/acao-flutuante";
+import { TrilhaFases } from "@/components/aventura/trilha-fases";
 import { BotoesAgenda } from "@/components/aventura/botoes-agenda";
 import { CENA_DA_FASE, CenaQuest, MOLDURA_DA_FASE } from "@/components/cena-quest";
 import { Badge } from "@/components/ui/badge";
@@ -95,6 +97,7 @@ export default async function AventuraLayout({
                 .join(" · ")}
             </span>
           </div>
+          <TrilhaFases fase={evento.phase} />
           {contagem && evento.phase !== "cancelada" && (
             <p className="mt-1 rounded-full border border-gold/50 bg-black/40 px-3 py-0.5 font-display text-lg text-gold">
               {contagem}
@@ -127,7 +130,11 @@ export default async function AventuraLayout({
         />
       </div>
       <AbasAventura id={id} />
-      {children}
+      {/* Efeito "Transição entre abas" (decisão 122): o conteúdo novo entra deslizando ou suave. */}
+      <div data-transicao-aba className="flex flex-col gap-5">
+        {children}
+      </div>
+      <AcaoFlutuante />
     </div>
   );
 }

@@ -14,7 +14,14 @@ export function GavetaNovoItem({ eventoId }: { eventoId: string }) {
   const [aberta, setAberta] = useState(false);
   return (
     <>
-      <Button type="button" onClick={() => setAberta(true)} aria-controls="gaveta-novo-item" aria-expanded={aberta}>
+      <Button
+        type="button"
+        onClick={() => setAberta(true)}
+        aria-controls="gaveta-novo-item"
+        aria-expanded={aberta}
+        data-acao-principal="Novo item"
+        data-acao-clicar
+      >
         <Plus aria-hidden /> Item
       </Button>
       <Gaveta id="gaveta-novo-item" titulo="Novo item na lista" aberta={aberta} onFechar={() => setAberta(false)}>

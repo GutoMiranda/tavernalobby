@@ -6,6 +6,7 @@ import { FundoTaverna } from "@/components/fundo-taverna";
 import { IndicadorNavegacao } from "@/components/indicador-navegacao";
 import { RegistrarServiceWorker } from "@/components/registrar-sw";
 import { SiteHeader } from "@/components/site-header";
+import { VoltarAoTopo } from "@/components/voltar-ao-topo";
 import { atributosEfeitos, EFEITOS_PADRAO, SCRIPT_EFEITOS } from "@/lib/efeitos";
 
 import "./globals.css";
@@ -87,6 +88,7 @@ export default function RootLayout({ children }: Readonly<{ children: React.Reac
         </footer>
         <RegistrarServiceWorker />
         <IndicadorNavegacao />
+        <VoltarAoTopo />
       </body>
     </html>
   );

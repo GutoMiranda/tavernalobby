@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 
-import { atributosEfeitos, EFEITOS_PADRAO, lerEfeitos } from "./efeitos";
+import { atributosEfeitos, BLOCOS_EFEITOS, EFEITOS, EFEITOS_PADRAO, lerEfeitos, NOMES_EFEITOS } from "./efeitos";
 
 describe("lerEfeitos", () => {
   it("usa o padrão quando o aparelho não guardou nada", () => {
@@ -25,12 +25,20 @@ describe("lerEfeitos", () => {
 
 describe("atributosEfeitos", () => {
   it("gera um data-efeito-* por efeito", () => {
-    expect(atributosEfeitos(EFEITOS_PADRAO)).toEqual({
+    const attrs = atributosEfeitos(EFEITOS_PADRAO);
+    expect(Object.keys(attrs)).toHaveLength(NOMES_EFEITOS.length);
+    expect(attrs).toMatchObject({
       "data-efeito-abas": "faixa",
       "data-efeito-entrada": "cascata",
-      "data-efeito-brilho": "vela",
-      "data-efeito-numeros": "contando",
-      "data-efeito-botoes": "selo",
+      "data-efeito-recolher": "lacre",
+      "data-efeito-acao": "flutuante",
     });
+  });
+
+  it("todo padrão é uma variação existente e todo efeito tem bloco", () => {
+    for (const nome of NOMES_EFEITOS) {
+      expect(Object.keys(EFEITOS[nome].variacoes)).toContain(EFEITOS_PADRAO[nome]);
+      expect(Object.keys(BLOCOS_EFEITOS)).toContain(EFEITOS[nome].bloco);
+    }
   });
 });
