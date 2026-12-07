@@ -1,6 +1,6 @@
 "use client";
 
-import { useActionState, useEffect, useRef } from "react";
+import { useActionState, useEffect, useRef, useState } from "react";
 import { useFormStatus } from "react-dom";
 
 import { Button } from "@/components/ui/button";
@@ -31,16 +31,27 @@ export function AcaoForm({
 }: Props) {
   const [estado, executar] = useActionState(action, {});
   const formRef = useRef<HTMLFormElement>(null);
+  // Cada sucesso ganha um número novo, para o selo "Feito!" (efeito "botoes", decisão 121) animar de novo.
+  const [selo, setSelo] = useState(0);
 
   useEffect(() => {
     if (limparAoConcluir && estado.ok) formRef.current?.reset();
+    if (estado.ok) setSelo((n) => n + 1);
   }, [estado, limparAoConcluir]);
 
   return (
     <form ref={formRef} action={executar} className={cn("flex flex-col gap-3", className)}>
       {children}
       <div className="flex flex-wrap items-center gap-3">
-        <BotaoEnviar texto={textoBotao} textoEnviando={textoEnviando} variante={variante} tamanho={tamanho} />
+        <span className="relative inline-flex">
+          <BotaoEnviar texto={textoBotao} textoEnviando={textoEnviando} variante={variante} tamanho={tamanho} />
+          {selo > 0 && estado.ok && (
+            <span key={selo} className="selo-feito" aria-hidden>
+              <span className="selo-feito-cera">✓</span>
+              Feito!
+            </span>
+          )}
+        </span>
         <p role="status" aria-live="polite" className="text-sm">
           {estado.ok && <span className="text-bottle">{estado.ok}</span>}
           {estado.erro && <span className="font-medium text-alert">{estado.erro}</span>}
