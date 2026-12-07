@@ -6,6 +6,7 @@ import { cache } from "react";
 
 import type { Fase, Reacao } from "./aventura";
 import { saldoDoBau } from "./finance/bau";
+import { BUCKET_FUNDOS } from "./fundo-aventura";
 import type { Lancamento } from "./finance/economia";
 
 export type Evento = {
@@ -28,6 +29,8 @@ export type Evento = {
   meeting_lng: number | null;
   meeting_at: string | null;
   meeting_notes: string | null;
+  /** Fundo próprio da carta (bucket privado "fundos-aventura"); null = cena da fase. */
+  cover_path: string | null;
   created_at: string;
 };
 
@@ -57,7 +60,7 @@ export type Nucleo = {
 };
 
 export const COLUNAS_EVENTO =
-  "id, name, description, region, phase, candidate_start, candidate_end, start_date, end_date, chosen_date_option_id, chosen_accommodation_id, date_vote_deadline, accommodation_vote_deadline, meeting_name, meeting_address, meeting_lat, meeting_lng, meeting_at, meeting_notes, created_at";
+  "id, name, description, region, phase, candidate_start, candidate_end, start_date, end_date, chosen_date_option_id, chosen_accommodation_id, date_vote_deadline, accommodation_vote_deadline, meeting_name, meeting_address, meeting_lat, meeting_lng, meeting_at, meeting_notes, cover_path, created_at";
 
 export type PontoEncontro = {
   id: string;
@@ -152,7 +155,26 @@ export const carregarAventura = cache(async (supabase: SupabaseClient, id: strin
   };
 });
 
-export type ResumoDaCarta = { confirmados: number; bauCentavos: number | null; estalagem: string | null };
+export type ResumoDaCarta = {
+  confirmados: number;
+  bauCentavos: number | null;
+  estalagem: string | null;
+  /** URL assinada (1 dia) do fundo próprio da carta, se alguém enviou um. */
+  fundo?: string | null;
+};
+
+/** URLs assinadas dos fundos das cartas (bucket privado), numa chamada só. Caminho → URL. */
+export async function urlsDosFundos(
+  supabase: SupabaseClient,
+  caminhos: (string | null)[],
+): Promise<Map<string, string>> {
+  const lista = [...new Set(caminhos.filter((c): c is string => !!c))];
+  if (lista.length === 0) return new Map();
+  const { data } = await supabase.storage.from(BUCKET_FUNDOS).createSignedUrls(lista, 86_400);
+  const urls = new Map<string, string>();
+  for (const u of data ?? []) if (u.path && u.signedUrl) urls.set(u.path, u.signedUrl);
+  return urls;
+}
 
 /** Números da carta de cada aventura (quadro de missões): confirmados, saldo do baú e estalagem escolhida. */
 export async function resumoDasAventuras(
@@ -165,7 +187,7 @@ export async function resumoDasAventuras(
   );
   if (ids.length === 0) return resumo;
   const escolhidas = eventos.map((e) => e.chosen_accommodation_id).filter((x): x is string => !!x);
-  const [presencas, fundos, estalagens] = await Promise.all([
+  const [presencas, fundos, estalagens, urlsFundo] = await Promise.all([
     supabase
       .from("attendances")
       .select("event_id")
@@ -180,7 +202,12 @@ export async function resumoDasAventuras(
           .in("id", escolhidas)
           .returns<{ id: string; name: string }[]>()
       : Promise.resolve({ data: [] as { id: string; name: string }[] }),
+    urlsDosFundos(
+      supabase,
+      eventos.map((e) => e.cover_path),
+    ),
   ]);
+  for (const e of eventos) if (e.cover_path) resumo.get(e.id)!.fundo = urlsFundo.get(e.cover_path) ?? null;
   for (const p of presencas.data ?? []) resumo.get(p.event_id)!.confirmados += 1;
   const nomeEstalagem = new Map((estalagens.data ?? []).map((a) => [a.id, a.name]));
   for (const e of eventos)

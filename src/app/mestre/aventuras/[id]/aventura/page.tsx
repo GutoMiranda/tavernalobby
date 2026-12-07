@@ -1,16 +1,18 @@
-import { Flag } from "lucide-react";
+import { Flag, ImageIcon } from "lucide-react";
 import type { Metadata } from "next";
 
 import { AcaoForm } from "@/components/acao-form";
 import { CamposAventura } from "@/components/aventura/campos-aventura";
+import { EditorFundo } from "@/components/aventura/editor-fundo";
 import { PontosEncontro } from "@/components/aventura/form-ponto-encontro";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Label } from "@/components/ui/label";
-import { editarAventura, excluirAventura } from "@/app/aventuras/actions";
+import { editarAventura, excluirAventura, salvarFundoAventura } from "@/app/aventuras/actions";
 import { Input } from "@/components/ui/input";
 import { exigirPermissao } from "@/lib/auth";
 import { FASE_INFO, FASES } from "@/lib/aventura";
-import { carregarAventura } from "@/lib/aventura-dados";
+import { carregarAventura, urlsDosFundos } from "@/lib/aventura-dados";
+import { fotoDaFase } from "@/lib/cenas";
 
 export const metadata: Metadata = { title: "Aventura" };
 
@@ -20,6 +22,9 @@ export default async function SalaoAventuraDadosPage({ params }: { params: Promi
   const dados = await carregarAventura(supabase, id);
   const { evento } = dados;
   const edita = permissoes.aventura.editar;
+  const urlFundo = evento.cover_path
+    ? ((await urlsDosFundos(supabase, [evento.cover_path])).get(evento.cover_path) ?? null)
+    : null;
 
   return (
     <div className="grade-taverna grade-2">
@@ -67,6 +72,29 @@ export default async function SalaoAventuraDadosPage({ params }: { params: Promi
           )}
         </CardContent>
       </Card>
+
+      {edita && (
+        <Card>
+          <CardHeader>
+            <CardTitle className="flex items-center gap-2">
+              <ImageIcon className="size-5 text-gold" aria-hidden /> Fundo da carta (imagem)
+            </CardTitle>
+            <CardDescription>
+              Sem imagem própria, a carta usa a arte da fase. Envie uma foto para trocar, ou volte para a arte quando
+              quiser.
+            </CardDescription>
+          </CardHeader>
+          <CardContent>
+            <EditorFundo
+              eventoId={id}
+              fase={evento.phase}
+              inicial={{ caminho: evento.cover_path, url: urlFundo }}
+              fotoDaFase={fotoDaFase(evento.phase)}
+              acao={salvarFundoAventura}
+            />
+          </CardContent>
+        </Card>
+      )}
 
       <Card>
         <CardHeader>

@@ -8,6 +8,7 @@ import { revalidarAventura } from "@/lib/revalidar";
 import { FASES, type Fase } from "@/lib/aventura";
 import { lerDatasCandidatas } from "@/lib/datas-candidatas";
 import { reaisParaCentavos } from "@/lib/dinheiro";
+import { BUCKET_FUNDOS, caminhoDeFundoValido } from "@/lib/fundo-aventura";
 import { type EstadoAcao, mensagemErro } from "@/lib/erros";
 import {
   avisarDataDefinida,
@@ -98,6 +99,31 @@ export async function editarAventura(_: EstadoAcao, d: FormData): Promise<Estado
   if (error) return { erro: mensagemErro(error) };
   revalidarAventura(id);
   return { ok: "Aventura salva." };
+}
+
+/** Grava o fundo próprio da carta (ou volta à cena da fase) e apaga a imagem antiga do Storage. */
+export async function salvarFundoAventura(_: EstadoAcao, d: FormData): Promise<EstadoAcao> {
+  const { supabase } = await exigirPermissao("aventura", "editar");
+  const id = txt(d, "id", 40);
+  const { data: atual } = await supabase
+    .from("events")
+    .select("cover_path")
+    .eq("id", id)
+    .maybeSingle<{ cover_path: string | null }>();
+  if (!atual) return { erro: "Aventura não encontrada." };
+  const fundo = caminhoDeFundoValido(txt(d, "fundo", 120), id, atual.cover_path);
+  if (fundo === false) return { erro: "Imagem inválida. Envie de novo." };
+  const { error } = await supabase.from("events").update({ cover_path: fundo }).eq("id", id);
+  if (error) return { erro: mensagemErro(error) };
+  // A imagem antiga não é usada por mais ninguém: apaga para não ocupar espaço (se falhar, só sobra o arquivo).
+  if (atual.cover_path && atual.cover_path !== fundo)
+    await supabase.storage.from(BUCKET_FUNDOS).remove([atual.cover_path]);
+  revalidarAventura(id);
+  revalidatePath("/aventuras");
+  revalidatePath("/");
+  return {
+    ok: fundo ? "Fundo salvo. A carta já está com a nova arte." : "Pronto: a carta voltou para a arte da fase.",
+  };
 }
 
 /** Exclui a aventura inteira (confirmando o nome). Bloqueado se o baú já teve dinheiro. */
