@@ -7,6 +7,8 @@ import { useRouter } from "next/navigation";
 
 import { adicionarEstalagem, type DadosPreenchidos, editarEstalagem, lerAnuncio } from "@/app/aventuras/actions";
 import { AcaoForm } from "@/components/acao-form";
+import { CampoFotos } from "@/components/aventura/campo-fotos";
+import { fotosDoTexto } from "@/lib/fotos-estalagem";
 import { CampoLugar } from "@/components/mapas/campo-lugar";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -38,7 +40,7 @@ export function FormEstalagem({ eventoId, inicial }: { eventoId: string; inicial
   const [nome, setNome] = useState(inicial?.name ?? "");
   const [preco, setPreco] = useState(inicial?.preco ?? "");
   const [capacidade, setCapacidade] = useState(inicial?.capacity ? String(inicial.capacity) : "");
-  const [fotos, setFotos] = useState(inicial?.photos.join("\n") ?? "");
+  const [fotos, setFotos] = useState<string[]>(inicial?.photos ?? []);
   const [notas, setNotas] = useState(inicial?.notes ?? "");
   const [lugar, setLugar] = useState<{ texto?: string; lat?: number; lng?: number; id?: string; versao: number }>({
     texto: inicial?.address ?? undefined,
@@ -58,7 +60,7 @@ export function FormEstalagem({ eventoId, inicial }: { eventoId: string; inicial
       if (r.nome && !nome) setNome(r.nome);
       if (r.preco) setPreco(r.preco);
       if (r.capacidade) setCapacidade(String(r.capacidade));
-      if (r.fotos?.length) setFotos(r.fotos.join("\n"));
+      if (r.fotos?.length) setFotos((atuais) => fotosDoTexto([...atuais, ...r.fotos!].join("\n")));
       if (r.descricao && !notas) setNotas(r.descricao);
       if (r.endereco || r.lat !== undefined) {
         setLugar((l) => ({ texto: r.endereco, lat: r.lat, lng: r.lng, id: r.lugarId, versao: l.versao + 1 }));
@@ -71,7 +73,7 @@ export function FormEstalagem({ eventoId, inicial }: { eventoId: string; inicial
     setNome("");
     setPreco("");
     setCapacidade("");
-    setFotos("");
+    setFotos([]);
     setNotas("");
     setResultado(null);
     setLugar((l) => ({ versao: l.versao + 1 }));
@@ -167,18 +169,7 @@ export function FormEstalagem({ eventoId, inicial }: { eventoId: string; inicial
         lngInicial={lugar.lng}
         idInicial={lugar.id}
       />
-      <div className="flex flex-col gap-1.5">
-        <Label htmlFor="est-fotos">Links de fotos (um por linha, opcional)</Label>
-        <textarea
-          id="est-fotos"
-          name="fotos"
-          rows={2}
-          className={classeTextarea}
-          placeholder="https://…"
-          value={fotos}
-          onChange={(e) => setFotos(e.target.value)}
-        />
-      </div>
+      <CampoFotos eventoId={eventoId} fotos={fotos} aoMudar={setFotos} />
       <div className="flex flex-col gap-1.5">
         <Label htmlFor="est-notas">Observações</Label>
         <textarea

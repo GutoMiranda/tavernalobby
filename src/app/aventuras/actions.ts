@@ -8,6 +8,7 @@ import { revalidarAventura } from "@/lib/revalidar";
 import { FASES, type Fase } from "@/lib/aventura";
 import { lerDatasCandidatas } from "@/lib/datas-candidatas";
 import { reaisParaCentavos } from "@/lib/dinheiro";
+import { BUCKET_FOTOS, fotosDoTexto, fotosParaApagar } from "@/lib/fotos-estalagem";
 import { BUCKET_FUNDOS, caminhoDeFundoValido } from "@/lib/fundo-aventura";
 import { type EstadoAcao, mensagemErro } from "@/lib/erros";
 import {
@@ -271,10 +272,12 @@ export async function reagir(_: EstadoAcao, d: FormData): Promise<EstadoAcao> {
 // ---------------------------------------------------------------- estalagens
 
 function fotos(d: FormData) {
-  return txt(d, "fotos", 4000)
-    .split(/\s+/)
-    .filter((u) => /^https:\/\/\S+$/i.test(u))
-    .slice(0, 8);
+  return fotosDoTexto(txt(d, "fotos", 6000));
+}
+
+/** Apaga do bucket as fotos enviadas que saíram da estalagem (falha aqui não desfaz a alteração). */
+async function apagarFotosEnviadas(supabase: Awaited<ReturnType<typeof exigirMembro>>["supabase"], caminhos: string[]) {
+  if (caminhos.length) await supabase.storage.from(BUCKET_FOTOS).remove(caminhos).catch(() => {});
 }
 
 function urlOuNull(v: string) {
@@ -326,25 +329,36 @@ export async function editarEstalagem(_: EstadoAcao, d: FormData): Promise<Estad
   const eventId = txt(d, "evento", 40);
   const r = camposEstalagem(d);
   if ("erro" in r) return { erro: r.erro };
+  const id = txt(d, "id", 40);
+  const { data: antes } = await supabase
+    .from("accommodations")
+    .select("photos")
+    .eq("id", id)
+    .maybeSingle<{ photos: string[] }>();
   const { error, count } = await supabase
     .from("accommodations")
     .update(r.campos, { count: "exact" })
-    .eq("id", txt(d, "id", 40))
+    .eq("id", id)
     .eq("event_id", eventId);
   if (error) return { erro: mensagemErro(error) };
   if (!count) return { erro: "Só quem cadastrou ou o admin pode editar." };
+  await apagarFotosEnviadas(supabase, fotosParaApagar(antes?.photos ?? [], r.campos.photos));
   revalidarAventura(eventId);
   return { ok: "Estalagem atualizada." };
 }
 
 export async function removerEstalagem(_: EstadoAcao, d: FormData): Promise<EstadoAcao> {
   const { supabase } = await exigirMembro();
-  const { error, count } = await supabase
+  const id = txt(d, "id", 40);
+  const { data: antes } = await supabase
     .from("accommodations")
-    .delete({ count: "exact" })
-    .eq("id", txt(d, "id", 40));
+    .select("photos")
+    .eq("id", id)
+    .maybeSingle<{ photos: string[] }>();
+  const { error, count } = await supabase.from("accommodations").delete({ count: "exact" }).eq("id", id);
   if (error) return { erro: mensagemErro(error) };
   if (!count) return { erro: "Só quem cadastrou ou o admin pode remover." };
+  await apagarFotosEnviadas(supabase, fotosParaApagar(antes?.photos ?? [], []));
   revalidarAventura(txt(d, "evento", 40));
   return { ok: "Removida." };
 }
