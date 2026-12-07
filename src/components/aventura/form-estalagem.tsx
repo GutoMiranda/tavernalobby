@@ -54,6 +54,7 @@ export function FormEstalagem({ eventoId, inicial }: { eventoId: string; inicial
       const r = await lerAnuncio(link, nome);
       setResultado(r);
       if (r.erro) return;
+      if (r.link) setLink(r.link);
       if (r.nome && !nome) setNome(r.nome);
       if (r.preco) setPreco(r.preco);
       if (r.capacidade) setCapacidade(String(r.capacidade));
