@@ -14,7 +14,7 @@ let caioId: string;
 const negado = (p: Promise<unknown>) => expect(p).rejects.toMatchObject({ code: "42501" });
 
 beforeAll(async () => {
-  b = await criarBanco();
+  b = await criarBanco({ semPermissoesPadrao: true });
   admin = await b.criarUsuario("guto.miranda90@gmail.com", "Gus");
   bia = await b.criarUsuario("bia@example.com", "Bia");
   caio = await b.criarUsuario("caio@example.com", "Caio");

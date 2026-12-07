@@ -19,7 +19,7 @@ async function negado(p: Promise<unknown>) {
 }
 
 beforeAll(async () => {
-  b = await criarBanco();
+  b = await criarBanco({ semPermissoesPadrao: true });
 
   admin = await b.criarUsuario(ADMIN_EMAIL, "Gus Miranda");
   tesoureiro = await b.criarUsuario("tesoureiro@example.com", "Ana Tesoureira");

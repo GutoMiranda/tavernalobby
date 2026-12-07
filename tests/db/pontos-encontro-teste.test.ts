@@ -17,7 +17,7 @@ async function membro(email: string, nome: string) {
 }
 
 beforeAll(async () => {
-  b = await criarBanco();
+  b = await criarBanco({ semPermissoesPadrao: true });
   admin = await b.criarUsuario("guto.miranda90@gmail.com", "Gus");
   [{ id: ev }] = await b.admin<{ id: string }>("insert into public.events (name) values ('Serra') returning id");
 });

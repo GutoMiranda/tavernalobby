@@ -22,7 +22,7 @@ const contar = async () =>
   (await b.admin("select 1 from storage.objects where bucket_id = 'fotos-estalagem'")).length;
 
 beforeAll(async () => {
-  b = await criarBanco();
+  b = await criarBanco({ semPermissoesPadrao: true });
   admin = await b.criarUsuario("guto.miranda90@gmail.com", "Gus");
   bia = await b.criarUsuario("bia@example.com", "Bia");
   caio = await b.criarUsuario("caio@example.com", "Caio");

@@ -8,7 +8,7 @@ const raiz = join(__dirname, "..", "..");
  * Banco de teste em memória (PGlite = Postgres em WebAssembly, roda em qualquer PC sem instalar nada).
  * Carrega a simulação do Supabase e todas as migrações, na ordem.
  */
-export async function criarBanco() {
+export async function criarBanco(opcoes: { semPermissoesPadrao?: boolean } = {}) {
   const db = new PGlite();
   await db.exec(readFileSync(join(raiz, "tests/db/supabase-shim.sql"), "utf8"));
   const pasta = join(raiz, "supabase/migrations");
@@ -16,6 +16,10 @@ export async function criarBanco() {
     .filter((f) => f.endsWith(".sql"))
     .sort()) {
     await db.exec(readFileSync(join(pasta, arquivo), "utf8"));
+  }
+  // Testes de regras que partem de "membro aprovado sem nenhuma permissão" desligam as permissões padrão.
+  if (opcoes.semPermissoesPadrao) {
+    await db.exec("alter table public.people disable trigger people_permissoes_ao_aprovar");
   }
   return new BancoDeTeste(db);
 }

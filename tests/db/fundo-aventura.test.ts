@@ -17,7 +17,7 @@ const enviar = (quem: string, caminho: string) =>
   b.como(quem, "insert into storage.objects (bucket_id, name) values ('fundos-aventura', $1)", [caminho]);
 
 beforeAll(async () => {
-  b = await criarBanco();
+  b = await criarBanco({ semPermissoesPadrao: true });
   admin = await b.criarUsuario("guto.miranda90@gmail.com", "Gus");
   bia = await b.criarUsuario("bia@example.com", "Bia");
   caio = await b.criarUsuario("caio@example.com", "Caio");

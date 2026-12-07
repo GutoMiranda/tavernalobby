@@ -87,3 +87,4 @@ Legenda: [ ] a fazer · [~] em andamento · [x] pronto (lint + typecheck + teste
 - 07/12/2026: links da Booking nas estalagens preenchem nome, endereço (pelo Google), capacidade e datas a partir do próprio link, e o link é salvo sem rastreio (decisão 125). 316 testes Vitest passando.
 - 07/12/2026: fotos da estalagem por endereço colado (ex.: Booking) ou enviadas do aparelho, com miniaturas (decisão 126, migração 28). 324 testes Vitest passando. Aguardando o dono aplicar a migração 28.
 - 07/12/2026: avisos do Discord com preço por adulto confirmado e link curto do anúncio (decisão 127). Nome e imagem do bot passam a vir do webhook; link do Airbnb sem rastreio (decisão 128). 329 testes Vitest passando.
+- 07/12/2026: membros aprovados daqui em diante já entram com as permissões padrão pedidas pelo dono (decisão 129, migração 29). 333 testes Vitest passando. Aguardando o dono aplicar a migração 29.
