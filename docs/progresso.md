@@ -74,3 +74,4 @@ Legenda: [ ] a fazer · [~] em andamento · [x] pronto (lint + typecheck + teste
 - 28/11/2026: vitrine das estalagens com modos de exibição, filtros, ordenação e destaque da mais curtida (decisão 113). 252 testes Vitest e 10 Playwright passando.
 - 28/11/2026: permissão "Decidir a estalagem" (migração 25), curtidas encerradas após decidir, desfazer decisão, e marcação das mais votadas/definida no "Para" das rotas (decisão 114). 258 testes Vitest e 10 Playwright passando. Aguardando o dono aplicar a migração 25.
 - 02/12/2026: Armazém com planilha Excel: baixar modelo, exportar a lista e importar com prévia e escolha de substituir duplicados (decisão 115). Sem migração. 273 testes Vitest e 10 Playwright passando.
+- 07/12/2026: fundo próprio na carta da aventura, com volta à arte da fase (decisão 124, migração 27). 279 testes Vitest passando. Aguardando o dono aplicar a migração 27.

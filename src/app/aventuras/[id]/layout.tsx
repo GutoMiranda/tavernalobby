@@ -8,7 +8,7 @@ import { type DestinoDaViagem, GavetaPassagens, type LugarDaViagem } from "@/com
 import { exigirMembro } from "@/lib/auth";
 import { contagemRegressiva, FASE_INFO, periodoEfetivo, ranking } from "@/lib/aventura";
 import { fotoDaFase } from "@/lib/cenas";
-import { carregarAventura } from "@/lib/aventura-dados";
+import { carregarAventura, urlsDosFundos } from "@/lib/aventura-dados";
 import { formatarPeriodo } from "@/lib/format";
 import { cidadeDoEndereco } from "@/lib/passagens";
 
@@ -26,6 +26,10 @@ export default async function AventuraLayout({
   const meuNucleo = dados.nucleos.find((n) => n.id === pessoa.household_id);
   const periodo = periodoEfetivo(evento, dados.datas, dados.reacoesDatas);
   const contagem = contagemRegressiva(evento.start_date);
+  // Fundo próprio da aventura, se alguém enviou; senão, a cena da fase.
+  const fundo = evento.cover_path
+    ? ((await urlsDosFundos(supabase, [evento.cover_path])).get(evento.cover_path) ?? null)
+    : null;
 
   // Destino das passagens: a estalagem definida; sem ela, a mais votada com endereço (prévia); senão, a região.
   const comEndereco = dados.estalagens.filter((e) => e.lat != null && e.lng != null);
@@ -75,7 +79,11 @@ export default async function AventuraLayout({
       <Card moldura={MOLDURA_DA_FASE[evento.phase]} tom="escuro" className="overflow-hidden py-0">
         <div className="relative isolate flex min-h-40 flex-col items-center justify-center gap-1.5 px-6 py-6 text-center">
           <div className="absolute inset-0 -z-10 opacity-95">
-            <CenaQuest cena={CENA_DA_FASE[evento.phase]} idBase={`banner-${id}`} foto={fotoDaFase(evento.phase)} />
+            <CenaQuest
+              cena={CENA_DA_FASE[evento.phase]}
+              idBase={`banner-${id}`}
+              foto={fundo ?? fotoDaFase(evento.phase)}
+            />
           </div>
           <div className="absolute inset-0 -z-10 bg-[radial-gradient(ellipse_at_center,rgb(18_13_9/0.7)_0%,rgb(18_13_9/0.35)_50%,transparent_85%)]" />
           <p className="text-sm tracking-widest text-parchment/80 uppercase">Aventura · encontro</p>

@@ -29,7 +29,7 @@ export const MOLDURA_DA_FASE: Record<Fase, Moldura> = {
   cancelada: "prata",
 };
 
-/** Cena da fase: a foto escolhida pelo dono (public/cenas) ou, sem foto, o desenho do site. */
+/** Cena da fase: o fundo enviado para a aventura (ou foto da fase) e, por baixo, o desenho do site. */
 export function CenaQuest({
   cena,
   idBase,
@@ -42,13 +42,13 @@ export function CenaQuest({
   foto?: string | null;
 }) {
   if (foto) {
-    // Foto por link (Unsplash). O desenho fica embaixo: se a foto não carregar, ele aparece.
+    // Foto por link (fundo enviado ou Unsplash). O desenho fica embaixo: se a foto não carregar, ele aparece.
     return (
       <span className="absolute inset-0 block">
         <span className="absolute inset-0 block">
           <CenaQuest cena={cena} idBase={idBase} className={className} />
         </span>
-        {/* eslint-disable-next-line @next/next/no-img-element -- imagem externa do Unsplash por link, como o Unsplash pede */}
+        {/* eslint-disable-next-line @next/next/no-img-element -- imagem por URL assinada do Storage ou link do Unsplash */}
         <img
           src={foto}
           alt=""

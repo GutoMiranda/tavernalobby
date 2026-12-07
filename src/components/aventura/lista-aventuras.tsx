@@ -26,7 +26,7 @@ export function ListaAventuras({ eventos, resumos }: { eventos: Evento[]; resumo
       <CartaAventura
         evento={e}
         resumo={resumos.get(e.id) ?? VAZIO}
-        foto={fotos[e.phase]}
+        foto={resumos.get(e.id)?.fundo ?? fotos[e.phase]}
         hoje={hoje}
         compacta={i > 0 || encerrada(e)}
       />
