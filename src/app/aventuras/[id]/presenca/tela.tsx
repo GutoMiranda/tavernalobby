@@ -109,7 +109,11 @@ export async function TelaPresenca({ id, gerenciar }: { id: string; gerenciar: b
         const meu = n.id === pessoa.household_id;
         const editavel = meu || perm.editar;
         return (
-          <Card key={n.id} className={meu ? "border-gold/60 lg:col-span-2" : undefined}>
+          <Card
+            key={n.id}
+            className={meu ? "border-gold/60 lg:col-span-2" : undefined}
+            data-acao-principal={meu && editavel ? "Confirmar presença" : undefined}
+          >
             <CardHeader>
               <CardTitle>{meu ? `Seu núcleo · ${n.name}` : n.name}</CardTitle>
             </CardHeader>

@@ -124,6 +124,23 @@
   input[type="date"]::-webkit-calendar-picker-indicator {
     filter: invert(0.85) sepia(0.4);
   }
+  /*
+   * Menus suspensos nativos (pedido do dono em 07/12/2026): a lista aberta segue as cores
+   * do lugar onde o select está (pergaminho claro dentro dos cards, madeira escura fora),
+   * em vez do tema escuro do navegador.
+   */
+  select {
+    background-color: var(--field);
+    color: var(--foreground);
+  }
+  select option,
+  select optgroup {
+    background-color: var(--field);
+    color: var(--foreground);
+  }
+  select option:disabled {
+    color: var(--muted-foreground);
+  }
 }
 
 /* Cabeçalho em madeira com friso dourado. */
@@ -177,6 +194,8 @@
   --field: #fcf5e6;
   --muted: #e6d2a9;
   --card: #f3e4c4;
+  --popover: #fcf5e6;
+  --popover-foreground: #2e1d0e;
   --secondary: #dfc79a;
   --secondary-foreground: #2e1d0e;
   --accent: #e6d2a9;
@@ -199,6 +218,10 @@
   --gold: #f2a541;
   --on-gold: #1d1611;
   --muted-foreground: #cdb999;
+  --field: #171009;
+  --surface: #2e2219;
+  --popover: #2a1f17;
+  --popover-foreground: #f3e6cf;
 }
 [data-slot="card"]::after {
   content: "";
@@ -718,5 +741,345 @@
     animation: none;
     width: 100%;
     opacity: 0.6;
+  }
+}
+
+/*
+ * ===== Efeitos visuais com liga/desliga (decisão 121) =====
+ * Cada bloco depende de um data-efeito-* no <html> (padrão em src/lib/efeitos.ts;
+ * teste por aparelho no Salão do Mestre → Efeitos). Nada disso roda com "reduzir movimento".
+ * Os cards não usam transform: ele quebraria balões e avisos com position: fixed dentro deles.
+ */
+
+/* Efeito "Cards entrando na tela": em cascata, um depois do outro. */
+@keyframes card-entra {
+  from {
+    opacity: 0;
+    top: 14px;
+  }
+  to {
+    opacity: 1;
+    top: 0;
+  }
+}
+@media (prefers-reduced-motion: no-preference) {
+  html[data-efeito-entrada="cascata"] main [data-slot="card"] {
+    animation: card-entra 0.5s cubic-bezier(0.2, 0.7, 0.2, 1) backwards;
+  }
+  html[data-efeito-entrada="cascata"] main :nth-child(2 of [data-slot="card"]) {
+    animation-delay: 70ms;
+  }
+  html[data-efeito-entrada="cascata"] main :nth-child(3 of [data-slot="card"]) {
+    animation-delay: 140ms;
+  }
+  html[data-efeito-entrada="cascata"] main :nth-child(4 of [data-slot="card"]) {
+    animation-delay: 210ms;
+  }
+  html[data-efeito-entrada="cascata"] main :nth-child(5 of [data-slot="card"]) {
+    animation-delay: 280ms;
+  }
+  html[data-efeito-entrada="cascata"] main :nth-child(n + 6 of [data-slot="card"]) {
+    animation-delay: 340ms;
+  }
+  /* Os cards dentro de um card entram junto com ele. */
+  html[data-efeito-entrada] main [data-slot="card"] [data-slot="card"] {
+    animation: none;
+  }
+}
+
+/* Efeito "Brilho de vela nos cards": o card sobe, a moldura brilha e um reflexo passa. */
+@keyframes reflexo-vela {
+  from {
+    background-position: 130% 0;
+  }
+  to {
+    background-position: -30% 0;
+  }
+}
+@media (prefers-reduced-motion: no-preference) {
+  html[data-efeito-brilho="vela"] main [data-slot="card"] {
+    transition:
+      box-shadow 0.3s ease,
+      top 0.3s ease;
+  }
+  html[data-efeito-brilho="vela"] main [data-slot="card"]:hover {
+    top: -2px;
+    box-shadow:
+      inset 0 0 0 1px rgb(90 55 20 / 0.35),
+      0 0 0 1px var(--metal-liso),
+      0 18px 34px -14px rgb(0 0 0 / 0.95),
+      0 0 34px -10px var(--metal-liso);
+  }
+  html[data-efeito-brilho="vela"] main [data-slot="card"]::before {
+    content: "";
+    position: absolute;
+    inset: 0;
+    z-index: -1;
+    border-radius: inherit;
+    pointer-events: none;
+    background: linear-gradient(105deg, transparent 40%, rgb(255 236 190 / 0.28) 50%, transparent 60%) no-repeat;
+    background-size: 250% 100%;
+    background-position: 130% 0;
+    opacity: 0;
+  }
+  html[data-efeito-brilho="vela"] main [data-slot="card"]:hover::before {
+    opacity: 1;
+    animation: reflexo-vela 1.1s ease-out forwards;
+  }
+  /* Card dentro de card não sobe nem brilha sozinho. */
+  html[data-efeito-brilho] main [data-slot="card"] [data-slot="card"]:hover {
+    top: 0;
+  }
+  html[data-efeito-brilho] main [data-slot="card"] [data-slot="card"]:hover::before {
+    animation: none;
+    opacity: 0;
+  }
+}
+
+/* Efeito "Resposta dos botões": o botão afunda ao apertar e o selo de cera "Feito!" aparece ao salvar. */
+html[data-efeito-botoes="selo"] [data-slot="button"] {
+  transition-property: color, background-color, border-color, box-shadow, transform;
+}
+html[data-efeito-botoes="selo"] [data-slot="button"]:active:not(:disabled) {
+  transform: translateY(1px) scale(0.97);
+  box-shadow: inset 0 2px 4px rgb(0 0 0 / 0.35);
+}
+.selo-feito {
+  display: none;
+}
+@keyframes selo-carimba {
+  0% {
+    opacity: 0;
+    transform: translate(-50%, -50%) scale(1.8) rotate(-18deg);
+  }
+  35% {
+    opacity: 1;
+    transform: translate(-50%, -50%) scale(0.92) rotate(-6deg);
+  }
+  50% {
+    transform: translate(-50%, -50%) scale(1.04) rotate(-8deg);
+  }
+  80% {
+    opacity: 1;
+    transform: translate(-50%, -50%) scale(1) rotate(-8deg);
+  }
+  100% {
+    opacity: 0;
+    transform: translate(-50%, -50%) scale(0.96) rotate(-8deg);
+  }
+}
+@keyframes faisca {
+  from {
+    opacity: 1;
+    transform: scale(0.4);
+  }
+  to {
+    opacity: 0;
+    transform: scale(1.6);
+  }
+}
+@media (prefers-reduced-motion: no-preference) {
+  html[data-efeito-botoes="selo"] .selo-feito {
+    position: absolute;
+    top: 50%;
+    left: 50%;
+    z-index: 5;
+    display: inline-flex;
+    align-items: center;
+    gap: 0.35rem;
+    white-space: nowrap;
+    pointer-events: none;
+    border-radius: 999px;
+    padding: 0.3rem 0.8rem 0.3rem 0.35rem;
+    font-family: var(--font-display);
+    font-weight: 700;
+    color: #fff4e0;
+    background: radial-gradient(circle at 35% 30%, #c0392b, #7a1a10 75%);
+    box-shadow:
+      0 0 0 2px rgb(122 26 16 / 0.5),
+      0 6px 14px -6px black;
+    animation: selo-carimba 2.2s cubic-bezier(0.2, 0.8, 0.2, 1) forwards;
+  }
+  html[data-efeito-botoes="selo"] .selo-feito::after {
+    content: "";
+    position: absolute;
+    inset: -8px;
+    border-radius: inherit;
+    border: 2px dashed rgb(242 165 65 / 0.9);
+    animation: faisca 0.6s 0.25s ease-out backwards;
+    opacity: 0;
+  }
+  html[data-efeito-botoes="selo"] .selo-feito-cera {
+    display: inline-grid;
+    place-items: center;
+    width: 1.5rem;
+    height: 1.5rem;
+    border-radius: 999px;
+    background: #f2a541;
+    color: #5a1209;
+    font-size: 0.85rem;
+  }
+}
+
+/* Efeito "Transição entre abas" (decisão 122): só opacidade e posição (margem em vez de transform, por causa dos fixed). */
+@keyframes aba-desliza {
+  from {
+    opacity: 0;
+    margin-left: 28px;
+    margin-right: -28px;
+  }
+  to {
+    opacity: 1;
+    margin-left: 0;
+    margin-right: 0;
+  }
+}
+@media (prefers-reduced-motion: no-preference) {
+  html[data-efeito-transicao="deslizar"] [data-transicao-aba] > * {
+    animation: aba-desliza 0.38s cubic-bezier(0.2, 0.7, 0.2, 1) backwards;
+  }
+}
+
+/* Efeito "Recolher cards com lacre" (decisão 122): lacre de cera pendurado na borda de cima do card. */
+.lacre-recolher {
+  display: none;
+}
+html[data-efeito-recolher="lacre"] .lacre-recolher:not([hidden]) {
+  position: absolute;
+  top: -15px;
+  right: 18px;
+  z-index: 3;
+  display: grid;
+  place-items: center;
+  width: 30px;
+  height: 30px;
+  border-radius: 999px;
+  cursor: pointer;
+  color: #ffd9a8;
+  font-size: 15px;
+  line-height: 1;
+  background: radial-gradient(circle at 35% 30%, #c0392b, #7a1a10 72%);
+  box-shadow:
+    0 0 0 2px rgb(60 12 6 / 0.55),
+    inset 0 -2px 3px rgb(0 0 0 / 0.35),
+    0 4px 8px -3px black;
+  transition:
+    rotate 0.3s ease,
+    scale 0.2s ease;
+}
+html[data-efeito-recolher="lacre"] .lacre-recolher:hover {
+  scale: 1.1;
+}
+html[data-efeito-recolher="lacre"] .lacre-recolher:focus-visible {
+  outline: 2px solid var(--gold);
+  outline-offset: 2px;
+}
+html[data-efeito-recolher="lacre"] [data-recolhido] > .lacre-recolher {
+  rotate: -25deg;
+}
+html[data-efeito-recolher="lacre"] [data-recolhido] > [data-slot="card-content"],
+html[data-efeito-recolher="lacre"] [data-recolhido] > [data-slot="card-footer"],
+html[data-efeito-recolher="lacre"] [data-recolhido] > [data-slot="card-header"] [data-slot="card-description"] {
+  display: none;
+}
+html[data-efeito-recolher="lacre"] [data-recolhido] {
+  padding-block: 0.9rem;
+  align-self: start;
+}
+
+/* Efeito "Curtir e votar" (decisão 122): o botão pula e a caneca sobe. */
+@keyframes reacao-pula {
+  0% {
+    transform: scale(1);
+  }
+  30% {
+    transform: scale(1.18) rotate(-6deg);
+  }
+  60% {
+    transform: scale(0.94) rotate(3deg);
+  }
+  100% {
+    transform: scale(1);
+  }
+}
+@keyframes reacao-sobe {
+  0% {
+    opacity: 0;
+    transform: translate(-50%, 0) scale(0.6) rotate(-10deg);
+  }
+  20% {
+    opacity: 1;
+    transform: translate(-50%, -14px) scale(1.15) rotate(8deg);
+  }
+  100% {
+    opacity: 0;
+    transform: translate(-50%, -46px) scale(1) rotate(-6deg);
+  }
+}
+@media (prefers-reduced-motion: no-preference) {
+  html[data-efeito-reacao="brinde"] .reagiu {
+    animation: reacao-pula 0.45s ease-out;
+  }
+  .reacao-voo {
+    position: absolute;
+    left: 50%;
+    top: -4px;
+    z-index: 5;
+    pointer-events: none;
+    font-size: 1.35rem;
+    animation: reacao-sobe 1s ease-out forwards;
+  }
+}
+
+/* Efeito "Tela de carregamento" (decisão 122): cartas de pergaminho em branco abaixo do dado. */
+html[data-efeito-carregando="desligado"] .esqueletos {
+  display: none;
+}
+.esqueleto-carta {
+  border: 7px solid #110c08;
+  border-radius: 0.85rem;
+  min-height: 11rem;
+  background: linear-gradient(180deg, #f0dfba, #e4cb9b);
+  box-shadow:
+    0 0 0 1px rgb(201 147 63 / 0.55),
+    0 14px 30px -14px rgb(0 0 0 / 0.9);
+}
+.esqueleto-linha {
+  display: block;
+  border-radius: 0.4rem;
+  background: linear-gradient(100deg, rgb(120 80 40 / 0.16) 30%, rgb(255 246 220 / 0.7) 50%, rgb(120 80 40 / 0.16) 70%);
+  background-size: 300% 100%;
+  animation: esqueleto-brilho 1.6s ease-in-out infinite;
+}
+@keyframes esqueleto-brilho {
+  from {
+    background-position: 100% 0;
+  }
+  to {
+    background-position: 0 0;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .esqueleto-linha {
+    animation: none;
+  }
+}
+
+/* Efeito "Trilha de fases da aventura" (decisão 122). */
+html[data-efeito-trilha="desligado"] .trilha-fases {
+  display: none;
+}
+@keyframes trilha-pulsa {
+  0%,
+  100% {
+    box-shadow: 0 0 0 0 rgb(242 165 65 / 0.7);
+  }
+  50% {
+    box-shadow: 0 0 0 6px rgb(242 165 65 / 0);
+  }
+}
+@media (prefers-reduced-motion: no-preference) {
+  .trilha-atual {
+    animation: trilha-pulsa 2s ease-in-out infinite;
   }
 }

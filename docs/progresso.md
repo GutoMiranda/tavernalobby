@@ -74,4 +74,13 @@ Legenda: [ ] a fazer · [~] em andamento · [x] pronto (lint + typecheck + teste
 - 28/11/2026: vitrine das estalagens com modos de exibição, filtros, ordenação e destaque da mais curtida (decisão 113). 252 testes Vitest e 10 Playwright passando.
 - 28/11/2026: permissão "Decidir a estalagem" (migração 25), curtidas encerradas após decidir, desfazer decisão, e marcação das mais votadas/definida no "Para" das rotas (decisão 114). 258 testes Vitest e 10 Playwright passando. Aguardando o dono aplicar a migração 25.
 - 02/12/2026: Armazém com planilha Excel: baixar modelo, exportar a lista e importar com prévia e escolha de substituir duplicados (decisão 115). Sem migração. 273 testes Vitest e 10 Playwright passando.
-- 07/12/2026: fundo próprio na carta da aventura, com volta à arte da fase (decisão 124, migração 27). 279 testes Vitest passando. Aguardando o dono aplicar a migração 27.
+- 06/12/2026: aviso de pedido de entrada por e-mail (Gmail) e Discord (webhook), uma vez por pessoa, sem quebrar o login (decisão 116). Sem migração. 307 testes Vitest passando. Aguardando o dono: `DISCORD_WEBHOOK_URL` (e o Gmail, se ainda não estiver) na Vercel.
+- 06/12/2026: dono confirmou e-mail e Discord chegando. Mensagem do Discord mais festiva (frases sorteadas de chegada, cores, brasão, emojis e link para aprovar). 280 testes Vitest passando.
+- 06/12/2026: avisos do grupo no Discord (depósitos, meta, estalagens, datas, votos, presença, aventura e membro) e resumo periódico pelo Cron da Vercel, configuráveis no Salão do Mestre → Discord (decisão 117). Migração 26. 297 testes Vitest passando. Aguardando o dono: migração 26 e `CRON_SECRET` na Vercel.
+- 06/12/2026: porcentagem da meta no Discord com 2 casas e barra acendendo com qualquer depósito (decisão 118). 297 testes Vitest passando.
+- 06/12/2026: Baú e Custos com porcentagem de 2 casas e barra da meta avançando desde o primeiro real (decisão 119). 299 testes Vitest passando.
+- 07/12/2026: menus suspensos (agenda, selects do Discord e demais selects) com as cores do pergaminho dentro dos cards, sem lista escura ilegível (decisão 120). 299 testes Vitest passando.
+- 07/12/2026: efeitos visuais com liga/desliga (abas congeladas ao rolar, cards em cascata, brilho de vela, números contando, selo "Feito!") (decisão 121). 303 testes Vitest passando.
+- 07/12/2026: mais efeitos em cada bloco (voltar ao topo, transição entre abas, lacre para recolher cards, brinde ao curtir, cartas em branco ao carregar, vibração, trilha de fases, botão flutuante) e novas variações nos 5 primeiros, todos combináveis em Salão do Mestre → Efeitos (decisão 122). 304 testes Vitest passando.
+- 07/12/2026: efeitos mantidos só no padrão; removidos o menu Salão do Mestre → Efeitos e as variações (decisão 123).
+- 07/12/2026: fundo próprio na carta da aventura, com volta à arte da fase (decisão 124, migração 27). 307 testes Vitest passando. Aguardando o dono aplicar a migração 27.

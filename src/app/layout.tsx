@@ -6,6 +6,8 @@ import { FundoTaverna } from "@/components/fundo-taverna";
 import { IndicadorNavegacao } from "@/components/indicador-navegacao";
 import { RegistrarServiceWorker } from "@/components/registrar-sw";
 import { SiteHeader } from "@/components/site-header";
+import { VoltarAoTopo } from "@/components/voltar-ao-topo";
+import { atributosEfeitos, EFEITOS_PADRAO } from "@/lib/efeitos";
 
 import "./globals.css";
 
@@ -54,7 +56,7 @@ export const viewport: Viewport = {
 
 export default function RootLayout({ children }: Readonly<{ children: React.ReactNode }>) {
   return (
-    <html lang="pt-BR" className={`${grenze.variable} ${nunito.variable}`}>
+    <html lang="pt-BR" className={`${grenze.variable} ${nunito.variable}`} {...atributosEfeitos(EFEITOS_PADRAO)}>
       <body className="min-h-dvh">
         <a
           href="#conteudo"
@@ -77,6 +79,7 @@ export default function RootLayout({ children }: Readonly<{ children: React.Reac
         </footer>
         <RegistrarServiceWorker />
         <IndicadorNavegacao />
+        <VoltarAoTopo />
       </body>
     </html>
   );

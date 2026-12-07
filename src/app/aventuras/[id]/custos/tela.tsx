@@ -9,12 +9,14 @@ import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/com
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { LinkSalao } from "@/components/mestre/link-salao";
+import { NumeroContando } from "@/components/numero-contando";
 import { contagemRegressiva } from "@/lib/aventura";
 import { carregarAventura } from "@/lib/aventura-dados";
 import { carregarCustos, type ItemCusto } from "@/lib/custos-dados";
 import { centavosParaCampo } from "@/lib/dinheiro";
 import { type ItemRateio, NOME_CATEGORIA, type ParteRateio, type RateioItem, elegiveis } from "@/lib/finance/rateio";
 import { depositosDoNucleo, dividirEmParcelas, nomeDoMes, planoDeEconomia } from "@/lib/finance/economia";
+import { porcentagemDaMeta } from "@/lib/finance/tesouro";
 import { formatarCentavos, formatarData, formatarDia, hojeEmSaoPaulo } from "@/lib/format";
 import { contextoDaTela } from "@/lib/telas";
 
@@ -128,7 +130,7 @@ export async function TelaCustos({ id, gerenciar }: { id: string; gerenciar: boo
             />
             <Indicador
               rotulo="Progresso"
-              valor={`${meta ? Math.min(100, Math.floor((deposito.confirmadoCentavos * 100) / meta)) : 0}%`}
+              valor={porcentagemDaMeta(Math.min(deposito.confirmadoCentavos, meta), meta)}
               detalhe="da sua parte"
             />
           </ul>
@@ -220,7 +222,7 @@ export async function TelaCustos({ id, gerenciar }: { id: string; gerenciar: boo
         <CardHeader>
           <CardDescription>Minha parte · {doMeuNucleo.length > 1 ? "seu núcleo inteiro" : "você"}</CardDescription>
           <CardTitle className={ninguemConfirmou ? "text-3xl text-muted-foreground" : "text-3xl"}>
-            {formatarCentavos(minhaParteNucleo)}
+            <NumeroContando tipo="moeda" centavos={minhaParteNucleo} />
           </CardTitle>
         </CardHeader>
         <CardContent className="flex flex-col gap-3">

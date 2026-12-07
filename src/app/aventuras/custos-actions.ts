@@ -5,6 +5,7 @@ import { revalidarAventura } from "@/lib/revalidar";
 import { lerDiasPresenca, periodoEfetivo } from "@/lib/aventura";
 import { reaisParaCentavos } from "@/lib/dinheiro";
 import { type EstadoAcao, mensagemErro } from "@/lib/erros";
+import { avisarPresenca } from "@/lib/discord/avisos";
 import { diasDoPeriodo } from "@/lib/format";
 
 const UUID = /^[0-9a-f-]{36}$/i;
@@ -52,6 +53,14 @@ export async function salvarPresenca(_: EstadoAcao, d: FormData): Promise<Estado
     ),
   );
   const maximo = periodo ? diasDoPeriodo(periodo.inicio, periodo.fim) : null;
+  const { data: antes } = await supabase
+    .from("attendances")
+    .select("person_id, status")
+    .eq("event_id", eventId)
+    .in("person_id", ids)
+    .returns<{ person_id: string; status: string }[]>();
+  const statusAntes = new Map((antes ?? []).map((a) => [a.person_id, a.status]));
+  const mudancas: { pessoaId: string; status: "vai" | "nao_vai" }[] = [];
 
   for (const id of ids) {
     const status = txt(d, `status_${id}`, 10);
@@ -77,7 +86,10 @@ export async function salvarPresenca(_: EstadoAcao, d: FormData): Promise<Estado
       const { error: e2 } = await supabase.from("attendances").insert({ event_id: eventId, person_id: id, ...valores });
       if (e2) return { erro: mensagemErro(e2) };
     }
+    if ((status === "vai" || status === "nao_vai") && statusAntes.get(id) !== status)
+      mudancas.push({ pessoaId: id, status });
   }
+  avisarPresenca(eventId, mudancas);
   atualizar(eventId);
   return { ok: "Presença salva." };
 }

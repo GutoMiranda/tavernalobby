@@ -63,3 +63,26 @@ export function escalaDoTesouro(progresso: number): number {
   const p = Number.isFinite(progresso) ? Math.min(100, Math.max(0, progresso)) : 0;
   return 0.62 + (p / 100) * 0.38;
 }
+
+/**
+ * Porcentagem da meta para mostrar, com 2 casas, cortada para baixo em centésimos exatos
+ * (R$ 15,00 de R$ 9.096,25 = "0,16%"; 99,999% não vira 100%).
+ */
+export function porcentagemDaMeta(parte: number, total: number): string {
+  if (total <= 0 || parte <= 0) return "0%";
+  const centesimos = Math.floor((parte * 10_000) / total);
+  const inteiro = Math.floor(centesimos / 100);
+  const resto = centesimos % 100;
+  const texto = resto === 0 ? String(inteiro) : `${inteiro},${String(resto).padStart(2, "0")}`;
+  return `${texto.replace(/\B(?=(\d{3})+(?!\d))/g, ".")}%`;
+}
+
+/**
+ * Largura da barra da meta (0 a 100): proporcional e exata, mas qualquer valor acima de zero
+ * aparece com pelo menos 2% (senão R$ 1 some no desenho) e só enche toda ao bater a meta.
+ */
+export function larguraDaBarra(parte: number, total: number): number {
+  if (total <= 0 || parte <= 0) return 0;
+  if (parte >= total) return 100;
+  return Math.min(99.5, Math.max(2, (parte * 100) / total));
+}
