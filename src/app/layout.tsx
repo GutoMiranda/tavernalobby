@@ -2,6 +2,7 @@ import type { Metadata, Viewport } from "next";
 import Link from "next/link";
 import { Grenze, Nunito } from "next/font/google";
 
+import { CardsRecolhiveis } from "@/components/cards-recolhiveis";
 import { FundoTaverna } from "@/components/fundo-taverna";
 import { IndicadorNavegacao } from "@/components/indicador-navegacao";
 import { RegistrarServiceWorker } from "@/components/registrar-sw";
@@ -89,6 +90,7 @@ export default function RootLayout({ children }: Readonly<{ children: React.Reac
         <RegistrarServiceWorker />
         <IndicadorNavegacao />
         <VoltarAoTopo />
+        <CardsRecolhiveis />
       </body>
     </html>
   );

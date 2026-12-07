@@ -1039,3 +1039,49 @@ html[data-efeito-botoes="leve"] [data-slot="button"]:active:not(:disabled) {
     animation: aba-aparece 0.35s ease-out backwards;
   }
 }
+
+/* Efeito "Recolher cards com lacre" (decisão 122): lacre de cera pendurado na borda de cima do card. */
+.lacre-recolher {
+  display: none;
+}
+html[data-efeito-recolher="lacre"] .lacre-recolher {
+  position: absolute;
+  top: -15px;
+  right: 18px;
+  z-index: 3;
+  display: grid;
+  place-items: center;
+  width: 30px;
+  height: 30px;
+  border-radius: 999px;
+  cursor: pointer;
+  color: #ffd9a8;
+  font-size: 15px;
+  line-height: 1;
+  background: radial-gradient(circle at 35% 30%, #c0392b, #7a1a10 72%);
+  box-shadow:
+    0 0 0 2px rgb(60 12 6 / 0.55),
+    inset 0 -2px 3px rgb(0 0 0 / 0.35),
+    0 4px 8px -3px black;
+  transition:
+    rotate 0.3s ease,
+    scale 0.2s ease;
+}
+html[data-efeito-recolher="lacre"] .lacre-recolher:hover {
+  scale: 1.1;
+}
+html[data-efeito-recolher="lacre"] .lacre-recolher:focus-visible {
+  outline: 2px solid var(--gold);
+  outline-offset: 2px;
+}
+html[data-efeito-recolher="lacre"] [data-recolhido] > .lacre-recolher {
+  rotate: -25deg;
+}
+html[data-efeito-recolher="lacre"] [data-recolhido] > [data-slot="card-content"],
+html[data-efeito-recolher="lacre"] [data-recolhido] > [data-slot="card-footer"],
+html[data-efeito-recolher="lacre"] [data-recolhido] > [data-slot="card-header"] [data-slot="card-description"] {
+  display: none;
+}
+html[data-efeito-recolher="lacre"] [data-recolhido] {
+  padding-block: 0.9rem;
+}
