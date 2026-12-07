@@ -7,25 +7,9 @@ import { AcaoForm } from "@/components/acao-form";
 import { CENA_DA_FASE, CenaQuest } from "@/components/cena-quest";
 import type { Fase } from "@/lib/aventura";
 import type { EstadoAcao } from "@/lib/erros";
-import { BUCKET_FUNDOS, tamanhoDoFundo } from "@/lib/fundo-aventura";
+import { BUCKET_FUNDOS } from "@/lib/fundo-aventura";
+import { prepararImagemWebp } from "@/lib/imagem-webp";
 import { createClient } from "@/lib/supabase/client";
-
-/** Reduz a imagem (maior lado até 1600 px) e converte para WebP; fica por volta de 150 a 400 KB. */
-async function prepararFundo(arquivo: File): Promise<Blob> {
-  const bitmap = await createImageBitmap(arquivo);
-  const { largura, altura } = tamanhoDoFundo(bitmap.width, bitmap.height);
-  const canvas = document.createElement("canvas");
-  canvas.width = largura;
-  canvas.height = altura;
-  canvas.getContext("2d")!.drawImage(bitmap, 0, 0, largura, altura);
-  bitmap.close();
-  for (const qualidade of [0.82, 0.65, 0.5]) {
-    const blob = await new Promise<Blob | null>((ok) => canvas.toBlob(ok, "image/webp", qualidade));
-    if (!blob || blob.type !== "image/webp") throw new Error("webp");
-    if (blob.size <= 2 * 1024 * 1024) return blob;
-  }
-  throw new Error("grande");
-}
 
 type Props = {
   eventoId: string;
@@ -50,7 +34,7 @@ export function EditorFundo({ eventoId, fase, inicial, fotoDaFase, acao }: Props
     setErro(null);
     setEnviando(true);
     try {
-      const blob = await prepararFundo(arquivo);
+      const blob = await prepararImagemWebp(arquivo);
       const novo = `${eventoId}/${crypto.randomUUID()}.webp`;
       const { error } = await supabase.storage
         .from(BUCKET_FUNDOS)
