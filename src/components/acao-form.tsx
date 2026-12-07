@@ -4,8 +4,23 @@ import { useActionState, useEffect, useRef, useState } from "react";
 import { useFormStatus } from "react-dom";
 
 import { Button } from "@/components/ui/button";
+import { vibrar } from "@/lib/efeitos";
 import type { EstadoAcao } from "@/lib/erros";
 import { cn } from "@/lib/utils";
+
+/** Destino de cada faísca (variação "faiscas" do efeito "botoes"). */
+const FAISCAS: [number, number][] = [
+  [-46, -30],
+  [-20, -44],
+  [12, -46],
+  [42, -32],
+  [58, -6],
+  [44, 22],
+  [-52, 8],
+  [-36, 30],
+  [8, 36],
+  [30, 40],
+];
 
 type Props = {
   action: (estado: EstadoAcao, dados: FormData) => Promise<EstadoAcao>;
@@ -36,7 +51,10 @@ export function AcaoForm({
 
   useEffect(() => {
     if (limparAoConcluir && estado.ok) formRef.current?.reset();
-    if (estado.ok) setSelo((n) => n + 1);
+    if (estado.ok) {
+      setSelo((n) => n + 1);
+      vibrar();
+    }
   }, [estado, limparAoConcluir]);
 
   return (
@@ -49,6 +67,16 @@ export function AcaoForm({
             <span key={selo} className="selo-feito" aria-hidden>
               <span className="selo-feito-cera">✓</span>
               Feito!
+            </span>
+          )}
+          {selo > 0 && estado.ok && (
+            <span key={`f${selo}`} className="faiscas-feito" aria-hidden>
+              {FAISCAS.map(([x, y], i) => (
+                <span
+                  key={i}
+                  style={{ "--fx": `${x}px`, "--fy": `${y}px`, animationDelay: `${i * 18}ms` } as React.CSSProperties}
+                />
+              ))}
             </span>
           )}
         </span>

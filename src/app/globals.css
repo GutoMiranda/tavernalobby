@@ -767,22 +767,30 @@
   html[data-efeito-entrada="suave"] main [data-slot="card"] {
     animation: card-entra 0.5s cubic-bezier(0.2, 0.7, 0.2, 1) backwards;
   }
+  html[data-efeito-entrada="lado"] main [data-slot="card"] {
+    animation: card-entra-lado 0.5s cubic-bezier(0.2, 0.7, 0.2, 1) backwards;
+  }
   html[data-efeito-entrada="suave"] main [data-slot="card"] {
     animation-duration: 0.4s;
   }
-  html[data-efeito-entrada="cascata"] main :nth-child(2 of [data-slot="card"]) {
+  html[data-efeito-entrada="cascata"] main :nth-child(2 of [data-slot="card"]),
+  html[data-efeito-entrada="lado"] main :nth-child(2 of [data-slot="card"]) {
     animation-delay: 70ms;
   }
-  html[data-efeito-entrada="cascata"] main :nth-child(3 of [data-slot="card"]) {
+  html[data-efeito-entrada="cascata"] main :nth-child(3 of [data-slot="card"]),
+  html[data-efeito-entrada="lado"] main :nth-child(3 of [data-slot="card"]) {
     animation-delay: 140ms;
   }
-  html[data-efeito-entrada="cascata"] main :nth-child(4 of [data-slot="card"]) {
+  html[data-efeito-entrada="cascata"] main :nth-child(4 of [data-slot="card"]),
+  html[data-efeito-entrada="lado"] main :nth-child(4 of [data-slot="card"]) {
     animation-delay: 210ms;
   }
-  html[data-efeito-entrada="cascata"] main :nth-child(5 of [data-slot="card"]) {
+  html[data-efeito-entrada="cascata"] main :nth-child(5 of [data-slot="card"]),
+  html[data-efeito-entrada="lado"] main :nth-child(5 of [data-slot="card"]) {
     animation-delay: 280ms;
   }
-  html[data-efeito-entrada="cascata"] main :nth-child(n + 6 of [data-slot="card"]) {
+  html[data-efeito-entrada="cascata"] main :nth-child(n + 6 of [data-slot="card"]),
+  html[data-efeito-entrada="lado"] main :nth-child(n + 6 of [data-slot="card"]) {
     animation-delay: 340ms;
   }
   /* Os cards dentro de um card entram junto com ele. */
@@ -791,7 +799,35 @@
   }
 }
 
+@keyframes card-entra-lado {
+  from {
+    opacity: 0;
+    left: -18px;
+  }
+  to {
+    opacity: 1;
+    left: 0;
+  }
+}
+
 /* Efeito "Brilho de vela nos cards": vela (sobe, moldura brilha e um reflexo passa) ou leve (só brilha). */
+@keyframes brasa-pulsa {
+  0%,
+  100% {
+    box-shadow:
+      inset 0 0 0 1px rgb(90 55 20 / 0.35),
+      0 0 0 1px var(--metal-liso),
+      0 14px 30px -14px rgb(0 0 0 / 0.9),
+      0 0 18px -10px rgb(230 90 30 / 0.7);
+  }
+  50% {
+    box-shadow:
+      inset 0 0 0 1px rgb(90 55 20 / 0.35),
+      0 0 0 1px #f2a541,
+      0 14px 30px -14px rgb(0 0 0 / 0.9),
+      0 0 40px -6px rgb(230 90 30 / 0.85);
+  }
+}
 @keyframes reflexo-vela {
   from {
     background-position: 130% 0;
@@ -801,6 +837,9 @@
   }
 }
 @media (prefers-reduced-motion: no-preference) {
+  html[data-efeito-brilho="brasa"] main [data-slot="card"]:hover {
+    animation: brasa-pulsa 1.6s ease-in-out infinite;
+  }
   html[data-efeito-brilho="vela"] main [data-slot="card"],
   html[data-efeito-brilho="leve"] main [data-slot="card"] {
     transition:
@@ -834,6 +873,9 @@
     opacity: 1;
     animation: reflexo-vela 1.1s ease-out forwards;
   }
+  html[data-efeito-brilho="brasa"] main [data-slot="card"] [data-slot="card"]:hover {
+    animation: none;
+  }
   /* Card dentro de card não sobe nem brilha sozinho. */
   html[data-efeito-brilho] main [data-slot="card"] [data-slot="card"]:hover {
     top: 0;
@@ -846,10 +888,12 @@
 
 /* Efeito "Resposta dos botões": selo (afunda e mostra o selo de cera "Feito!") ou leve (só afunda). */
 html[data-efeito-botoes="selo"] [data-slot="button"],
+html[data-efeito-botoes="faiscas"] [data-slot="button"],
 html[data-efeito-botoes="leve"] [data-slot="button"] {
   transition-property: color, background-color, border-color, box-shadow, transform;
 }
 html[data-efeito-botoes="selo"] [data-slot="button"]:active:not(:disabled),
+html[data-efeito-botoes="faiscas"] [data-slot="button"]:active:not(:disabled),
 html[data-efeito-botoes="leve"] [data-slot="button"]:active:not(:disabled) {
   transform: translateY(1px) scale(0.97);
   box-shadow: inset 0 2px 4px rgb(0 0 0 / 0.35);
@@ -928,5 +972,40 @@ html[data-efeito-botoes="leve"] [data-slot="button"]:active:not(:disabled) {
     background: #f2a541;
     color: #5a1209;
     font-size: 0.85rem;
+  }
+}
+/* Variação "faiscas": em vez do selo, faíscas douradas saem do botão. */
+@keyframes faisca-voa {
+  0% {
+    opacity: 1;
+    transform: translate(0, 0) scale(1);
+  }
+  100% {
+    opacity: 0;
+    transform: translate(var(--fx), var(--fy)) scale(0.3);
+  }
+}
+.faiscas-feito {
+  display: none;
+}
+@media (prefers-reduced-motion: no-preference) {
+  html[data-efeito-botoes="faiscas"] .faiscas-feito {
+    position: absolute;
+    inset: 0;
+    z-index: 5;
+    display: block;
+    pointer-events: none;
+  }
+  html[data-efeito-botoes="faiscas"] .faiscas-feito > span {
+    position: absolute;
+    top: 50%;
+    left: 50%;
+    width: 7px;
+    height: 7px;
+    margin: -3.5px;
+    border-radius: 999px;
+    background: radial-gradient(circle, #fff3c4, #f2a541 60%, transparent 70%);
+    box-shadow: 0 0 8px #f2a541;
+    animation: faisca-voa 0.9s cubic-bezier(0.15, 0.7, 0.3, 1) forwards;
   }
 }

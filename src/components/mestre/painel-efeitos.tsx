@@ -5,6 +5,7 @@ import { useEffect, useState } from "react";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import {
+  BLOCOS_EFEITOS,
   CHAVE_EFEITOS,
   type ConfigEfeitos,
   EFEITOS,
@@ -42,8 +43,9 @@ export function PainelEfeitos() {
         <CardHeader>
           <CardTitle>Efeitos visuais</CardTitle>
           <CardDescription>
-            Teste aqui outra variação de cada efeito. A escolha vale <strong>só neste aparelho</strong> e na hora; os
-            demais membros continuam vendo o padrão. Gostou de uma? Peça para ela virar o padrão de todos.
+            Teste aqui outra variação de cada efeito, e combine como quiser. A escolha vale{" "}
+            <strong>só neste aparelho</strong> e na hora (alguns efeitos aparecem ao abrir a próxima tela); os demais
+            membros continuam vendo o padrão. Gostou de uma combinação? Peça para ela virar o padrão de todos.
           </CardDescription>
         </CardHeader>
         <CardContent className="flex flex-wrap items-center gap-3">
@@ -60,16 +62,23 @@ export function PainelEfeitos() {
           </span>
         </CardContent>
       </Card>
-      <div className="grid gap-4 md:grid-cols-2">
-        {NOMES_EFEITOS.map((nome) => (
-          <CardEfeito
-            key={nome}
-            nome={nome}
-            valor={String(config[nome])}
-            onEscolher={(v) => aplicar({ ...config, [nome]: v } as ConfigEfeitos)}
-          />
-        ))}
-      </div>
+      {(Object.keys(BLOCOS_EFEITOS) as (keyof typeof BLOCOS_EFEITOS)[]).map((bloco) => (
+        <section key={bloco} className="flex flex-col gap-3" aria-labelledby={`bloco-${bloco}`}>
+          <h2 id={`bloco-${bloco}`} className="font-display text-2xl font-semibold text-wood">
+            {BLOCOS_EFEITOS[bloco]}
+          </h2>
+          <div className="grid gap-4 md:grid-cols-2 xl:grid-cols-3">
+            {NOMES_EFEITOS.filter((n) => EFEITOS[n].bloco === bloco).map((nome) => (
+              <CardEfeito
+                key={nome}
+                nome={nome}
+                valor={String(config[nome])}
+                onEscolher={(v) => aplicar({ ...config, [nome]: v } as ConfigEfeitos)}
+              />
+            ))}
+          </div>
+        </section>
+      ))}
     </div>
   );
 }
