@@ -241,7 +241,7 @@ export async function TelaEstalagens({ id, gerenciar }: { id: string; gerenciar:
       </Card>
 
       {!gerenciar && (
-        <Card className="max-w-3xl">
+        <Card className="max-w-3xl" data-acao-principal="Sugerir estalagem">
           <CardHeader>
             <CardTitle>Sugerir estalagem</CardTitle>
             <CardDescription>

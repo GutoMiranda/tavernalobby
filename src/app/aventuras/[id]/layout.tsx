@@ -1,5 +1,6 @@
 import { AoVivo } from "@/components/ao-vivo";
 import { AbasAventura } from "@/components/aventura/abas-aventura";
+import { AcaoFlutuante } from "@/components/aventura/acao-flutuante";
 import { TrilhaFases } from "@/components/aventura/trilha-fases";
 import { BotoesAgenda } from "@/components/aventura/botoes-agenda";
 import { CENA_DA_FASE, CenaQuest, MOLDURA_DA_FASE } from "@/components/cena-quest";
@@ -133,6 +134,7 @@ export default async function AventuraLayout({
       <div data-transicao-aba className="flex flex-col gap-5">
         {children}
       </div>
+      <AcaoFlutuante />
     </div>
   );
 }
