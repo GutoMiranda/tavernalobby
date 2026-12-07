@@ -1130,3 +1130,45 @@ html[data-efeito-recolher="lacre"] [data-recolhido] {
     animation: reacao-sobe 1s ease-out forwards;
   }
 }
+
+/* Efeito "Tela de carregamento" (decisão 122): dado com frase, cartas em branco, ou os dois. */
+html[data-efeito-carregando="dado"] .esqueletos {
+  display: none;
+}
+html[data-efeito-carregando="esqueleto"] .carregando-dado {
+  /* Some da tela, mas o "Carregando" continua para o leitor de tela. */
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+}
+.esqueleto-carta {
+  border: 7px solid #110c08;
+  border-radius: 0.85rem;
+  min-height: 11rem;
+  background: linear-gradient(180deg, #f0dfba, #e4cb9b);
+  box-shadow:
+    0 0 0 1px rgb(201 147 63 / 0.55),
+    0 14px 30px -14px rgb(0 0 0 / 0.9);
+}
+.esqueleto-linha {
+  display: block;
+  border-radius: 0.4rem;
+  background: linear-gradient(100deg, rgb(120 80 40 / 0.16) 30%, rgb(255 246 220 / 0.7) 50%, rgb(120 80 40 / 0.16) 70%);
+  background-size: 300% 100%;
+  animation: esqueleto-brilho 1.6s ease-in-out infinite;
+}
+@keyframes esqueleto-brilho {
+  from {
+    background-position: 100% 0;
+  }
+  to {
+    background-position: 0 0;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .esqueleto-linha {
+    animation: none;
+  }
+}
