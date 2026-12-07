@@ -1009,3 +1009,32 @@ html[data-efeito-botoes="leve"] [data-slot="button"]:active:not(:disabled) {
     animation: faisca-voa 0.9s cubic-bezier(0.15, 0.7, 0.3, 1) forwards;
   }
 }
+
+/* Efeito "Transição entre abas" (decisão 122): só opacidade e posição (sem transform, por causa dos fixed). */
+@keyframes aba-desliza {
+  from {
+    opacity: 0;
+    left: 28px;
+  }
+  to {
+    opacity: 1;
+    left: 0;
+  }
+}
+@keyframes aba-aparece {
+  from {
+    opacity: 0;
+  }
+  to {
+    opacity: 1;
+  }
+}
+@media (prefers-reduced-motion: no-preference) {
+  html[data-efeito-transicao="deslizar"] [data-transicao-aba] > * {
+    position: relative;
+    animation: aba-desliza 0.38s cubic-bezier(0.2, 0.7, 0.2, 1) backwards;
+  }
+  html[data-efeito-transicao="desvanecer"] [data-transicao-aba] > * {
+    animation: aba-aparece 0.35s ease-out backwards;
+  }
+}

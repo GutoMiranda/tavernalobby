@@ -127,7 +127,10 @@ export default async function AventuraLayout({
         />
       </div>
       <AbasAventura id={id} />
-      {children}
+      {/* Efeito "Transição entre abas" (decisão 122): o conteúdo novo entra deslizando ou suave. */}
+      <div data-transicao-aba className="flex flex-col gap-5">
+        {children}
+      </div>
     </div>
   );
 }
