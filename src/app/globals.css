@@ -1044,7 +1044,7 @@ html[data-efeito-botoes="leve"] [data-slot="button"]:active:not(:disabled) {
 .lacre-recolher {
   display: none;
 }
-html[data-efeito-recolher="lacre"] .lacre-recolher {
+html[data-efeito-recolher="lacre"] .lacre-recolher:not([hidden]) {
   position: absolute;
   top: -15px;
   right: 18px;
@@ -1084,6 +1084,7 @@ html[data-efeito-recolher="lacre"] [data-recolhido] > [data-slot="card-header"] 
 }
 html[data-efeito-recolher="lacre"] [data-recolhido] {
   padding-block: 0.9rem;
+  align-self: start;
 }
 
 /* Efeito "Curtir e votar" (decisão 122): o botão pula; no "brinde" a caneca sobe. */

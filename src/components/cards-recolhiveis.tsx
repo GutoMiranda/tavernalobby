@@ -1,12 +1,11 @@
 "use client";
 
 import { usePathname } from "next/navigation";
-import { useEffect } from "react";
+import { useEffect, useRef, useState } from "react";
 
 import { efeitoAtivo } from "@/lib/efeitos";
 
 const CHAVE = "taverna:recolhidos";
-const MARCA = "data-lacre";
 
 function lerRecolhidos(): Set<string> {
   try {
@@ -23,55 +22,52 @@ function guardar(recolhidos: Set<string>) {
 }
 
 /**
- * Efeito "Recolher cards com lacre" (decisão 122): põe um lacre de cera na borda de cada card
- * com título e conteúdo; tocar recolhe ou abre o conteúdo. O aparelho lembra o que ficou fechado
- * (por tela e título). Cards dentro de outro card e o banner da aventura ficam de fora.
+ * Efeito "Recolher cards com lacre" (decisão 122): lacre de cera na borda de cima do card;
+ * tocar recolhe ou abre o conteúdo, e o aparelho lembra o que ficou fechado (por tela e título).
+ * Fica dentro do Card e só aparece depois de montar (sem diferença entre servidor e navegador).
+ * Só em cards com título e conteúdo, fora de outro card e dentro do conteúdo principal.
  */
-export function CardsRecolhiveis() {
+export function LacreCard() {
+  const ref = useRef<HTMLButtonElement>(null);
   const caminho = usePathname();
+  const [info, setInfo] = useState<{ chave: string; titulo: string } | null>(null);
+  const [fechado, setFechado] = useState(false);
 
   useEffect(() => {
     if (efeitoAtivo("recolher") !== "lacre") return;
-    const main = document.querySelector("main");
-    if (!main) return;
-    const tela = caminho.replace(/[0-9a-f]{8}-[0-9a-f-]{27}/gi, ":id");
-
-    const preparar = () => {
-      const recolhidos = lerRecolhidos();
-      main.querySelectorAll<HTMLElement>('[data-slot="card"]').forEach((card) => {
-        if (card.hasAttribute(MARCA) || card.parentElement?.closest('[data-slot="card"]')) return;
-        const titulo = card.querySelector(':scope > [data-slot="card-header"] [data-slot="card-title"]');
-        if (!titulo || !card.querySelector(':scope > [data-slot="card-content"]')) return;
-        const chave = `${tela}|${titulo.textContent?.trim().slice(0, 80)}`;
-        card.setAttribute(MARCA, "");
-        const botao = document.createElement("button");
-        botao.type = "button";
-        botao.className = "lacre-recolher";
-        botao.innerHTML = '<span aria-hidden="true">⚜</span>';
-        const aplicar = (fechado: boolean) => {
-          card.toggleAttribute("data-recolhido", fechado);
-          botao.setAttribute("aria-expanded", String(!fechado));
-          botao.setAttribute("aria-label", `${fechado ? "Abrir" : "Recolher"} ${titulo.textContent?.trim() ?? "card"}`);
-          botao.title = fechado ? "Abrir" : "Recolher";
-        };
-        aplicar(recolhidos.has(chave));
-        botao.addEventListener("click", () => {
-          const atuais = lerRecolhidos();
-          const fechar = !card.hasAttribute("data-recolhido");
-          if (fechar) atuais.add(chave);
-          else atuais.delete(chave);
-          guardar(atuais);
-          aplicar(fechar);
-        });
-        card.appendChild(botao);
-      });
-    };
-
-    preparar();
-    const obs = new MutationObserver(() => preparar());
-    obs.observe(main, { childList: true, subtree: true });
-    return () => obs.disconnect();
+    const card = ref.current?.parentElement;
+    if (!card || !card.closest("main") || card.parentElement?.closest('[data-slot="card"]')) return;
+    const titulo = card.querySelector(':scope > [data-slot="card-header"] [data-slot="card-title"]');
+    if (!titulo || !card.querySelector(':scope > [data-slot="card-content"]')) return;
+    const texto = titulo.textContent?.trim().slice(0, 80) ?? "card";
+    const chave = `${caminho.replace(/[0-9a-f]{8}-[0-9a-f-]{27}/gi, ":id")}|${texto}`;
+    setInfo({ chave, titulo: texto });
+    setFechado(lerRecolhidos().has(chave));
   }, [caminho]);
 
-  return null;
+  useEffect(() => {
+    ref.current?.parentElement?.toggleAttribute("data-recolhido", !!info && fechado);
+  }, [info, fechado]);
+
+  return (
+    <button
+      ref={ref}
+      type="button"
+      hidden={!info}
+      className="lacre-recolher"
+      aria-expanded={!fechado}
+      aria-label={`${fechado ? "Abrir" : "Recolher"} ${info?.titulo ?? "card"}`}
+      title={fechado ? "Abrir" : "Recolher"}
+      onClick={() => {
+        if (!info) return;
+        const atuais = lerRecolhidos();
+        if (fechado) atuais.delete(info.chave);
+        else atuais.add(info.chave);
+        guardar(atuais);
+        setFechado(!fechado);
+      }}
+    >
+      <span aria-hidden>⚜</span>
+    </button>
+  );
 }

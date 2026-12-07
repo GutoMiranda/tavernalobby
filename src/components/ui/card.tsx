@@ -1,5 +1,6 @@
 import * as React from "react";
 
+import { LacreCard } from "@/components/cards-recolhiveis";
 import { cn } from "@/lib/utils";
 
 /**
@@ -10,6 +11,7 @@ function Card({
   className,
   moldura,
   tom,
+  children,
   ...props
 }: React.ComponentProps<"div"> & { moldura?: "ouro" | "verde" | "prata"; tom?: "escuro" }) {
   return (
@@ -19,7 +21,10 @@ function Card({
       data-tom={tom}
       className={cn("text-card-foreground flex min-w-0 flex-col gap-5 py-6", className)}
       {...props}
-    />
+    >
+      {children}
+      <LacreCard />
+    </div>
   );
 }
 
