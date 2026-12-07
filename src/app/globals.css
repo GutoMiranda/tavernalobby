@@ -1010,15 +1010,17 @@ html[data-efeito-botoes="leve"] [data-slot="button"]:active:not(:disabled) {
   }
 }
 
-/* Efeito "Transição entre abas" (decisão 122): só opacidade e posição (sem transform, por causa dos fixed). */
+/* Efeito "Transição entre abas" (decisão 122): só opacidade e posição (margem em vez de transform, por causa dos fixed). */
 @keyframes aba-desliza {
   from {
     opacity: 0;
-    left: 28px;
+    margin-left: 28px;
+    margin-right: -28px;
   }
   to {
     opacity: 1;
-    left: 0;
+    margin-left: 0;
+    margin-right: 0;
   }
 }
 @keyframes aba-aparece {
@@ -1031,7 +1033,6 @@ html[data-efeito-botoes="leve"] [data-slot="button"]:active:not(:disabled) {
 }
 @media (prefers-reduced-motion: no-preference) {
   html[data-efeito-transicao="deslizar"] [data-transicao-aba] > * {
-    position: relative;
     animation: aba-desliza 0.38s cubic-bezier(0.2, 0.7, 0.2, 1) backwards;
   }
   html[data-efeito-transicao="desvanecer"] [data-transicao-aba] > * {
