@@ -2,7 +2,7 @@ import "server-only";
 
 import type { SupabaseClient } from "@supabase/supabase-js";
 
-import { periodoEfetivo, ranking } from "../aventura";
+import { custoPorAdulto, periodoEfetivo, ranking } from "../aventura";
 import { carregarAventura } from "../aventura-dados";
 import { carregarCustos } from "../custos-dados";
 import { saldoDoBau } from "../finance/bau";
@@ -70,6 +70,8 @@ export async function resumoDaAventura(
   const periodo = periodoEfetivo(evento, dados.datas, dados.reacoesDatas);
   const escolhida = dados.estalagens.find((e) => e.id === evento.chosen_accommodation_id);
   const maisVotada = escolhida ? null : ranking(dados.estalagens, dados.reacoesEstalagens)[0];
+  const estalagemBase = escolhida ?? (maisVotada && maisVotada.placar.saldo > 0 ? maisVotada : null);
+  const adultosConfirmados = vao.filter((p) => !p.is_child).length;
   const votacao =
     evento.phase === "datas"
       ? {
@@ -98,11 +100,15 @@ export async function resumoDaAventura(
           metaPelaSomaDosCustos: bau.metaPelaSomaDosCustos,
         }
       : null,
-    estalagem: escolhida
-      ? { nome: escolhida.name, fonte: "escolhida" }
-      : maisVotada && maisVotada.placar.saldo > 0
-        ? { nome: maisVotada.name, fonte: "mais_votada" }
-        : null,
+    estalagem: estalagemBase
+      ? {
+          nome: estalagemBase.name,
+          fonte: escolhida ? "escolhida" : "mais_votada",
+          precoCentavos: estalagemBase.total_price_cents,
+          url: estalagemBase.url,
+          porAdultoCentavos: custoPorAdulto(estalagemBase.total_price_cents, adultosConfirmados),
+        }
+      : null,
     confirmados: {
       total: vao.length,
       adultos: vao.filter((p) => !p.is_child).length,

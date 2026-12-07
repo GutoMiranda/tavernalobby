@@ -1,4 +1,6 @@
 /** Peças comuns das mensagens do Discord (puras). */
+import { limparLink } from "../anuncio-link";
+import { formatarCentavos } from "../format";
 
 export const COR = {
   ouro: 0xf2b134,
@@ -108,4 +110,20 @@ export function mensagem(
     })),
     allowed_mentions: { parse: [] },
   };
+}
+
+/**
+ * Link do anúncio limpo (sem rastreio) com o nome da estalagem como texto: [Nome](link).
+ * Parênteses e espaços do endereço viram código para não quebrar o link do Discord.
+ */
+export function linkDoAnuncio(nome: string, url: string): string {
+  const limpo = limparLink(url).replace(/\(/g, "%28").replace(/\)/g, "%29").replace(/\s/g, "%20");
+  if (!/^https?:\/\//i.test(limpo)) return textoSeguroDiscord(nome, 100);
+  return `[${textoSeguroDiscord(nome, 100)}](${limpo.slice(0, 800)})`;
+}
+
+/** Preço por adulto confirmado: "R$ 1.500,00 (2 adultos confirmados)" ou o aviso de que ainda não há confirmados. */
+export function textoPorAdultoConfirmado(porAdultoCentavos: number | null, adultosConfirmados: number): string {
+  if (porAdultoCentavos == null || adultosConfirmados <= 0) return "aparece quando alguém confirmar presença";
+  return `${formatarCentavos(porAdultoCentavos)} (${plural(adultosConfirmados, "adulto confirmado", "adultos confirmados")})`;
 }

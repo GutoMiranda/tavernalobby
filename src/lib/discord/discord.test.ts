@@ -1,7 +1,22 @@
 import { describe, expect, it } from "vitest";
 
-import { barraDeProgresso, listaDeNomes, mensagem, porcentagem, textoSeguroDiscord } from "./formato";
-import { camposDoBau, msgDeposito, msgPresenca, msgPrimeiroVoto } from "./mensagens";
+import {
+  barraDeProgresso,
+  linkDoAnuncio,
+  listaDeNomes,
+  mensagem,
+  porcentagem,
+  textoPorAdultoConfirmado,
+  textoSeguroDiscord,
+} from "./formato";
+import {
+  camposDoBau,
+  msgDeposito,
+  msgEstalagemDefinida,
+  msgNovaEstalagem,
+  msgPresenca,
+  msgPrimeiroVoto,
+} from "./mensagens";
 import { embedDaAventura, faltamVotar, msgResumo, type ResumoAventura } from "./resumo";
 import { IDS_AVISO_DISCORD, resumoVencido, tiposValidos } from "./tipos";
 
@@ -190,5 +205,75 @@ describe("Discord · configuração", () => {
   it("só aceita tipos conhecidos", () => {
     expect(tiposValidos(["deposito", "xpto", "deposito"])).toEqual(["deposito"]);
     expect(IDS_AVISO_DISCORD).toContain("pedido_entrada");
+  });
+});
+
+describe("Discord · estalagens: preço por adulto confirmado e link limpo", () => {
+  const booking =
+    "https://www.booking.com/hotel/br/magnifica-casa-de-campo.pt-br.html?aid=304142&label=gen173nr&sid=abc&checkin=2027-03-26&checkout=2027-03-28&group_adults=6&utm_source=x#hotelTmpl";
+
+  it("link vira [Nome](endereço sem rastreio)", () => {
+    expect(linkDoAnuncio("Casa (Campo)", booking)).toBe(
+      "[Casa (Campo)](https://www.booking.com/hotel/br/magnifica-casa-de-campo.pt-br.html?checkin=2027-03-26&checkout=2027-03-28&group_adults=6)",
+    );
+    expect(linkDoAnuncio("Sítio", "https://airbnb.com/rooms/1?utm_source=zap&adults=4")).toBe(
+      "[Sítio](https://airbnb.com/rooms/1?adults=4)",
+    );
+    expect(linkDoAnuncio("Lugar", "nao-e-link")).toBe("Lugar");
+  });
+
+  it("por adulto usa só os confirmados; sem confirmados, não inventa preço", () => {
+    expect(textoPorAdultoConfirmado(150_000, 2)).toBe("R$ 1.500,00 (2 adultos confirmados)");
+    expect(textoPorAdultoConfirmado(null, 0)).toBe("aparece quando alguém confirmar presença");
+  });
+
+  it("nova estalagem e estalagem definida mostram o preço por confirmado e o link limpo", () => {
+    const nova = msgNovaEstalagem(SITE, {
+      eventoId: "e1",
+      aventura: "Páscoa",
+      nome: "Casa de Campo",
+      precoCentavos: 300_000,
+      capacidade: 10,
+      quem: "Ana",
+      url: booking,
+      porAdultoCentavos: 100_000,
+      adultosConfirmados: 3,
+    });
+    const campos = Object.fromEntries(nova.embeds[0].fields!.map((f) => [f.name, f.value]));
+    expect(campos["👤 Por adulto confirmado"]).toBe("R$ 1.000,00 (3 adultos confirmados)");
+    expect(campos["🔗 Anúncio"]).toMatch(/^\[Casa de Campo\]\(https:\/\/www\.booking\.com\/[^?]+\?checkin=/);
+    expect(campos["🔗 Anúncio"]).not.toContain("aid=");
+    const definida = msgEstalagemDefinida(SITE, {
+      eventoId: "e1",
+      aventura: "Páscoa",
+      nome: "Casa de Campo",
+      precoCentavos: 300_000,
+      url: null,
+      porAdultoCentavos: null,
+      adultosConfirmados: 0,
+    });
+    expect(definida.embeds[0].fields?.find((f) => f.name.includes("adulto"))?.value).toBe(
+      "aparece quando alguém confirmar presença",
+    );
+  });
+
+  it("resumo mostra a estalagem com preço total e por adulto confirmado", () => {
+    const e = embedDaAventura(SITE, {
+      id: "e1",
+      nome: "Páscoa",
+      fase: "presenca",
+      periodo: null,
+      diasFaltam: null,
+      bau: null,
+      estalagem: { nome: "Casa", fonte: "escolhida", precoCentavos: 300_000, url: booking, porAdultoCentavos: 150_000 },
+      confirmados: { total: 3, adultos: 2, criancas: 1 },
+      naoVao: 0,
+      semResposta: [],
+      votacao: null,
+    });
+    const est = e.fields!.find((f) => f.name.includes("Estalagem"))!.value;
+    expect(est).toContain("[Casa](https://www.booking.com/");
+    expect(est).toContain("R$ 3.000,00 no total");
+    expect(est).toContain("R$ 1.500,00 (2 adultos confirmados)");
   });
 });

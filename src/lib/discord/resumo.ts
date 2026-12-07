@@ -1,12 +1,14 @@
 /** Resumo periódico da taverna no Discord (puro: recebe os números já calculados). */
-import { formatarPeriodo } from "../format";
+import { formatarCentavos, formatarPeriodo } from "../format";
 import {
   type Embed,
+  linkDoAnuncio,
   listaDeNomes,
   mensagem,
   type MensagemDiscord,
   COR,
   plural,
+  textoPorAdultoConfirmado,
   textoSeguroDiscord as seguro,
 } from "./formato";
 import { type Bau, camposDoBau, sortear } from "./mensagens";
@@ -19,7 +21,14 @@ export type ResumoAventura = {
   periodo: { inicio: string; fim: string; fonte: "fechada" | "mais_votada" } | null;
   diasFaltam: number | null;
   bau: Bau | null;
-  estalagem: { nome: string; fonte: "escolhida" | "mais_votada" } | null;
+  estalagem: {
+    nome: string;
+    fonte: "escolhida" | "mais_votada";
+    precoCentavos: number;
+    url: string | null;
+    /** Preço ÷ adultos já confirmados (null enquanto ninguém confirmou). */
+    porAdultoCentavos: number | null;
+  } | null;
   /** Pessoas confirmadas (vai), adultos e crianças. */
   confirmados: { total: number; adultos: number; criancas: number };
   naoVao: number;
@@ -56,7 +65,10 @@ export function embedDaAventura(site: string, r: ResumoAventura): Embed {
   if (r.estalagem)
     fields.push({
       name: "🏰 Estalagem",
-      value: `${seguro(r.estalagem.nome)}${r.estalagem.fonte === "mais_votada" ? " (mais curtida, prévia)" : ""}`,
+      value: [
+        `${r.estalagem.url ? linkDoAnuncio(r.estalagem.nome, r.estalagem.url) : seguro(r.estalagem.nome)}${r.estalagem.fonte === "mais_votada" ? " (mais curtida, prévia)" : ""}`,
+        `💵 ${formatarCentavos(r.estalagem.precoCentavos)} no total · 👤 por adulto confirmado: ${textoPorAdultoConfirmado(r.estalagem.porAdultoCentavos, r.confirmados.adultos)}`,
+      ].join("\n"),
     });
   fields.push({
     name: "👥 Presença",

@@ -4,11 +4,13 @@ import {
   barraDeProgresso,
   COR,
   type Embed,
+  linkDoAnuncio,
   listaDeNomes,
   mensagem,
   type MensagemDiscord,
   plural,
   porcentagem,
+  textoPorAdultoConfirmado,
   textoSeguroDiscord as seguro,
 } from "./formato";
 
@@ -138,16 +140,20 @@ export function msgNovaEstalagem(
     capacidade: number | null;
     quem: string;
     url: string | null;
+    /** Preço ÷ adultos já confirmados (null enquanto ninguém confirmou). */
     porAdultoCentavos: number | null;
+    adultosConfirmados: number;
   },
 ): MensagemDiscord {
   const campos = [
     { name: "💵 Preço total", value: formatarCentavos(e.precoCentavos), inline: true },
-    ...(e.porAdultoCentavos != null
-      ? [{ name: "👤 Por adulto (estimativa)", value: formatarCentavos(e.porAdultoCentavos), inline: true }]
-      : []),
+    {
+      name: "👤 Por adulto confirmado",
+      value: textoPorAdultoConfirmado(e.porAdultoCentavos, e.adultosConfirmados),
+      inline: true,
+    },
     ...(e.capacidade ? [{ name: "🛏️ Cabem", value: plural(e.capacidade, "pessoa", "pessoas"), inline: true }] : []),
-    ...(e.url ? [{ name: "🔗 Anúncio", value: e.url.slice(0, 500), inline: false }] : []),
+    ...(e.url ? [{ name: "🔗 Anúncio", value: linkDoAnuncio(e.nome, e.url), inline: false }] : []),
   ];
   return mensagem(site, "🏰 **NOVA ESTALAGEM NO MAPA!** 🏰", [
     {
@@ -162,7 +168,15 @@ export function msgNovaEstalagem(
 
 export function msgEstalagemDefinida(
   site: string,
-  e: { eventoId: string; aventura: string; nome: string; precoCentavos: number },
+  e: {
+    eventoId: string;
+    aventura: string;
+    nome: string;
+    precoCentavos: number;
+    url: string | null;
+    porAdultoCentavos: number | null;
+    adultosConfirmados: number;
+  },
 ): MensagemDiscord {
   return mensagem(site, "🛏️✨ **ESTALAGEM DEFINIDA!** ✨🛏️", [
     {
@@ -170,7 +184,15 @@ export function msgEstalagemDefinida(
       url: link(site, `/aventuras/${e.eventoId}/presenca`),
       description: "As camas estão reservadas no pergaminho. Agora é confirmar a presença!",
       color: COR.ametista,
-      fields: [{ name: "💵 Preço total", value: formatarCentavos(e.precoCentavos), inline: true }],
+      fields: [
+        { name: "💵 Preço total", value: formatarCentavos(e.precoCentavos), inline: true },
+        {
+          name: "👤 Por adulto confirmado",
+          value: textoPorAdultoConfirmado(e.porAdultoCentavos, e.adultosConfirmados),
+          inline: true,
+        },
+        ...(e.url ? [{ name: "🔗 Anúncio", value: linkDoAnuncio(e.nome, e.url), inline: false }] : []),
+      ],
     },
   ]);
 }

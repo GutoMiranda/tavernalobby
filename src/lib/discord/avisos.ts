@@ -131,7 +131,8 @@ export function avisarNovaEstalagem(estalagemId: string, eventoId: string, quem:
         capacidade: e.capacity,
         quem,
         url: e.url,
-        porAdultoCentavos: custoPorAdulto(e.total_price_cents, d.adultosParaEstimativa),
+        porAdultoCentavos: custoPorAdulto(e.total_price_cents, d.adultosConfirmados),
+        adultosConfirmados: d.adultosConfirmados,
       });
     },
     `estalagem:${estalagemId}`,
@@ -150,6 +151,9 @@ export function avisarEstalagemDefinida(eventoId: string, estalagemId: string) {
         aventura: d.evento.name,
         nome: e.name,
         precoCentavos: e.total_price_cents,
+        url: e.url,
+        porAdultoCentavos: custoPorAdulto(e.total_price_cents, d.adultosConfirmados),
+        adultosConfirmados: d.adultosConfirmados,
       });
     },
     `estalagem_definida:${eventoId}:${estalagemId}`,

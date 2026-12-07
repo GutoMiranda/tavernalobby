@@ -85,3 +85,4 @@ Legenda: [ ] a fazer · [~] em andamento · [x] pronto (lint + typecheck + teste
 - 07/12/2026: efeitos mantidos só no padrão; removidos o menu Salão do Mestre → Efeitos e as variações (decisão 123).
 - 07/12/2026: fundo próprio na carta da aventura, com volta à arte da fase (decisão 124, migração 27). 307 testes Vitest passando. Aguardando o dono aplicar a migração 27.
 - 07/12/2026: links da Booking nas estalagens preenchem nome, endereço (pelo Google), capacidade e datas a partir do próprio link, e o link é salvo sem rastreio (decisão 125). 316 testes Vitest passando.
+- 07/12/2026: avisos do Discord com preço por adulto confirmado e link do anúncio limpo com o nome da estalagem (decisão 126). Sem migração. 320 testes Vitest passando.
