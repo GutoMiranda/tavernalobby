@@ -124,6 +124,23 @@
   input[type="date"]::-webkit-calendar-picker-indicator {
     filter: invert(0.85) sepia(0.4);
   }
+  /*
+   * Menus suspensos nativos (pedido do dono em 07/12/2026): a lista aberta segue as cores
+   * do lugar onde o select está (pergaminho claro dentro dos cards, madeira escura fora),
+   * em vez do tema escuro do navegador.
+   */
+  select {
+    background-color: var(--field);
+    color: var(--foreground);
+  }
+  select option,
+  select optgroup {
+    background-color: var(--field);
+    color: var(--foreground);
+  }
+  select option:disabled {
+    color: var(--muted-foreground);
+  }
 }
 
 /* Cabeçalho em madeira com friso dourado. */
@@ -177,6 +194,8 @@
   --field: #fcf5e6;
   --muted: #e6d2a9;
   --card: #f3e4c4;
+  --popover: #fcf5e6;
+  --popover-foreground: #2e1d0e;
   --secondary: #dfc79a;
   --secondary-foreground: #2e1d0e;
   --accent: #e6d2a9;
@@ -199,6 +218,10 @@
   --gold: #f2a541;
   --on-gold: #1d1611;
   --muted-foreground: #cdb999;
+  --field: #171009;
+  --surface: #2e2219;
+  --popover: #2a1f17;
+  --popover-foreground: #f3e6cf;
 }
 [data-slot="card"]::after {
   content: "";

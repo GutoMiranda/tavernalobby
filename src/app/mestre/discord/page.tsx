@@ -78,7 +78,7 @@ export default async function DiscordPage() {
               <select
                 name="intervalo"
                 defaultValue={String(intervalo)}
-                className="h-11 rounded-md border border-input bg-background px-3"
+                className="h-11 rounded-md border border-input bg-field px-3"
               >
                 {INTERVALOS_RESUMO.map((n) => (
                   <option key={n} value={n}>
