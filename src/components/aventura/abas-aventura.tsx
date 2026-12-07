@@ -100,7 +100,7 @@ type Aba = { href: string; rotulo: string; comum: string; Icone: React.Component
 /**
  * Efeito "Abas congeladas" (decisão 121): quando as placas saem da tela ao rolar,
  * uma faixa fina com as mesmas abas fica presa logo abaixo do cabeçalho.
- * Variações: "faixa" (ícone e nome), "icones" (só ícones) ou "desligado".
+ * Desliga com abas: "desligado" em src/lib/efeitos.ts.
  */
 function AbasCongeladas({
   abas,
@@ -111,7 +111,7 @@ function AbasCongeladas({
   ativaDe: (href: string) => boolean;
   onTocar: (href: string) => void;
 }) {
-  const [modo, setModo] = useState<"faixa" | "icones" | "desligado">("desligado");
+  const [modo, setModo] = useState<"faixa" | "desligado">("desligado");
   const [visivel, setVisivel] = useState(false);
   const [topo, setTopo] = useState(0);
   const lista = useRef<HTMLUListElement>(null);
@@ -179,7 +179,7 @@ function AbasCongeladas({
                 )}
               >
                 <Icone className={cn("size-5", ativa && "text-gold")} />
-                <span className={cn("font-display font-semibold", modo === "icones" && "sr-only")}>{rotulo}</span>
+                <span className="font-display font-semibold">{rotulo}</span>
               </Link>
             </li>
           );

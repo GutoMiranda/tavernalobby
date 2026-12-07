@@ -28,7 +28,7 @@ export function NumeroContando(props: Props) {
     const el = ref.current;
     const modo = efeitoAtivo("numeros");
     if (!el || modo === "desligado" || movimentoReduzido()) return;
-    const duracao = modo === "rapido" ? 500 : 1000;
+    const duracao = 1000;
     if ((props.tipo === "moeda" ? props.centavos : props.parte) <= 0) return;
     let quadro = 0;
     const obs = new IntersectionObserver(([e]) => {

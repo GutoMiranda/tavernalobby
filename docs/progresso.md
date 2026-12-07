@@ -80,5 +80,6 @@ Legenda: [ ] a fazer · [~] em andamento · [x] pronto (lint + typecheck + teste
 - 06/12/2026: porcentagem da meta no Discord com 2 casas e barra acendendo com qualquer depósito (decisão 118). 297 testes Vitest passando.
 - 06/12/2026: Baú e Custos com porcentagem de 2 casas e barra da meta avançando desde o primeiro real (decisão 119). 299 testes Vitest passando.
 - 07/12/2026: menus suspensos (agenda, selects do Discord e demais selects) com as cores do pergaminho dentro dos cards, sem lista escura ilegível (decisão 120). 299 testes Vitest passando.
-- 07/12/2026: efeitos visuais com liga/desliga (abas congeladas ao rolar, cards em cascata, brilho de vela, números contando, selo "Feito!") e tela Salão do Mestre → Efeitos para testar variações no aparelho (decisão 121). 303 testes Vitest passando.
+- 07/12/2026: efeitos visuais com liga/desliga (abas congeladas ao rolar, cards em cascata, brilho de vela, números contando, selo "Feito!") (decisão 121). 303 testes Vitest passando.
 - 07/12/2026: mais efeitos em cada bloco (voltar ao topo, transição entre abas, lacre para recolher cards, brinde ao curtir, cartas em branco ao carregar, vibração, trilha de fases, botão flutuante) e novas variações nos 5 primeiros, todos combináveis em Salão do Mestre → Efeitos (decisão 122). 304 testes Vitest passando.
+- 07/12/2026: efeitos mantidos só no padrão; removidos o menu Salão do Mestre → Efeitos e as variações (decisão 123).
