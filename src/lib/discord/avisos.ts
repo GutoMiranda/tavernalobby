@@ -2,7 +2,6 @@ import "server-only";
 
 import type { SupabaseClient } from "@supabase/supabase-js";
 
-import { custoPorAdulto } from "../aventura";
 import { carregarAventura } from "../aventura-dados";
 import { diasEntre, hojeEmSaoPaulo } from "../format";
 import { bauDaAventura } from "./dados";
@@ -131,7 +130,7 @@ export function avisarNovaEstalagem(estalagemId: string, eventoId: string, quem:
         capacidade: e.capacity,
         quem,
         url: e.url,
-        porAdultoCentavos: custoPorAdulto(e.total_price_cents, d.adultosParaEstimativa),
+        adultosConfirmados: d.adultosConfirmados,
       });
     },
     `estalagem:${estalagemId}`,
@@ -150,6 +149,8 @@ export function avisarEstalagemDefinida(eventoId: string, estalagemId: string) {
         aventura: d.evento.name,
         nome: e.name,
         precoCentavos: e.total_price_cents,
+        adultosConfirmados: d.adultosConfirmados,
+        url: e.url,
       });
     },
     `estalagem_definida:${eventoId}:${estalagemId}`,

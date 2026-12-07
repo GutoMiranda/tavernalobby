@@ -1,4 +1,6 @@
 /** Mensagens festivas de cada aviso no Discord (puras; o envio fica em `enviar.ts`). */
+import { custoPorAdulto } from "../aventura";
+import { limparLink } from "../anuncio-link";
 import { formatarCentavos, formatarPeriodo } from "../format";
 import {
   barraDeProgresso,
@@ -128,6 +130,35 @@ export function msgMetaBatida(site: string, d: { eventoId: string; aventura: str
   ]);
 }
 
+/**
+ * Preço por adulto sempre pelos adultos JÁ CONFIRMADOS (decisão 127): dividir por todo o grupo
+ * daria um valor que ainda não é real. Sem confirmados, diz isso em vez de inventar um número.
+ */
+export function campoPorAdultoConfirmado(precoCentavos: number, adultosConfirmados: number) {
+  const valor = custoPorAdulto(precoCentavos, adultosConfirmados);
+  return {
+    name: "👤 Por adulto confirmado",
+    value:
+      valor == null
+        ? "ninguém confirmou presença ainda"
+        : `${formatarCentavos(valor)} (÷ ${plural(adultosConfirmados, "adulto confirmado", "adultos confirmados")})`,
+    inline: true,
+  };
+}
+
+/** Link do anúncio curto: o texto é o nome da estalagem e o site; o endereço vai sem rastreio. */
+export function campoAnuncio(nome: string, url: string) {
+  const limpo = limparLink(url);
+  let site = "";
+  try {
+    site = new URL(limpo).hostname.replace(/^(www|m)\./, "");
+  } catch {
+    return { name: "🔗 Anúncio", value: seguro(limpo, 500), inline: false };
+  }
+  const texto = seguro(nome, 80).replace(/[()]/g, "");
+  return { name: "🔗 Anúncio", value: `[${texto} · ${site}](${limpo.slice(0, 900).replace(/\(/g, "%28").replace(/\)/g, "%29")})`, inline: false };
+}
+
 export function msgNovaEstalagem(
   site: string,
   e: {
@@ -138,16 +169,14 @@ export function msgNovaEstalagem(
     capacidade: number | null;
     quem: string;
     url: string | null;
-    porAdultoCentavos: number | null;
+    adultosConfirmados: number;
   },
 ): MensagemDiscord {
   const campos = [
     { name: "💵 Preço total", value: formatarCentavos(e.precoCentavos), inline: true },
-    ...(e.porAdultoCentavos != null
-      ? [{ name: "👤 Por adulto (estimativa)", value: formatarCentavos(e.porAdultoCentavos), inline: true }]
-      : []),
+    campoPorAdultoConfirmado(e.precoCentavos, e.adultosConfirmados),
     ...(e.capacidade ? [{ name: "🛏️ Cabem", value: plural(e.capacidade, "pessoa", "pessoas"), inline: true }] : []),
-    ...(e.url ? [{ name: "🔗 Anúncio", value: e.url.slice(0, 500), inline: false }] : []),
+    ...(e.url ? [campoAnuncio(e.nome, e.url)] : []),
   ];
   return mensagem(site, "🏰 **NOVA ESTALAGEM NO MAPA!** 🏰", [
     {
@@ -162,7 +191,14 @@ export function msgNovaEstalagem(
 
 export function msgEstalagemDefinida(
   site: string,
-  e: { eventoId: string; aventura: string; nome: string; precoCentavos: number },
+  e: {
+    eventoId: string;
+    aventura: string;
+    nome: string;
+    precoCentavos: number;
+    adultosConfirmados: number;
+    url: string | null;
+  },
 ): MensagemDiscord {
   return mensagem(site, "🛏️✨ **ESTALAGEM DEFINIDA!** ✨🛏️", [
     {
@@ -170,7 +206,11 @@ export function msgEstalagemDefinida(
       url: link(site, `/aventuras/${e.eventoId}/presenca`),
       description: "As camas estão reservadas no pergaminho. Agora é confirmar a presença!",
       color: COR.ametista,
-      fields: [{ name: "💵 Preço total", value: formatarCentavos(e.precoCentavos), inline: true }],
+      fields: [
+        { name: "💵 Preço total", value: formatarCentavos(e.precoCentavos), inline: true },
+        campoPorAdultoConfirmado(e.precoCentavos, e.adultosConfirmados),
+        ...(e.url ? [campoAnuncio(e.nome, e.url)] : []),
+      ],
     },
   ]);
 }

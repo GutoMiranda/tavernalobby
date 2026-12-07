@@ -149,8 +149,6 @@ export const carregarAventura = cache(async (supabase: SupabaseClient, id: strin
     usuarios: pessoas.filter((p) => p.user_id),
     adultosConfirmados,
     adultosDoGrupo,
-    /** Base do custo por pessoa: adultos confirmados, ou todos os adultos do grupo enquanto ninguém confirmou. */
-    adultosParaEstimativa: adultosConfirmados || adultosDoGrupo,
     nomeDaPessoa: (pid: string | null) => (pid ? (nomes.get(pid) ?? "Alguém") : "Alguém"),
   };
 });

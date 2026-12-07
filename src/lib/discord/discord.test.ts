@@ -1,7 +1,16 @@
 import { describe, expect, it } from "vitest";
 
 import { barraDeProgresso, listaDeNomes, mensagem, porcentagem, textoSeguroDiscord } from "./formato";
-import { camposDoBau, msgDeposito, msgPresenca, msgPrimeiroVoto } from "./mensagens";
+import {
+  campoAnuncio,
+  campoPorAdultoConfirmado,
+  camposDoBau,
+  msgDeposito,
+  msgEstalagemDefinida,
+  msgNovaEstalagem,
+  msgPresenca,
+  msgPrimeiroVoto,
+} from "./mensagens";
 import { embedDaAventura, faltamVotar, msgResumo, type ResumoAventura } from "./resumo";
 import { IDS_AVISO_DISCORD, resumoVencido, tiposValidos } from "./tipos";
 
@@ -190,5 +199,53 @@ describe("Discord · configuração", () => {
   it("só aceita tipos conhecidos", () => {
     expect(tiposValidos(["deposito", "xpto", "deposito"])).toEqual(["deposito"]);
     expect(IDS_AVISO_DISCORD).toContain("pedido_entrada");
+  });
+});
+
+describe("estalagem: preço por adulto confirmado e link curto", () => {
+  const LINK =
+    "https://www.booking.com/hotel/br/casa-x.pt-br.html?label=abc&aid=1&checkin=2027-11-12&checkout=2027-11-15&group_adults=15&srpvid=zz";
+
+  it("divide só pelos adultos confirmados e diz quantos são", () => {
+    expect(campoPorAdultoConfirmado(300000, 12)).toEqual({
+      name: "👤 Por adulto confirmado",
+      value: "R$ 250,00 (÷ 12 adultos confirmados)",
+      inline: true,
+    });
+    expect(campoPorAdultoConfirmado(100000, 3).value).toBe("R$ 333,34 (÷ 3 adultos confirmados)");
+  });
+
+  it("sem confirmados não inventa valor", () => {
+    expect(campoPorAdultoConfirmado(300000, 0).value).toBe("ninguém confirmou presença ainda");
+  });
+
+  it("link do anúncio com o nome da estalagem e sem rastreio", () => {
+    expect(campoAnuncio("Casa (X)", LINK).value).toBe(
+      "[Casa X · booking.com](https://www.booking.com/hotel/br/casa-x.pt-br.html?checkin=2027-11-12&checkout=2027-11-15&group_adults=15)",
+    );
+  });
+
+  it("nova estalagem e estalagem definida trazem os dois campos", () => {
+    const nova = msgNovaEstalagem("https://site", {
+      eventoId: "e1",
+      aventura: "Feriado",
+      nome: "Casa X",
+      precoCentavos: 300000,
+      capacidade: 20,
+      quem: "Bia",
+      url: LINK,
+      adultosConfirmados: 0,
+    });
+    const nomes = nova.embeds[0].fields?.map((f) => f.name);
+    expect(nomes).toEqual(["💵 Preço total", "👤 Por adulto confirmado", "🛏️ Cabem", "🔗 Anúncio"]);
+    const definida = msgEstalagemDefinida("https://site", {
+      eventoId: "e1",
+      aventura: "Feriado",
+      nome: "Casa X",
+      precoCentavos: 300000,
+      adultosConfirmados: 12,
+      url: null,
+    });
+    expect(definida.embeds[0].fields?.[1].value).toBe("R$ 250,00 (÷ 12 adultos confirmados)");
   });
 });
