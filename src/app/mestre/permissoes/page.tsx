@@ -194,7 +194,7 @@ export default async function PermissoesPage({ searchParams }: { searchParams: P
                   : souEu
                     ? "Suas permissões só podem ser mudadas por outra pessoa com acesso a esta tela."
                     : podeMudar
-                      ? "Marque e salve. Marcar editar ou excluir já libera o ver."
+                      ? "Marque e salve. Marcar editar ou excluir já libera o ver. Quem entra já vem com o padrão do grupo; ajuste aqui se precisar."
                       : "Você pode ver, mas não mudar as permissões."}
               </CardDescription>
             </CardHeader>

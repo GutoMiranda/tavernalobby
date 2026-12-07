@@ -27,7 +27,7 @@ const dar = (quem: string, alvo: string, area: string, ver: boolean, editar: boo
   b.como(quem, "select public.set_person_permission($1, $2, $3, $4, $5)", [alvo, area, ver, editar, excluir]);
 
 beforeAll(async () => {
-  b = await criarBanco();
+  b = await criarBanco({ semPermissoesPadrao: true });
   admin = await b.criarUsuario("guto.miranda90@gmail.com", "Gus");
   bia = await b.criarUsuario("bia@example.com", "Bia");
   caio = await b.criarUsuario("caio@example.com", "Caio");

@@ -9,7 +9,7 @@ let membro: string;
 let codigo: string;
 
 beforeAll(async () => {
-  b = await criarBanco();
+  b = await criarBanco({ semPermissoesPadrao: true });
   admin = await b.criarUsuario("guto.miranda90@gmail.com", "Gus");
   membro = await b.criarUsuario("membro@example.com", "Bia Membro");
   const p = await b.pessoaDe(membro);
