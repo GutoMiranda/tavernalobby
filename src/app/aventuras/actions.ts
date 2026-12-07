@@ -392,6 +392,8 @@ export type DadosPreenchidos = {
   lat?: number;
   lng?: number;
   lugarId?: string;
+  /** Link sem parâmetros de rastreio, para trocar o que foi colado. */
+  link?: string;
 };
 
 /** Lê o anúncio (Open Graph/JSON-LD) e, se faltar localização, procura pelo nome no Google. */
@@ -401,24 +403,37 @@ export async function lerAnuncio(link: string, nomeDigitado: string): Promise<Da
   const { centavosParaCampo } = await import("@/lib/dinheiro");
   if (!/^https?:\/\/\S+$/i.test(link.trim())) return { erro: "Cole um link que comece com https://" };
 
+  const { dataBr } = await import("@/lib/anuncio-link");
   const r = await preencherPorAnuncio(link.trim(), nomeDigitado.trim() || undefined);
+  // Sem capacidade no anúncio, os hóspedes da busca do link são uma boa pista.
+  const capacidadeDoLink = r.capacidade === undefined && r.doLink.hospedes !== undefined;
+  if (capacidadeDoLink) r.capacidade = r.doLink.hospedes;
   const achou = [
-    r.nome && "nome",
+    r.nome && (r.paginaLida ? "nome" : "nome (tirado do link)"),
     r.descricao && "descrição",
     r.fotos.length && "fotos",
     r.precoCentavos && "preço",
-    r.capacidade && "capacidade",
+    r.capacidade && (capacidadeDoLink ? "capacidade (hóspedes da busca)" : "capacidade"),
     r.lat !== undefined && (r.origemLocal === "anuncio" ? "localização do anúncio" : "endereço pelo Google"),
   ].filter(Boolean) as string[];
 
+  const datas =
+    r.doLink.checkin && r.doLink.checkout
+      ? ` Datas no link: ${dataBr(r.doLink.checkin)} a ${dataBr(r.doLink.checkout)}.`
+      : "";
+
   let aviso: string;
-  if (!r.paginaLida && !r.lat) {
+  if (!r.paginaLida && achou.length > 0) {
     aviso =
-      "O site do anúncio não deixou ler a página (alguns, como o Booking, bloqueiam robôs). Preencha à mão ou digite o nome e tente de novo para buscar o endereço.";
+      `O site não deixa ler a página (o Booking bloqueia robôs), então usei o que está no próprio link: ${achou.join(", ")}.${datas} ` +
+      "Fotos e preço ficam à mão. Confira o nome e o endereço antes de salvar.";
+  } else if (!r.paginaLida) {
+    aviso =
+      "O site do anúncio não deixou ler a página (alguns bloqueiam robôs). Preencha à mão ou digite o nome e tente de novo para buscar o endereço.";
   } else if (achou.length === 0) {
     aviso = "Não encontrei dados nesse anúncio. Preencha à mão.";
   } else {
-    aviso = `Preenchido: ${achou.join(", ")}. Confira tudo antes de salvar${r.origemLocal === "busca" ? ", principalmente o endereço (achado pelo nome)" : ""}.`;
+    aviso = `Preenchido: ${achou.join(", ")}. Confira tudo antes de salvar${r.origemLocal === "busca" ? ", principalmente o endereço (achado pelo nome)" : ""}.${datas}`;
   }
 
   return {
@@ -432,6 +447,7 @@ export async function lerAnuncio(link: string, nomeDigitado: string): Promise<Da
     lat: r.lat,
     lng: r.lng,
     lugarId: r.lugarId,
+    link: r.linkLimpo,
   };
 }
 

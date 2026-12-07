@@ -3,6 +3,7 @@ import "server-only";
 import { lookup } from "node:dns/promises";
 
 import { type DadosAnuncio, extrairDadosDoAnuncio } from "./anuncio";
+import { type DadosDoLink, dadosDoLink, limparLink } from "./anuncio-link";
 import { ipPrivado } from "./ip-seguro";
 
 const LIMITE_BYTES = 2_000_000;
@@ -109,14 +110,23 @@ export type ResultadoAnuncio = DadosAnuncio & {
   /** De onde veio a localização: do próprio anúncio ou da busca pelo nome no Google. */
   origemLocal?: "anuncio" | "busca";
   paginaLida: boolean;
+  /** O que veio do próprio link (nome, datas, hóspedes), mesmo sem ler a página. */
+  doLink: DadosDoLink;
+  /** Link sem parâmetros de rastreio. */
+  linkLimpo: string;
 };
 
 /** Junta tudo: lê a página do anúncio e, se faltar localização, procura pelo nome no Google. */
 export async function preencherPorAnuncio(link: string, nomeDigitado?: string): Promise<ResultadoAnuncio> {
-  const pagina = await baixarHtml(link).catch(() => null);
+  const linkLimpo = limparLink(link);
+  const doLink = dadosDoLink(link);
+  const pagina = await baixarHtml(linkLimpo).catch(() => null);
   const dados: ResultadoAnuncio = pagina
-    ? { ...extrairDadosDoAnuncio(pagina.html, pagina.url), paginaLida: true }
-    : { fotos: [], paginaLida: false };
+    ? { ...extrairDadosDoAnuncio(pagina.html, pagina.url), paginaLida: true, doLink, linkLimpo }
+    : { fotos: [], paginaLida: false, doLink, linkLimpo };
+
+  // Página bloqueada ou sem nome: usa o nome que está no próprio link.
+  dados.nome ??= doLink.nome;
 
   if (dados.lat !== undefined && dados.lng !== undefined) {
     dados.origemLocal = "anuncio";
@@ -125,7 +135,7 @@ export async function preencherPorAnuncio(link: string, nomeDigitado?: string): 
   }
 
   // Sem coordenadas: procura pelo endereço do anúncio ou pelo nome (o digitado vale mais).
-  const termo = dados.endereco ?? nomeDigitado ?? dados.nome?.split(/[·|–-]/)[0];
+  const termo = dados.endereco ?? nomeDigitado ?? (dados.paginaLida ? undefined : doLink.termoBusca) ?? dados.nome?.split(/[·|–-]/)[0];
   const lugar = termo ? await buscarLugarPorTexto(termo) : null;
   if (lugar) {
     Object.assign(dados, {
