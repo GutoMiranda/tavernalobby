@@ -31,6 +31,7 @@ import { proximoDeposito } from "@/lib/agenda";
 import { avisoPixAtivo, lembreteDoPlano, saldoDoBau } from "@/lib/finance/bau";
 import { larguraDaBarra, porcentagemDaMeta } from "@/lib/finance/tesouro";
 import { depositosDoNucleo, planoDeEconomia, valoresDoDeposito } from "@/lib/finance/economia";
+import { NumeroContando } from "@/components/numero-contando";
 import { formatarCentavos, formatarData, formatarDataHora, formatarDia, hojeEmSaoPaulo } from "@/lib/format";
 import { handleInfinitePay } from "@/lib/infinitepay";
 import { contextoDaTela } from "@/lib/telas";
@@ -299,7 +300,7 @@ export async function TelaBau({ id, gerenciar, retornoPix }: { id: string; geren
               )}
               <p className="text-sm text-muted-foreground">Saldo no baú</p>
               <p className="font-display text-5xl font-bold text-wood drop-shadow-[0_0_18px_rgb(242_165_65/0.35)]">
-                {formatarCentavos(saldoCentavos)}
+                <NumeroContando tipo="moeda" centavos={saldoCentavos} />
               </p>
               <p className="text-sm text-muted-foreground">
                 {depositosConfirmados === 0
@@ -315,7 +316,9 @@ export async function TelaBau({ id, gerenciar, retornoPix }: { id: string; geren
                 Arrecadado {formatarCentavos(entradasCentavos)} de {formatarCentavos(meta)}
                 {fundo.goal_cents == null && " (soma dos custos)"}
               </span>
-              <span className="font-display text-lg text-gold">{porcentagemDaMeta(entradasCentavos, meta)}</span>
+              <span className="font-display text-lg text-gold">
+                <NumeroContando tipo="porcentagem" parte={entradasCentavos} total={meta} />
+              </span>
             </div>
             <BarraDaMeta
               progresso={larguraDaBarra(entradasCentavos, meta)}
