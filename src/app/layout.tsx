@@ -6,6 +6,7 @@ import { FundoTaverna } from "@/components/fundo-taverna";
 import { IndicadorNavegacao } from "@/components/indicador-navegacao";
 import { RegistrarServiceWorker } from "@/components/registrar-sw";
 import { SiteHeader } from "@/components/site-header";
+import { atributosEfeitos, EFEITOS_PADRAO, SCRIPT_EFEITOS } from "@/lib/efeitos";
 
 import "./globals.css";
 
@@ -54,7 +55,16 @@ export const viewport: Viewport = {
 
 export default function RootLayout({ children }: Readonly<{ children: React.ReactNode }>) {
   return (
-    <html lang="pt-BR" className={`${grenze.variable} ${nunito.variable}`}>
+    <html
+      lang="pt-BR"
+      className={`${grenze.variable} ${nunito.variable}`}
+      {...atributosEfeitos(EFEITOS_PADRAO)}
+      // O script abaixo troca os data-efeito-* pela escolha do aparelho antes da hidratação.
+      suppressHydrationWarning
+    >
+      <head>
+        <script dangerouslySetInnerHTML={{ __html: SCRIPT_EFEITOS }} />
+      </head>
       <body className="min-h-dvh">
         <a
           href="#conteudo"
