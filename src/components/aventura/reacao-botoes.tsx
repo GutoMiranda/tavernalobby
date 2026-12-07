@@ -1,12 +1,34 @@
 "use client";
 
 import { ThumbsDown, ThumbsUp } from "lucide-react";
-import { useActionState } from "react";
+import { type MouseEvent, useActionState } from "react";
 
 import { reagir } from "@/app/aventuras/actions";
 import { Button } from "@/components/ui/button";
 import type { Placar } from "@/lib/aventura";
+import { efeitoAtivo, movimentoReduzido, vibrar } from "@/lib/efeitos";
 import { cn } from "@/lib/utils";
+
+/**
+ * Efeito "Curtir e votar" (decisão 122): o botão pula e, na variação "brinde",
+ * uma caneca (curtir) ou um balde de água (descurtir) sobe do botão.
+ */
+function animarReacao(e: MouseEvent<HTMLButtonElement>, valor: 1 | -1, desfazendo: boolean) {
+  vibrar();
+  const modo = efeitoAtivo("reacao");
+  if (modo === "desligado" || movimentoReduzido()) return;
+  const botao = e.currentTarget;
+  botao.classList.remove("reagiu");
+  void botao.offsetWidth; // reinicia a animação
+  botao.classList.add("reagiu");
+  if (modo !== "brinde" || desfazendo) return;
+  const voo = document.createElement("span");
+  voo.className = "reacao-voo";
+  voo.setAttribute("aria-hidden", "true");
+  voo.textContent = valor === 1 ? "🍻" : "💧";
+  botao.parentElement?.appendChild(voo);
+  setTimeout(() => voo.remove(), 1100);
+}
 
 /** Curtir / descurtir uma data ou estalagem. Tocar de novo desfaz. */
 export function ReacaoBotoes({
@@ -31,7 +53,7 @@ export function ReacaoBotoes({
     const Icone = valor === 1 ? ThumbsUp : ThumbsDown;
     const contagem = valor === 1 ? placar.curtidas : placar.descurtidas;
     return (
-      <form action={acao}>
+      <form action={acao} className="relative">
         <input type="hidden" name="tipo" value={tipo} />
         <input type="hidden" name="alvo" value={alvoId} />
         <input type="hidden" name="evento" value={eventoId} />
@@ -43,6 +65,7 @@ export function ReacaoBotoes({
           variant="outline"
           disabled={enviando || desativado}
           aria-pressed={ativo}
+          onClick={(e) => animarReacao(e, valor, ativo)}
           aria-label={`${valor === 1 ? "Curtir" : "Descurtir"} ${rotulo} (${contagem})`}
           className={cn(
             "min-w-16",
