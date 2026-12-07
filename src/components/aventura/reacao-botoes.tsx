@@ -10,18 +10,17 @@ import { efeitoAtivo, movimentoReduzido, vibrar } from "@/lib/efeitos";
 import { cn } from "@/lib/utils";
 
 /**
- * Efeito "Curtir e votar" (decisão 122): o botão pula e, na variação "brinde",
- * uma caneca (curtir) ou um balde de água (descurtir) sobe do botão.
+ * Efeito "Curtir e votar" (decisão 122): o botão pula e uma caneca (curtir)
+ * ou um pingo de água (descurtir) sobe do botão.
  */
 function animarReacao(e: MouseEvent<HTMLButtonElement>, valor: 1 | -1, desfazendo: boolean) {
   vibrar();
-  const modo = efeitoAtivo("reacao");
-  if (modo === "desligado" || movimentoReduzido()) return;
+  if (efeitoAtivo("reacao") === "desligado" || movimentoReduzido()) return;
   const botao = e.currentTarget;
   botao.classList.remove("reagiu");
   void botao.offsetWidth; // reinicia a animação
   botao.classList.add("reagiu");
-  if (modo !== "brinde" || desfazendo) return;
+  if (desfazendo) return;
   const voo = document.createElement("span");
   voo.className = "reacao-voo";
   voo.setAttribute("aria-hidden", "true");

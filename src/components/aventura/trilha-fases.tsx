@@ -12,7 +12,7 @@ const ETAPAS: { fase: Fase; rotulo: string }[] = [
 /**
  * Efeito "Trilha de fases da aventura" (decisão 122): marcos da aventura no banner,
  * com os já vencidos marcados, o atual brilhando e o caminho dourado até ele.
- * Variações pelo CSS: completa (com nomes), simples (só marcos) ou desligado.
+ * Desliga com trilha: "desligado" em src/lib/efeitos.ts.
  */
 export function TrilhaFases({ fase }: { fase: Fase }) {
   if (fase === "cancelada") return null;
