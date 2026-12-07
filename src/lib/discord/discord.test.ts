@@ -42,7 +42,7 @@ describe("Discord · formato", () => {
     expect(textoSeguroDiscord("**x**")).toBe("\\*\\*x\\*\\*");
   });
 
-  it("mensagem padrão: menções bloqueadas, brasão só em https e textos dentro do limite", () => {
+  it("mensagem padrão: menções bloqueadas, sem nome/imagem próprios e textos dentro do limite", () => {
     const m = mensagem(
       SITE,
       "oi",
@@ -50,11 +50,12 @@ describe("Discord · formato", () => {
       agora,
     );
     expect(m.allowed_mentions.parse).toEqual([]);
-    expect(m.avatar_url).toBe(`${SITE}/icons/icon-192.png`);
+    // Nome e imagem ficam com o webhook (decisão 128).
+    expect(m).not.toHaveProperty("username");
+    expect(m).not.toHaveProperty("avatar_url");
     expect(m.embeds[0].description).toHaveLength(4000);
     expect(m.embeds[0].fields?.[0].value).toBe("-");
     expect(m.embeds[0].timestamp).toBe(agora.toISOString());
-    expect(mensagem("http://localhost:3000", undefined, [], agora).avatar_url).toBeUndefined();
   });
 });
 

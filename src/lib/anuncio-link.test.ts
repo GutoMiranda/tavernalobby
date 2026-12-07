@@ -44,9 +44,17 @@ describe("limparLink", () => {
     );
   });
 
+  it("no Airbnb mantém só datas e hóspedes (link real do Gus)", () => {
+    expect(
+      limparLink(
+        "https://www.airbnb.com.br/rooms/568937976961148677?adults=15&check_in=2027-11-12&check_out=2027-11-15&search_mode=regular_search&amenities%5B%5D=4&amenities%5B%5D=7&photo_id=1347444766&previous_page_section_name=1001&federated_search_id=0da70151-54b5-4bce-b11e-94e9e128767a#fotos",
+      ),
+    ).toBe("https://www.airbnb.com.br/rooms/568937976961148677?adults=15&check_in=2027-11-12&check_out=2027-11-15");
+  });
+
   it("em outros sites tira só o rastreio", () => {
-    expect(limparLink("https://www.airbnb.com.br/rooms/123?adults=10&utm_source=x&fbclid=abc#fotos")).toBe(
-      "https://www.airbnb.com.br/rooms/123?adults=10",
+    expect(limparLink("https://www.exemplo.com/casa/1?quartos=4&utm_source=x&fbclid=abc#fotos")).toBe(
+      "https://www.exemplo.com/casa/1?quartos=4",
     );
   });
 
