@@ -1,5 +1,6 @@
 import { AoVivo } from "@/components/ao-vivo";
 import { AbasAventura } from "@/components/aventura/abas-aventura";
+import { TrilhaFases } from "@/components/aventura/trilha-fases";
 import { BotoesAgenda } from "@/components/aventura/botoes-agenda";
 import { CENA_DA_FASE, CenaQuest, MOLDURA_DA_FASE } from "@/components/cena-quest";
 import { Badge } from "@/components/ui/badge";
@@ -95,6 +96,7 @@ export default async function AventuraLayout({
                 .join(" · ")}
             </span>
           </div>
+          <TrilhaFases fase={evento.phase} />
           {contagem && evento.phase !== "cancelada" && (
             <p className="mt-1 rounded-full border border-gold/50 bg-black/40 px-3 py-0.5 font-display text-lg text-gold">
               {contagem}

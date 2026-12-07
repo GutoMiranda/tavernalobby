@@ -1172,3 +1172,29 @@ html[data-efeito-carregando="esqueleto"] .carregando-dado {
     animation: none;
   }
 }
+
+/* Efeito "Trilha de fases da aventura" (decisão 122). */
+html[data-efeito-trilha="desligado"] .trilha-fases {
+  display: none;
+}
+html[data-efeito-trilha="simples"] .trilha-rotulo {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+}
+@keyframes trilha-pulsa {
+  0%,
+  100% {
+    box-shadow: 0 0 0 0 rgb(242 165 65 / 0.7);
+  }
+  50% {
+    box-shadow: 0 0 0 6px rgb(242 165 65 / 0);
+  }
+}
+@media (prefers-reduced-motion: no-preference) {
+  .trilha-atual {
+    animation: trilha-pulsa 2s ease-in-out infinite;
+  }
+}
