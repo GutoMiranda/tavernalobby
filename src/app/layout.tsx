@@ -27,8 +27,30 @@ const nunito = Nunito({
   display: "swap",
 });
 
+// Endereço público usado nos links absolutos (cartão do WhatsApp/Discord precisa de https completo).
+const SITE_URL =
+  process.env.NEXT_PUBLIC_SITE_URL ??
+  (process.env.VERCEL_PROJECT_PRODUCTION_URL
+    ? `https://${process.env.VERCEL_PROJECT_PRODUCTION_URL}`
+    : "http://localhost:3000");
+
+// Cartão do link (Open Graph): imagem estática em /public, mais confiável no WhatsApp que imagem gerada na hora.
+// Arte gerada a partir de scripts/og/cartao.html. Ao trocar a imagem, mude o ?v= para furar o cache dos apps.
+const CARTAO = {
+  titulo: "Taverna O Lobby · As portas se abriram",
+  descricao:
+    "A party tem um novo ponto de encontro! Entre na taverna para votar nas datas, escolher a estalagem, confirmar presença e acompanhar os custos e o Baú.",
+  imagem: {
+    url: "/og/taverna-convite.jpg?v=1",
+    width: 1200,
+    height: 630,
+    type: "image/jpeg",
+    alt: "Brasão da Taverna O Lobby à luz de velas, com a frase \"As portas se abriram\"",
+  },
+};
+
 export const metadata: Metadata = {
-  metadataBase: new URL(process.env.NEXT_PUBLIC_SITE_URL ?? "http://localhost:3000"),
+  metadataBase: new URL(SITE_URL),
   title: {
     default: "Taverna O Lobby",
     template: "%s · Taverna O Lobby",
@@ -46,6 +68,21 @@ export const metadata: Metadata = {
     statusBarStyle: "black-translucent",
   },
   formatDetection: { telephone: false },
+  openGraph: {
+    type: "website",
+    locale: "pt_BR",
+    siteName: "Taverna O Lobby",
+    url: "/",
+    title: CARTAO.titulo,
+    description: CARTAO.descricao,
+    images: [CARTAO.imagem],
+  },
+  twitter: {
+    card: "summary_large_image",
+    title: CARTAO.titulo,
+    description: CARTAO.descricao,
+    images: [CARTAO.imagem],
+  },
 };
 
 export const viewport: Viewport = {
