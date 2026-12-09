@@ -11,7 +11,11 @@ export async function carregarSalao(
   pessoaId: string,
   { conferir = true }: { conferir?: boolean } = {},
 ): Promise<Salao> {
-  if (conferir) await supabase.rpc("avaliar_minhas_conquistas").then(() => undefined, () => undefined);
+  if (conferir)
+    await supabase.rpc("avaliar_minhas_conquistas").then(
+      () => undefined,
+      () => undefined,
+    );
   const [{ data: ganhas }, { data: progresso }] = await Promise.all([
     supabase
       .from("person_achievements")

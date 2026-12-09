@@ -27,7 +27,9 @@ export function NavPrincipal({ salao }: { salao: boolean }) {
                 aria-current={ativo ? "page" : undefined}
                 className={cn(
                   "aba-topo relative block rounded-md px-3.5 py-1.5 font-semibold whitespace-nowrap focus-visible:ring-2 focus-visible:ring-gold focus-visible:outline-none",
-                  ativo ? "bg-gold text-on-gold shadow-[0_0_18px_-4px_var(--gold)]" : "text-parchment hover:bg-white/10",
+                  ativo
+                    ? "bg-gold text-on-gold shadow-[0_0_18px_-4px_var(--gold)]"
+                    : "text-parchment hover:bg-white/10",
                 )}
               >
                 {rotulo}

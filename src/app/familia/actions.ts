@@ -5,6 +5,7 @@ import { redirect } from "next/navigation";
 
 import { exigirMembro, getSessao } from "@/lib/auth";
 import { type EstadoAcao, mensagemErro } from "@/lib/erros";
+import { membroComMesmoNome } from "@/lib/familia";
 import { caminhoDeFotoValido, lerPersonagem } from "@/lib/personagem";
 
 function texto(dados: FormData, campo: string, max = 80) {
@@ -17,6 +18,18 @@ export async function adicionarDependente(_: EstadoAcao, dados: FormData): Promi
   const { supabase, pessoa } = await exigirMembro();
   const nome = texto(dados, "nome");
   if (!nome) return { erro: "Informe o nome." };
+  // Não duplicar quem já tem cadastro: para essas pessoas, o caminho é "Chamar quem já tem cadastro".
+  const { data: membros } = await supabase
+    .from("people")
+    .select("name, household_id, user_id")
+    .not("user_id", "is", null)
+    .returns<{ name: string; household_id: string; user_id: string | null }[]>();
+  const jaExiste = membroComMesmoNome(nome, membros ?? [], pessoa.household_id);
+  if (jaExiste) {
+    return {
+      erro: `${jaExiste.name} já tem cadastro na Taverna. Use "Chamar quem já tem cadastro" para não criar a pessoa duas vezes.`,
+    };
+  }
 
   const { error } = await supabase.from("people").insert({
     household_id: pessoa.household_id,
@@ -157,4 +170,33 @@ export async function salvarMeusNomes(_: EstadoAcao, dados: FormData): Promise<E
   if (error) return { erro: mensagemErro(error) };
   revalidatePath("/", "layout");
   return { ok: "Pronto! É assim que o grupo vai te ver." };
+}
+
+export async function pedirVinculo(_: EstadoAcao, dados: FormData): Promise<EstadoAcao> {
+  const { supabase } = await exigirMembro();
+  const para = texto(dados, "pessoa", 40);
+  if (!para) return { erro: "Escolha quem você quer chamar." };
+  const parentesco = texto(dados, "parentesco", 40);
+  const { error } = await supabase.rpc("pedir_vinculo_familia", { p_para: para, p_parentesco: parentesco || null });
+  if (error) return { erro: mensagemErro(error) };
+  revalidatePath("/familia");
+  return { ok: "Pedido enviado. Quando a pessoa aceitar, ela aparece aqui na sua família." };
+}
+
+export async function responderVinculo(_: EstadoAcao, dados: FormData): Promise<EstadoAcao> {
+  const { supabase } = await exigirMembro();
+  const id = texto(dados, "id", 40);
+  const aceitar = dados.get("resposta") === "aceitar";
+  const { error } = await supabase.rpc("responder_vinculo_familia", { p_pedido: id, p_aceitar: aceitar });
+  if (error) return { erro: mensagemErro(error) };
+  revalidatePath("/", "layout");
+  return { ok: aceitar ? "Pronto! Agora vocês são da mesma família." : "Pedido recusado." };
+}
+
+export async function cancelarVinculo(_: EstadoAcao, dados: FormData): Promise<EstadoAcao> {
+  const { supabase } = await exigirMembro();
+  const { error } = await supabase.rpc("cancelar_vinculo_familia", { p_pedido: texto(dados, "id", 40) });
+  if (error) return { erro: mensagemErro(error) };
+  revalidatePath("/familia");
+  return { ok: "Pedido cancelado." };
 }

@@ -50,7 +50,10 @@ export function AvisoConquistas({ pessoaId }: { pessoaId: string }) {
     let vivo = true;
     (async () => {
       const [{ count }, { data }] = await Promise.all([
-        supabase.from("person_achievements").select("achievement_id", { count: "exact", head: true }).eq("person_id", pessoaId),
+        supabase
+          .from("person_achievements")
+          .select("achievement_id", { count: "exact", head: true })
+          .eq("person_id", pessoaId),
         supabase
           .from("person_achievements")
           .select("achievement_id, unlocked_at, retroativa, seen_at")
@@ -110,14 +113,26 @@ export function AvisoConquistas({ pessoaId }: { pessoaId: string }) {
 function CartaoAviso({ aviso, aoFechar }: { aviso: Mostrado; aoFechar: () => void }) {
   const lendaria = aviso.tipo === "conquista" && aviso.conquista.nivel === "lendaria";
   return (
-    <div className="aviso-conquista" data-nivel={aviso.tipo === "conquista" ? aviso.conquista.nivel : "ouro"} role="status">
+    <div
+      className="aviso-conquista"
+      data-nivel={aviso.tipo === "conquista" ? aviso.conquista.nivel : "ouro"}
+      role="status"
+    >
       <span className="aviso-conquista-brilho" aria-hidden />
-      <Link href="/conquistas" onClick={aoFechar} className="flex min-w-0 flex-1 items-center gap-3.5 focus-visible:outline-none">
+      <Link
+        href="/conquistas"
+        onClick={aoFechar}
+        className="flex min-w-0 flex-1 items-center gap-3.5 focus-visible:outline-none"
+      >
         <span className="aviso-conquista-selo relative">
           {aviso.tipo === "conquista" ? (
             <Brasao nivel={aviso.conquista.nivel} icone={aviso.conquista.icone} tamanho={60} />
           ) : (
-            <Brasao nivel="ouro" icone="M12 3.5l2.6 5.4 5.9.8-4.3 4.1 1 5.9L12 16.9l-5.2 2.8 1-5.9-4.3-4.1 5.9-.8z" tamanho={60} />
+            <Brasao
+              nivel="ouro"
+              icone="M12 3.5l2.6 5.4 5.9.8-4.3 4.1 1 5.9L12 16.9l-5.2 2.8 1-5.9-4.3-4.1 5.9-.8z"
+              tamanho={60}
+            />
           )}
           <span className="aviso-conquista-faiscas" aria-hidden>
             {Array.from({ length: 7 }, (_, i) => (
@@ -133,7 +148,9 @@ function CartaoAviso({ aviso, aoFechar }: { aviso: Mostrado; aoFechar: () => voi
               </span>
               <span className="font-display text-[1.35rem] leading-tight text-wood">{aviso.conquista.nome}</span>
               <span className="text-sm leading-snug text-parchment/90 italic">“{aviso.conquista.frase}”</span>
-              <span className="text-xs font-bold text-muted-foreground">{aviso.numero}ª conquista · toque para ver todas</span>
+              <span className="text-xs font-bold text-muted-foreground">
+                {aviso.numero}ª conquista · toque para ver todas
+              </span>
             </>
           ) : (
             <>

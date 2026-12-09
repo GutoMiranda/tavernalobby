@@ -31,8 +31,8 @@ export default async function ConquistasPage() {
             Tudo o que você já aprontou na Taverna. As que faltam mostram como conseguir; as secretas só se revelam
             quando acontecem.
             <Dica>
-              As conquistas chegam sozinhas: o site percebe o que você faz (votar, confirmar, conversar…) e avisa na hora.
-              As do Baú são só comemoração: depositar é opcional.
+              As conquistas chegam sozinhas: o site percebe o que você faz (votar, confirmar, conversar…) e avisa na
+              hora. As do Baú são só comemoração: depositar é opcional.
             </Dica>
           </p>
         </div>
@@ -70,8 +70,8 @@ export default async function ConquistasPage() {
           </ul>
           {salao.maisPerto?.progresso && (
             <p className="text-sm text-muted-foreground">
-              Mais perto agora: <b className="text-parchment">{salao.maisPerto.nome}</b> ({salao.maisPerto.progresso.atual}{" "}
-              de {salao.maisPerto.progresso.alvo})
+              Mais perto agora: <b className="text-parchment">{salao.maisPerto.nome}</b> (
+              {salao.maisPerto.progresso.atual} de {salao.maisPerto.progresso.alvo})
             </p>
           )}
         </div>

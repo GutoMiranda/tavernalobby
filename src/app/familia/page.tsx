@@ -7,16 +7,34 @@ import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/com
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { COLUNAS_PESSOA, exigirMembro, type Pessoa } from "@/lib/auth";
+import { PARENTESCOS } from "@/lib/familia";
 
-import { adicionarDependente, renomearNucleo, salvarOrigem } from "./actions";
+import {
+  adicionarDependente,
+  cancelarVinculo,
+  pedirVinculo,
+  renomearNucleo,
+  responderVinculo,
+  salvarOrigem,
+} from "./actions";
 import { PessoaItem } from "./pessoa-item";
 
 export const metadata: Metadata = { title: "Minha família" };
 
+const SELECT = "h-10 w-full rounded-md border border-input bg-field px-3 text-base md:text-sm";
+
+type Pedido = {
+  id: string;
+  from_person_id: string;
+  to_person_id: string;
+  relationship: string | null;
+  status: string;
+};
+
 export default async function FamiliaPage() {
   const { supabase, pessoa } = await exigirMembro();
 
-  const [{ data: nucleo }, { data: membros }] = await Promise.all([
+  const [{ data: nucleo }, { data: membros }, { data: todos }, { data: pedidos }] = await Promise.all([
     supabase
       .from("households")
       .select("id, name, origin_text")
@@ -28,7 +46,26 @@ export default async function FamiliaPage() {
       .eq("household_id", pessoa.household_id)
       .order("created_at")
       .returns<Pessoa[]>(),
+    supabase
+      .from("people")
+      .select("id, name, household_id, user_id, households(name)")
+      .eq("status", "approved")
+      .not("user_id", "is", null)
+      .order("name")
+      .returns<
+        { id: string; name: string; household_id: string; user_id: string; households: { name: string } | null }[]
+      >(),
+    supabase
+      .from("family_links")
+      .select("id, from_person_id, to_person_id, relationship, status")
+      .eq("status", "pendente")
+      .order("created_at")
+      .returns<Pedido[]>(),
   ]);
+  const nomeDe = new Map((todos ?? []).map((t) => [t.id, t]));
+  const recebidos = (pedidos ?? []).filter((p) => p.to_person_id === pessoa.id);
+  const enviados = (pedidos ?? []).filter((p) => p.from_person_id === pessoa.id);
+  const candidatos = (todos ?? []).filter((t) => t.household_id !== pessoa.household_id);
 
   const lista = (membros ?? []).map((m) => ({
     id: m.id,
@@ -54,6 +91,58 @@ export default async function FamiliaPage() {
         </p>
       </section>
 
+      {recebidos.length > 0 && (
+        <Card id="pedidos" moldura="ouro">
+          <CardHeader>
+            <CardTitle>Pedidos para entrar numa família</CardTitle>
+            <CardDescription>
+              Ao aceitar, você (e quem é do seu núcleo hoje) passa para a família de quem chamou. O que vocês já
+              guardaram no Baú vai junto; nada se perde e ninguém é criado duas vezes.
+            </CardDescription>
+          </CardHeader>
+          <CardContent>
+            <ul className="flex flex-col gap-3">
+              {recebidos.map((p) => {
+                const de = nomeDe.get(p.from_person_id);
+                return (
+                  <li key={p.id} className="flex flex-col gap-2 rounded-lg border border-border bg-surface p-3">
+                    <p>
+                      <strong>{de?.name ?? "Alguém"}</strong> ({de?.households?.name ?? "outra família"}) chamou você
+                      {p.relationship ? (
+                        <>
+                          {" "}
+                          como <strong>{p.relationship}</strong>
+                        </>
+                      ) : null}
+                      .
+                    </p>
+                    <div className="flex flex-wrap gap-2">
+                      <AcaoForm
+                        action={responderVinculo}
+                        textoBotao="Aceitar e juntar as famílias"
+                        textoEnviando="Juntando…"
+                      >
+                        <input type="hidden" name="id" value={p.id} />
+                        <input type="hidden" name="resposta" value="aceitar" />
+                      </AcaoForm>
+                      <AcaoForm
+                        action={responderVinculo}
+                        textoBotao="Recusar"
+                        variante="outline"
+                        textoEnviando="Recusando…"
+                      >
+                        <input type="hidden" name="id" value={p.id} />
+                        <input type="hidden" name="resposta" value="recusar" />
+                      </AcaoForm>
+                    </div>
+                  </li>
+                );
+              })}
+            </ul>
+          </CardContent>
+        </Card>
+      )}
+
       <div className="grade-taverna grade-2">
         <Card className="lg:row-span-3">
           <CardHeader>
@@ -77,9 +166,84 @@ export default async function FamiliaPage() {
 
         <Card>
           <CardHeader>
-            <CardTitle>Adicionar pessoa</CardTitle>
+            <CardTitle>
+              Chamar quem já tem cadastro{" "}
+              <Dica>
+                Para quem já entrou na Taverna com a própria conta (cônjuge, filho adulto…). A pessoa recebe o pedido e,
+                ao aceitar, vocês viram uma família só, sem ninguém repetido nas contas.
+              </Dica>
+            </CardTitle>
+            <CardDescription>Escolha a pessoa e o parentesco. Ela confirma do lado dela.</CardDescription>
+          </CardHeader>
+          <CardContent className="flex flex-col gap-4">
+            {candidatos.length === 0 ? (
+              <p className="text-sm text-muted-foreground">Todos os membros com cadastro já são da sua família.</p>
+            ) : (
+              <AcaoForm action={pedirVinculo} textoBotao="Enviar pedido" textoEnviando="Enviando…">
+                <div className="grid gap-3 sm:grid-cols-2">
+                  <div className="flex flex-col gap-1.5">
+                    <Label htmlFor="vinculo-pessoa">Pessoa</Label>
+                    <select id="vinculo-pessoa" name="pessoa" required defaultValue="" className={SELECT}>
+                      <option value="" disabled>
+                        Escolha um membro…
+                      </option>
+                      {candidatos.map((c) => (
+                        <option key={c.id} value={c.id}>
+                          {c.name}
+                          {c.households?.name ? ` · ${c.households.name}` : ""}
+                        </option>
+                      ))}
+                    </select>
+                  </div>
+                  <div className="flex flex-col gap-1.5">
+                    <Label htmlFor="vinculo-parentesco">Parentesco</Label>
+                    <Input
+                      id="vinculo-parentesco"
+                      name="parentesco"
+                      list="lista-parentescos"
+                      maxLength={40}
+                      placeholder="cônjuge, filho(a)…"
+                      autoComplete="off"
+                    />
+                    <datalist id="lista-parentescos">
+                      {PARENTESCOS.map((p) => (
+                        <option key={p} value={p} />
+                      ))}
+                    </datalist>
+                  </div>
+                </div>
+              </AcaoForm>
+            )}
+            {enviados.length > 0 && (
+              <ul className="flex flex-col gap-2 border-t border-border pt-3 text-sm">
+                {enviados.map((p) => (
+                  <li key={p.id} className="flex flex-wrap items-center justify-between gap-2">
+                    <span>
+                      Aguardando <strong>{nomeDe.get(p.to_person_id)?.name ?? "a pessoa"}</strong> aceitar
+                      {p.relationship ? ` (${p.relationship})` : ""}.
+                    </span>
+                    <AcaoForm
+                      action={cancelarVinculo}
+                      textoBotao="Cancelar pedido"
+                      variante="ghost"
+                      tamanho="sm"
+                      textoEnviando="Cancelando…"
+                    >
+                      <input type="hidden" name="id" value={p.id} />
+                    </AcaoForm>
+                  </li>
+                ))}
+              </ul>
+            )}
+          </CardContent>
+        </Card>
+
+        <Card>
+          <CardHeader>
+            <CardTitle>Adicionar quem não tem cadastro</CardTitle>
             <CardDescription>
-              Dependentes não precisam de login. Um adulto pode ganhar login próprio depois.
+              Para crianças e para quem não vai usar o site. Se a pessoa já tem conta na Taverna, use “Chamar quem já
+              tem cadastro”, para ela não aparecer duas vezes. Um adulto daqui pode ganhar login próprio depois.
             </CardDescription>
           </CardHeader>
           <CardContent>

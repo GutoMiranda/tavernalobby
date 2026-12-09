@@ -7,7 +7,12 @@ import {
   type NivelConquista,
 } from "./catalogo";
 
-export type Desbloqueio = { achievement_id: string; unlocked_at: string; retroativa?: boolean; seen_at?: string | null };
+export type Desbloqueio = {
+  achievement_id: string;
+  unlocked_at: string;
+  retroativa?: boolean;
+  seen_at?: string | null;
+};
 
 export type EstadoConquista = Conquista & {
   estado: "ganha" | "bloqueada" | "oculta";
@@ -41,8 +46,7 @@ export function montarSalao(
       ...c,
       estado: ganhaEm ? "ganha" : c.secreta ? "oculta" : "bloqueada",
       ganhaEm,
-      progresso:
-        !ganhaEm && c.meta ? { atual, alvo: c.meta.alvo, pct: Math.floor((atual / c.meta.alvo) * 100) } : null,
+      progresso: !ganhaEm && c.meta ? { atual, alvo: c.meta.alvo, pct: Math.floor((atual / c.meta.alvo) * 100) } : null,
     };
   });
   const porNivel = { bronze: zero(), prata: zero(), ouro: zero(), lendaria: zero() };
@@ -91,12 +95,12 @@ export function avisosParaMostrar(
   const porId = new Map(catalogo.map((c) => [c.id, c]));
   const validas = novas.filter((n) => porId.has(n.achievement_id));
   const retroativas = validas.filter((n) => n.retroativa);
-  const recentes = validas
-    .filter((n) => !n.retroativa)
-    .sort((a, b) => a.unlocked_at.localeCompare(b.unlocked_at));
+  const recentes = validas.filter((n) => !n.retroativa).sort((a, b) => a.unlocked_at.localeCompare(b.unlocked_at));
   const avisos: Aviso[] = [];
   if (retroativas.length > 0) avisos.push({ tipo: "resumo", quantidade: retroativas.length });
   const antes = totalGanhas - recentes.length;
-  recentes.forEach((n, i) => avisos.push({ tipo: "conquista", conquista: porId.get(n.achievement_id)!, numero: antes + i + 1 }));
+  recentes.forEach((n, i) =>
+    avisos.push({ tipo: "conquista", conquista: porId.get(n.achievement_id)!, numero: antes + i + 1 }),
+  );
   return { avisos: avisos.slice(0, 3), sobra: Math.max(0, avisos.length - 3) };
 }
