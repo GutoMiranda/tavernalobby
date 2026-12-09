@@ -36,6 +36,8 @@ export type EstalagemPainel = {
   curtidas: number;
   descurtidas: number;
   escolhida: boolean;
+  /** Data não está mais disponível no anúncio. */
+  indisponivel?: boolean;
   lat: number | null;
   lng: number | null;
 };
@@ -297,6 +299,7 @@ export function PainelMapa({
                         {e.nome}
                       </span>
                       {e.escolhida && <Badge>Definida</Badge>}
+                      {e.indisponivel && <Badge className="bg-destructive text-white">Indisponível</Badge>}
                     </span>
                     <span className="text-sm">{e.preco} no total</span>
                     {e.capacidade && <span className="text-sm text-muted-foreground">Até {e.capacidade} pessoas</span>}

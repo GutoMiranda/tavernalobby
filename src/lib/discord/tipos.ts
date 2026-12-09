@@ -7,6 +7,11 @@ export const TIPOS_AVISO_DISCORD = [
   { id: "meta_batida", rotulo: "Meta do baú batida", dica: "O baú chegou à meta." },
   { id: "nova_estalagem", rotulo: "Nova estalagem", dica: "Alguém sugeriu uma hospedagem." },
   { id: "estalagem_definida", rotulo: "Estalagem definida", dica: "A hospedagem foi decidida." },
+  {
+    id: "estalagem_disponibilidade",
+    rotulo: "Estalagem indisponível ou de volta",
+    dica: "Uma hospedagem deixou de estar disponível nas datas ou voltou a ser opção.",
+  },
   { id: "data_definida", rotulo: "Data definida", dica: "A data da aventura foi fechada." },
   { id: "voto_data", rotulo: "Votos nas datas", dica: "Alguém votou nas datas pela primeira vez." },
   { id: "voto_estalagem", rotulo: "Votos nas estalagens", dica: "Alguém reagiu às estalagens pela primeira vez." },

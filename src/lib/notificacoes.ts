@@ -12,6 +12,8 @@ export const TIPOS_NOTIFICACAO: Record<string, string> = {
   chat_mencao: "Chat · menção",
   chat_pergunta: "Chat · dúvida para você",
   chat_resposta: "Chat · resposta à sua dúvida",
+  estalagem_indisponivel: "Estalagens · não está mais disponível",
+  estalagem_disponivel: "Estalagens · voltou a ser opção",
 };
 
 export function rotuloNotificacao(tipo: string): string {

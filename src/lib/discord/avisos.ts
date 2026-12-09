@@ -8,6 +8,7 @@ import { bauDaAventura } from "./dados";
 import { avisarDepois } from "./enviar";
 import {
   msgDataDefinida,
+  msgDisponibilidadeEstalagem,
   msgDeposito,
   msgEstalagemDefinida,
   msgMembroAprovado,
@@ -157,6 +158,23 @@ export function avisarEstalagemDefinida(eventoId: string, estalagemId: string) {
   );
 }
 
+/** Estalagem marcada como indisponível ou de volta como opção. */
+export function avisarDisponibilidadeEstalagem(eventoId: string, estalagemId: string, quem: string) {
+  avisarDepois("estalagem_disponibilidade", async (admin, site) => {
+    const d = await carregarAventura(admin, eventoId);
+    const e = d.estalagens.find((x) => x.id === estalagemId);
+    if (!e) return null;
+    return msgDisponibilidadeEstalagem(site, {
+      eventoId,
+      aventura: d.evento.name,
+      nome: e.name,
+      disponivel: !e.unavailable_since,
+      quem,
+      url: e.url,
+    });
+  });
+}
+
 export function avisarDataDefinida(eventoId: string, opcaoId: string) {
   avisarDepois(
     "data_definida",
@@ -185,7 +203,11 @@ export function avisarPrimeiroVoto(eventoId: string, tipo: "datas" | "estalagens
       const faltam =
         tipo === "datas"
           ? faltamVotar(d.usuarios, d.datas, d.reacoesDatas)
-          : faltamVotar(d.usuarios, d.estalagens, d.reacoesEstalagens);
+          : faltamVotar(
+              d.usuarios,
+              d.estalagens.filter((e) => !e.unavailable_since),
+              d.reacoesEstalagens,
+            );
       return msgPrimeiroVoto(site, {
         eventoId,
         aventura: d.evento.name,

@@ -21,6 +21,7 @@ const PADRAO = {
   datas: [true, true, false],
   estalagens: [true, true, false],
   decisao: [false, false, false],
+  disponibilidade: [false, false, false],
   presenca: [true, true, false],
   armazem: [true, true, false],
   custos: [true, false, false],

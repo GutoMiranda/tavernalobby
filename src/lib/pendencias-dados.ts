@@ -9,7 +9,12 @@ import { formatarCentavos, hojeEmSaoPaulo } from "@/lib/format";
 
 export type PendenciaDaTaverna = Pendencia & { aventura: string };
 
-type Reagivel = { id: string; event_id: string; reacoes: { person_id: string; value: 1 | -1 }[] };
+type Reagivel = {
+  id: string;
+  event_id: string;
+  unavailable_since?: string | null;
+  reacoes: { person_id: string; value: 1 | -1 }[];
+};
 
 /**
  * "O que falta você fazer" na página inicial: as pendências de todas as aventuras em andamento,
@@ -33,7 +38,7 @@ export async function pendenciasDaTaverna(
       .returns<Reagivel[]>(),
     supabase
       .from("accommodations")
-      .select("id, event_id, reacoes:accommodation_reactions(person_id, value)")
+      .select("id, event_id, unavailable_since, reacoes:accommodation_reactions(person_id, value)")
       .in("event_id", ids)
       .returns<Reagivel[]>(),
     supabase

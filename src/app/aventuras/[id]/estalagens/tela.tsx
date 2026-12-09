@@ -17,12 +17,14 @@ import { contextoDaTela } from "@/lib/telas";
 import { rotasEmCache } from "@/lib/rotas";
 import { temposDeViagem } from "@/lib/tempos-viagem";
 import { distanciasDaGalera, formatarDistancia, formatarDuracao } from "@/lib/viagem";
+import { voltouHaPouco } from "@/lib/vitrine-estalagens";
 
-import { desfazerEstalagem, escolherEstalagem, removerEstalagem } from "@/app/aventuras/actions";
+import { desfazerEstalagem, escolherEstalagem, marcarDisponibilidade, removerEstalagem } from "@/app/aventuras/actions";
 
 export async function TelaEstalagens({ id, gerenciar }: { id: string; gerenciar: boolean }) {
   const { supabase, pessoa, perm, permissoes, atalhoSalao } = await contextoDaTela("estalagens", gerenciar);
   const podeDecidir = permissoes.decisao.editar;
+  const podeDisponibilidade = permissoes.disponibilidade.editar;
   const dados = await carregarAventura(supabase, id);
   const { evento } = dados;
   const lista = ranking(dados.estalagens, dados.reacoesEstalagens, pessoa.id);
@@ -68,7 +70,9 @@ export async function TelaEstalagens({ id, gerenciar }: { id: string; gerenciar:
           >
             Qualquer membro sugere e curte. Quem tem a permissão “Decidir a estalagem” define a final: as curtidas se
             encerram e custos e rotas passam a usar a definida. A parte de cada um aparece depois, em Custos, conforme a
-            presença confirmada.
+            presença confirmada. Se a data deixar de estar disponível num anúncio, quem tem a permissão “Disponibilidade
+            das estalagens” coloca a faixa de indisponível: as curtidas dela deixam de contar até ela voltar a ser
+            opção. A mesma estalagem (mesmo anúncio ou mesmo nome) não pode ser cadastrada duas vezes.
           </Ajuda>
         </CardHeader>
         <CardContent className="flex flex-col gap-4">
@@ -90,6 +94,7 @@ export async function TelaEstalagens({ id, gerenciar }: { id: string; gerenciar:
                 const possoEditar = minha || perm.editar;
                 const possoRemover = minha || perm.excluir;
                 const viagem = doEncontro.get(e.id);
+                const indisponivel = !!e.unavailable_since;
                 return {
                   id: e.id,
                   nome: e.name,
@@ -105,6 +110,8 @@ export async function TelaEstalagens({ id, gerenciar }: { id: string; gerenciar:
                   criadaEm: e.created_at,
                   segundosDoEncontro: viagem?.segundos ?? null,
                   escolhida: ehEscolhida,
+                  indisponivel,
+                  voltou: !indisponivel && voltouHaPouco(e.available_again_at),
                   blocos: {
                     fotos: e.photos.length > 0 && (
                       <div key="fotos" className="-mx-1 flex gap-2 overflow-x-auto px-1">
@@ -184,10 +191,10 @@ export async function TelaEstalagens({ id, gerenciar }: { id: string; gerenciar:
                         eventoId={id}
                         placar={e.placar}
                         rotulo={e.name}
-                        desativado={!!escolhida}
+                        desativado={!!escolhida || indisponivel}
                       />
                     ),
-                    acoes: (possoEditar || possoRemover || podeDecidir) && (
+                    acoes: (possoEditar || possoRemover || podeDecidir || podeDisponibilidade) && (
                       <div key="acoes" className="mt-auto flex flex-wrap gap-2 border-t border-border pt-2">
                         {possoEditar && (
                           <Button asChild variant="outline" size="sm">
@@ -207,7 +214,20 @@ export async function TelaEstalagens({ id, gerenciar }: { id: string; gerenciar:
                             <input type="hidden" name="evento" value={id} />
                           </AcaoForm>
                         )}
-                        {podeDecidir && !ehEscolhida && (
+                        {podeDisponibilidade && !ehEscolhida && (
+                          <AcaoForm
+                            action={marcarDisponibilidade}
+                            textoBotao={indisponivel ? "Voltou a ficar disponível" : "Marcar indisponível"}
+                            variante={indisponivel ? "default" : "outline"}
+                            tamanho="sm"
+                            textoEnviando="Salvando…"
+                          >
+                            <input type="hidden" name="id" value={e.id} />
+                            <input type="hidden" name="evento" value={id} />
+                            <input type="hidden" name="disponivel" value={indisponivel ? "sim" : "nao"} />
+                          </AcaoForm>
+                        )}
+                        {podeDecidir && !ehEscolhida && !indisponivel && (
                           <AcaoForm
                             action={escolherEstalagem}
                             textoBotao={escolhida ? "Trocar a definida para esta" : "Decidir: é esta!"}

@@ -85,3 +85,25 @@ describe("Vitrine das estalagens", () => {
     expect(rotuloEstalagemNaRota(base)).toBe("Estalagem 3º: Chalé");
   });
 });
+
+describe("Estalagem indisponível na vitrine", () => {
+  it("nunca é destaque e fica depois das disponíveis", () => {
+    const itens = [
+      item("a", { curtidas: 5, indisponivel: true, posicao: 3 }),
+      item("b", { curtidas: 1, posicao: 1 }),
+      item("c", { posicao: 2, precoCentavos: 1 }),
+    ];
+    expect([...maisCurtidas(itens)]).toEqual(["b"]);
+    const v = montarVitrine(itens, FILTROS_VAZIOS, "menor_preco");
+    expect(v.destaques.map((i) => i.id)).toEqual(["b"]);
+    expect(v.demais.map((i) => i.id)).toEqual(["c", "a"]);
+  });
+
+  it("a faixa de 'voltou a ser opção' dura 7 dias", async () => {
+    const { voltouHaPouco } = await import("./vitrine-estalagens");
+    const agora = new Date("2026-12-09T12:00:00Z");
+    expect(voltouHaPouco(null, agora)).toBe(false);
+    expect(voltouHaPouco("2026-12-03T12:00:01Z", agora)).toBe(true);
+    expect(voltouHaPouco("2026-12-02T12:00:00Z", agora)).toBe(false);
+  });
+});

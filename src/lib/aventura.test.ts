@@ -4,6 +4,7 @@ import {
   contagemRegressiva,
   lerDiasPresenca,
   custoPorAdulto,
+  maisVotadaDisponivel,
   pendencias,
   periodoEfetivo,
   placar,
@@ -26,6 +27,15 @@ describe("placar e ranking", () => {
     const itens = [{ id: "a" }, { id: "b" }, { id: "c" }, { id: "d" }];
     expect(ranking(itens, reacoes).map((i) => i.id)).toEqual(["b", "a", "d", "c"]);
     expect(ranking(itens, reacoes)[0].posicao).toBe(1);
+  });
+
+  it("estalagem indisponível vai para o fim, sem contar curtidas, e não é a mais votada", () => {
+    const itens = [{ id: "a" }, { id: "b", unavailable_since: "2026-12-09T10:00:00Z" }, { id: "c" }, { id: "d" }];
+    const lista = ranking(itens, reacoes);
+    expect(lista.map((i) => i.id)).toEqual(["a", "d", "c", "b"]);
+    expect(lista[3].placar).toMatchObject({ curtidas: 0, descurtidas: 0, saldo: 0 });
+    expect(maisVotadaDisponivel(itens, reacoes)?.id).toBe("a");
+    expect(maisVotadaDisponivel([itens[1]], reacoes)).toBeUndefined();
   });
 });
 
@@ -72,6 +82,16 @@ describe("pendências", () => {
   it("na fase de estalagens, lista as estalagens sem reação", () => {
     const lista = pendencias({ ...base, fase: "estalagens", nucleoTemOrigem: true });
     expect(lista).toEqual([{ texto: "Reagir a 1 estalagem (hospedagem)", href: "/aventuras/e1/estalagens" }]);
+  });
+
+  it("estalagem indisponível não pede voto", () => {
+    const lista = pendencias({
+      ...base,
+      fase: "estalagens",
+      nucleoTemOrigem: true,
+      estalagens: [{ id: "s1", unavailable_since: "2026-12-09T10:00:00Z" }],
+    });
+    expect(lista).toEqual([]);
   });
 
   it("na fase de presença, pede para confirmar quem do núcleo falta", () => {

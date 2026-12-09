@@ -2,7 +2,7 @@ import "server-only";
 
 import type { SupabaseClient } from "@supabase/supabase-js";
 
-import { periodoEfetivo, ranking } from "../aventura";
+import { maisVotadaDisponivel, periodoEfetivo } from "../aventura";
 import { carregarAventura } from "../aventura-dados";
 import { carregarCustos } from "../custos-dados";
 import { saldoDoBau } from "../finance/bau";
@@ -69,7 +69,7 @@ export async function resumoDaAventura(
   const vao = pessoas.filter((p) => status.get(p.id) === "vai");
   const periodo = periodoEfetivo(evento, dados.datas, dados.reacoesDatas);
   const escolhida = dados.estalagens.find((e) => e.id === evento.chosen_accommodation_id);
-  const maisVotada = escolhida ? null : ranking(dados.estalagens, dados.reacoesEstalagens)[0];
+  const maisVotada = escolhida ? null : maisVotadaDisponivel(dados.estalagens, dados.reacoesEstalagens);
   const votacao =
     evento.phase === "datas"
       ? {
@@ -80,8 +80,12 @@ export async function resumoDaAventura(
       : evento.phase === "estalagens"
         ? {
             tipo: "estalagens" as const,
-            opcoes: dados.estalagens.length,
-            faltam: faltamVotar(dados.usuarios, dados.estalagens, dados.reacoesEstalagens),
+            opcoes: dados.estalagens.filter((e) => !e.unavailable_since).length,
+            faltam: faltamVotar(
+              dados.usuarios,
+              dados.estalagens.filter((e) => !e.unavailable_since),
+              dados.reacoesEstalagens,
+            ),
           }
         : null;
   return {

@@ -53,7 +53,7 @@ export function FormEstalagem({ eventoId, inicial }: { eventoId: string; inicial
 
   function preencher() {
     iniciar(async () => {
-      const r = await lerAnuncio(link, nome);
+      const r = await lerAnuncio(link, nome, eventoId, inicial?.id);
       setResultado(r);
       if (r.erro) return;
       if (r.link) setLink(r.link);
