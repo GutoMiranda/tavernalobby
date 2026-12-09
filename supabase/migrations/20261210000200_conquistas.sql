@@ -403,14 +403,52 @@ begin
 end;
 $$;
 
+-- Progresso das conquistas com meta (barra "37 de 100" no Salão de Troféus), da pessoa logada.
+create or replace function public.progresso_minhas_conquistas()
+returns table (chave text, valor integer)
+language plpgsql stable security definer set search_path = ''
+as $$
+declare
+  v public.people%rowtype;
+begin
+  select * into v from public.people where user_id = auth.uid() and status = 'approved';
+  if not found then
+    return;
+  end if;
+  return query
+  select 'mensagens', (select count(*)::int from public.chat_messages where author_person_id = v.id)
+  union all
+  select 'itens', (select count(*)::int from public.pantry_items where created_by = v.id)
+  union all
+  select 'comprados', public.contador_conquista(v.id, 'comprados')
+  union all
+  select 'meses', (select count(distinct date_trunc('month', occurred_on))::int from public.fund_transactions
+                   where household_id = v.household_id and kind = 'entrada' and status = 'confirmado')
+  union all
+  select 'resolvidas', (select count(*)::int from public.chat_messages where resolved_by = v.id and author_person_id <> v.id)
+  union all
+  select 'aventuras', (select count(*)::int from public.events e where e.phase = 'concluida'
+                       and exists (select 1 from public.attendances a
+                                   where a.event_id = e.id and a.person_id = v.id and a.status = 'vai'))
+  union all
+  select 'oraculo', (select count(*)::int from public.events e
+                     where e.chosen_date_option_id is not null and e.chosen_accommodation_id is not null
+                       and exists (select 1 from public.date_reactions r where r.date_option_id = e.chosen_date_option_id
+                                   and r.person_id = v.id and r.value = 1)
+                       and exists (select 1 from public.accommodation_reactions r
+                                   where r.accommodation_id = e.chosen_accommodation_id and r.person_id = v.id and r.value = 1));
+end;
+$$;
+
 revoke execute on function
   public.avaliar_conquistas(uuid, boolean),
   public.avaliar_conquistas_de(uuid[], boolean),
   public.somar_contador_conquista(uuid, text),
   public.contador_conquista(uuid, text),
-  public.avaliar_minhas_conquistas()
+  public.avaliar_minhas_conquistas(),
+  public.progresso_minhas_conquistas()
 from public, anon, authenticated;
-grant execute on function public.avaliar_minhas_conquistas() to authenticated;
+grant execute on function public.avaliar_minhas_conquistas(), public.progresso_minhas_conquistas() to authenticated;
 
 -- ---------------------------------------------------------------------------
 -- Contadores (mudanças)

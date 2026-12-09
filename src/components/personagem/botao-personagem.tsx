@@ -60,6 +60,13 @@ export function BotaoPersonagem({
               acao={salvarPersonagem}
             />
           )}
+          <Link
+            href="/conquistas"
+            onClick={fechar}
+            className="flex items-center justify-between gap-3 rounded-xl border border-gold/50 bg-[linear-gradient(135deg,#2e2219,#171009)] px-4 py-3 font-display text-lg text-wood hover:border-gold focus-visible:ring-2 focus-visible:ring-gold focus-visible:outline-none"
+          >
+            Salão de Troféus <span className="font-sans text-sm text-muted-foreground">suas conquistas →</span>
+          </Link>
           <Link href="/familia" onClick={fechar} className="text-sm text-bottle underline underline-offset-4">
             Ir para Minha família (núcleo, dependentes e ponto de saída)
           </Link>

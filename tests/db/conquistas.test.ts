@@ -150,3 +150,13 @@ describe("Conquistas", () => {
     expect(Number(n)).toBe(50);
   });
 });
+
+describe("Progresso das conquistas com meta", () => {
+  it("cada um vê só o próprio progresso", async () => {
+    const linhas = await b.como<{ chave: string; valor: number }>(bia, "select * from public.progresso_minhas_conquistas()");
+    const mapa = Object.fromEntries(linhas.map((l) => [l.chave, l.valor]));
+    expect(mapa.itens).toBe(10);
+    expect(mapa.mensagens).toBe(1);
+    expect(await b.anonimo("select * from public.progresso_minhas_conquistas()").catch(() => [])).toHaveLength(0);
+  });
+});

@@ -2,6 +2,7 @@ import type { Metadata, Viewport } from "next";
 import Link from "next/link";
 import { Grenze, Nunito } from "next/font/google";
 
+import { DefsBrasoes } from "@/components/conquistas/brasao";
 import { FundoTaverna } from "@/components/fundo-taverna";
 import { IndicadorNavegacao } from "@/components/indicador-navegacao";
 import { RegistrarServiceWorker } from "@/components/registrar-sw";
@@ -65,6 +66,7 @@ export default function RootLayout({ children }: Readonly<{ children: React.Reac
           Pular para o conteúdo
         </a>
         <FundoTaverna />
+        <DefsBrasoes />
         <SiteHeader />
         <main id="conteudo" className="mx-auto w-full max-w-screen-2xl px-4 pt-5 pb-8 sm:px-6 lg:px-8">
           {children}
