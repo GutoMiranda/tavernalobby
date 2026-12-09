@@ -113,9 +113,12 @@ export function SinoNotificacoes({ pessoaId, naoLidas }: { pessoaId: string; nao
         title={rotulo}
         className="relative rounded-md p-2 text-parchment hover:bg-white/10 focus-visible:ring-2 focus-visible:ring-gold focus-visible:outline-none"
       >
-        <Bell className="size-6" aria-hidden />
+        <Bell
+          className={cn("size-6", naoLidas > 0 && "text-wood drop-shadow-[0_0_6px_rgb(242_165_65/0.7)]")}
+          aria-hidden
+        />
         {naoLidas > 0 && (
-          <span className="absolute -top-0.5 -right-0.5 flex min-w-5 items-center justify-center rounded-full bg-alert px-1 text-xs font-bold text-on-gold">
+          <span className="contador-sino absolute -top-0.5 -right-0.5 flex h-5 min-w-5 items-center justify-center rounded-full border-2 border-madeira bg-alert px-1 text-[0.7rem] leading-none font-extrabold text-on-gold">
             {naoLidas > 9 ? "9+" : naoLidas}
           </span>
         )}

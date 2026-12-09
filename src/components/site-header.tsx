@@ -2,8 +2,10 @@ import Link from "next/link";
 import { after } from "next/server";
 
 import { PainelChat } from "@/components/chat/painel-chat";
+import { AvisoConquistas } from "@/components/conquistas/aviso-conquistas";
 import { Logo } from "@/components/logo";
 import { MenuInferior } from "@/components/menu-inferior";
+import { NavPrincipal } from "@/components/nav-principal";
 import { BotaoPersonagem } from "@/components/personagem/botao-personagem";
 import { SinoNotificacoes } from "@/components/sino-notificacoes";
 import { getPermissoes, getSessao } from "@/lib/auth";
@@ -27,6 +29,10 @@ export async function SiteHeader() {
       contarNaoLidas(sessao.supabase).catch(() => 0),
     ]);
     after(() => garantirLembretesDeDeposito(pessoa).catch((e) => console.error("[notificacoes] lembretes", e)));
+    // Conquistas que dependem só do tempo (um ano de taverna, dúvida sem resposta).
+    after(async () => {
+      await sessao.supabase.rpc("avaliar_minhas_conquistas");
+    });
   }
 
   const eu: Membro | undefined =
@@ -101,33 +107,10 @@ export async function SiteHeader() {
             )}
           </div>
         </div>
-        {aprovado && (
-          <nav aria-label="Principal" className="hidden border-t border-gold/20 sm:block">
-            <ul className="mx-auto flex w-full max-w-screen-2xl gap-1 overflow-x-auto px-2 py-1 text-sm sm:px-4 lg:px-6">
-              <ItemMenu href="/">Taverna</ItemMenu>
-              <ItemMenu href="/aventuras">Aventuras</ItemMenu>
-              <ItemMenu href="/familia">Minha família</ItemMenu>
-              {pessoa && entraNoSalao(permissoes, pessoa.is_admin) && (
-                <ItemMenu href="/mestre">Salão do Mestre</ItemMenu>
-              )}
-            </ul>
-          </nav>
-        )}
+        {aprovado && <NavPrincipal salao={!!pessoa && entraNoSalao(permissoes, pessoa.is_admin)} />}
       </header>
+      {aprovado && pessoa && <AvisoConquistas pessoaId={pessoa.id} />}
       {aprovado && <MenuInferior salao={!!pessoa && entraNoSalao(permissoes, pessoa.is_admin)} />}
     </>
-  );
-}
-
-function ItemMenu({ href, children }: { href: string; children: React.ReactNode }) {
-  return (
-    <li>
-      <Link
-        href={href}
-        className="block rounded-md px-3 py-1.5 whitespace-nowrap text-parchment hover:bg-white/10 focus-visible:ring-2 focus-visible:ring-gold focus-visible:outline-none"
-      >
-        {children}
-      </Link>
-    </li>
   );
 }
