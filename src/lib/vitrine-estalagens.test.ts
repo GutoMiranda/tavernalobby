@@ -3,7 +3,8 @@ import { describe, expect, it } from "vitest";
 import {
   FILTROS_VAZIOS,
   type ItemVitrineBase,
-  maisCurtidas,
+  maisVotadas,
+  seloDestaque,
   montarVitrine,
   rotuloEstalagemNaRota,
 } from "./vitrine-estalagens";
@@ -24,13 +25,34 @@ const item = (id: string, extra: Partial<ItemVitrineBase> = {}): ItemVitrineBase
 });
 
 describe("Vitrine das estalagens", () => {
-  it("destaca a mais curtida e, no empate, todas", () => {
-    expect([...maisCurtidas([item("a", { curtidas: 3 }), item("b", { curtidas: 1 })])]).toEqual(["a"]);
-    expect([...maisCurtidas([item("a", { curtidas: 2 }), item("b", { curtidas: 2 }), item("c")])].sort()).toEqual([
-      "a",
-      "b",
+  it("destaca a de maior saldo, como o ranking", () => {
+    const mv = maisVotadas([
+      item("a", { curtidas: 3, descurtidas: 3, posicao: 2 }),
+      item("b", { curtidas: 1, posicao: 1 }),
     ]);
-    expect(maisCurtidas([item("a"), item("b")]).size).toBe(0);
+    expect([...mv.ids]).toEqual(["b"]);
+    expect(mv.liderId).toBe("b");
+    expect(mv.desempate).toBeNull();
+    expect(maisVotadas([item("a"), item("b")]).ids.size).toBe(0);
+  });
+
+  it("no empate de saldo, destaca todas e explica quem lidera (caso real: 2×1 contra 1×0)", () => {
+    const mv = maisVotadas([
+      item("olindo", { curtidas: 2, descurtidas: 1, posicao: 1 }),
+      item("refugio", { curtidas: 1, posicao: 2 }),
+      item("c", { posicao: 3 }),
+    ]);
+    expect([...mv.ids]).toEqual(["olindo", "refugio"]);
+    expect(mv.liderId).toBe("olindo");
+    expect(mv.desempate).toBe("curtidas");
+    expect(seloDestaque("olindo", mv)).toBe("Mais votada · empate no saldo, venceu por ter mais curtidas");
+    expect(seloDestaque("refugio", mv)).toBe("Empate no saldo");
+  });
+
+  it("empate total: vale a sugerida primeiro", () => {
+    const mv = maisVotadas([item("a", { curtidas: 2, posicao: 1 }), item("b", { curtidas: 2, posicao: 2 })]);
+    expect(mv.desempate).toBe("mais_antiga");
+    expect(seloDestaque("a", mv)).toBe("Mais votada · empate total, vale a sugerida primeiro");
   });
 
   it("o destaque fica em primeiro mesmo quando o filtro o esconderia", () => {
@@ -93,7 +115,7 @@ describe("Estalagem indisponível na vitrine", () => {
       item("b", { curtidas: 1, posicao: 1 }),
       item("c", { posicao: 2, precoCentavos: 1 }),
     ];
-    expect([...maisCurtidas(itens)]).toEqual(["b"]);
+    expect([...maisVotadas(itens).ids]).toEqual(["b"]);
     const v = montarVitrine(itens, FILTROS_VAZIOS, "menor_preco");
     expect(v.destaques.map((i) => i.id)).toEqual(["b"]);
     expect(v.demais.map((i) => i.id)).toEqual(["c", "a"]);

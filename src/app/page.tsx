@@ -4,6 +4,7 @@ import Link from "next/link";
 import { Ajuda } from "@/components/ajuda";
 import { Dica } from "@/components/dica";
 import { ListaAventuras } from "@/components/aventura/lista-aventuras";
+import { ResumoInicio } from "@/components/aventura/resumo-inicio";
 import { IconeCoroa, IconeD20, IconeEscudo } from "@/components/icones";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { exigirMembro, getPermissoes } from "@/lib/auth";
@@ -118,36 +119,39 @@ export default async function TavernaPage() {
         </Card>
       )}
 
-      <section aria-labelledby="aventuras" className="flex flex-col gap-4">
-        <div className="flex flex-wrap items-center justify-between gap-2">
-          <h2 id="aventuras" className="flex items-center gap-2 text-2xl font-semibold text-wood">
-            <IconeD20 className="size-7 text-gold" /> Aventuras em andamento
-          </h2>
-        </div>
-        <ListaAventuras eventos={eventos ?? []} resumos={resumos} />
-      </section>
+      <div className="grid gap-6 lg:grid-cols-[minmax(0,2fr)_minmax(0,1fr)]">
+        <section aria-labelledby="aventuras" className="flex min-w-0 flex-col gap-4">
+          <div className="flex flex-wrap items-center justify-between gap-2">
+            <h2 id="aventuras" className="flex items-center gap-2 text-2xl font-semibold text-wood">
+              <IconeD20 className="size-7 text-gold" /> Aventuras em andamento
+            </h2>
+          </div>
+          <ListaAventuras eventos={eventos ?? []} resumos={resumos} />
+        </section>
 
-      <div className="grade-taverna">
-        <Atalho
-          href="/familia"
-          icone={IconeEscudo}
-          titulo="Minha família"
-          comum="núcleo"
-          texto="Cadastre quem vai com você nas aventuras."
-        />
-        {entraNoSalao(permissoes, pessoa.is_admin) && (
+        <aside className="flex flex-col gap-4" aria-label="Seu resumo e atalhos">
+          {eventos?.[0] && <ResumoInicio supabase={supabase} evento={eventos[0]} householdId={pessoa.household_id} />}
           <Atalho
-            href="/mestre"
-            icone={IconeCoroa}
-            titulo="Salão do Mestre"
-            comum="administração"
-            texto={
-              pessoa.is_admin
-                ? "Crie aventuras, aprove membros, dê tags e permissões, feche datas, custos e baú."
-                : "As áreas que as suas tags deixam você cuidar."
-            }
+            href="/familia"
+            icone={IconeEscudo}
+            titulo="Minha família"
+            comum="núcleo"
+            texto="Quem vai com você e de onde vocês saem."
           />
-        )}
+          {entraNoSalao(permissoes, pessoa.is_admin) && (
+            <Atalho
+              href="/mestre"
+              icone={IconeCoroa}
+              titulo="Salão do Mestre"
+              comum="administração"
+              texto={
+                pessoa.is_admin
+                  ? "Aventuras, membros, permissões e avisos."
+                  : "As áreas que as suas permissões deixam você cuidar."
+              }
+            />
+          )}
+        </aside>
       </div>
     </div>
   );
@@ -171,21 +175,24 @@ function Atalho({
       href={href}
       className="group rounded-2xl focus-visible:ring-2 focus-visible:ring-gold focus-visible:outline-none"
     >
-      <Card className="h-full text-center transition-transform duration-200 group-hover:-translate-y-1">
-        <CardHeader className="flex flex-col items-center gap-3">
+      <Card className="h-full transition-[top] duration-200">
+        <CardHeader className="flex flex-row items-center gap-4">
           <span
-            className="grid size-20 place-items-center rounded-full border-2 border-gold/60 bg-[radial-gradient(circle,rgb(242_165_65/0.25),transparent_70%)] text-gold shadow-[0_0_24px_-6px_var(--gold)]"
+            className="grid size-14 shrink-0 place-items-center rounded-full border-2 border-gold/60 bg-[radial-gradient(circle,rgb(242_165_65/0.25),transparent_70%)] text-gold shadow-[0_0_24px_-6px_var(--gold)]"
             aria-hidden
           >
-            <Icone className="size-11" />
+            <Icone className="size-8" />
           </span>
-          <CardTitle className="text-2xl">
-            {titulo} <span className="font-sans text-sm font-normal text-muted-foreground">· {comum}</span>
-          </CardTitle>
-          <p className="divisor-quest w-full text-xs" aria-hidden>
-            ◆
-          </p>
-          <CardDescription className="text-base">{texto}</CardDescription>
+          <div className="min-w-0 flex-1">
+            <CardTitle className="text-xl">
+              {titulo} <span className="font-sans text-sm font-normal text-muted-foreground">· {comum}</span>
+            </CardTitle>
+            <CardDescription>{texto}</CardDescription>
+          </div>
+          <ChevronRight
+            className="size-5 shrink-0 text-gold transition-[translate] group-hover:translate-x-1"
+            aria-hidden
+          />
         </CardHeader>
       </Card>
     </Link>

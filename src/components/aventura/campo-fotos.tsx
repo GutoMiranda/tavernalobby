@@ -66,7 +66,8 @@ export function CampoFotos({ eventoId, fotos, aoMudar }: Props) {
       }
     }
     if (urls.length) adicionar(urls);
-    if (falhas) setErro(`${falhas === 1 ? "Uma foto não foi enviada" : `${falhas} fotos não foram enviadas`}. Tente JPG ou PNG.`);
+    if (falhas)
+      setErro(`${falhas === 1 ? "Uma foto não foi enviada" : `${falhas} fotos não foram enviadas`}. Tente JPG ou PNG.`);
     if (arquivoRef.current) arquivoRef.current.value = "";
   }
 

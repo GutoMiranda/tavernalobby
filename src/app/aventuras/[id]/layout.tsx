@@ -10,7 +10,8 @@ import { type DestinoDaViagem, GavetaPassagens, type LugarDaViagem } from "@/com
 import { exigirMembro } from "@/lib/auth";
 import { contagemRegressiva, FASE_INFO, maisVotadaDisponivel, periodoEfetivo } from "@/lib/aventura";
 import { fotoDaFase } from "@/lib/cenas";
-import { carregarAventura, urlsDosFundos } from "@/lib/aventura-dados";
+import { carregarAventura, nomeDoPonto, urlsDosFundos } from "@/lib/aventura-dados";
+import { localDaAventura } from "@/lib/agenda";
 import { formatarPeriodo } from "@/lib/format";
 import { cidadeDoEndereco } from "@/lib/passagens";
 
@@ -50,12 +51,19 @@ export default async function AventuraLayout({
     : evento.region
       ? { nome: evento.region, cidade: evento.region, lat: null, lng: null, fonte: "regiao" }
       : null;
-  const lugar = (n: (typeof dados.nucleos)[number]): LugarDaViagem => ({
-    nome: n.name,
-    cidade: n.origin_text ? (cidadeDoEndereco(n.origin_text) ?? n.origin_text) : null,
-    lat: n.origin_lat,
-    lng: n.origin_lng,
-  });
+  // Ponto de saída é privado (pedido do dono em 09/12): dos outros núcleos só vai ao navegador a cidade
+  // e a coordenada arredondada (~10 km), o bastante para o aeroporto mais perto e a distância.
+  const aproximada = (c: number | null) => (c == null ? null : Math.round(c * 10) / 10);
+  const lugar = (n: (typeof dados.nucleos)[number]): LugarDaViagem => {
+    const meu = n.id === pessoa.household_id;
+    const cidade = n.origin_text ? cidadeDoEndereco(n.origin_text) : null;
+    return {
+      nome: n.name,
+      cidade: meu ? (cidade ?? n.origin_text) : cidade,
+      lat: meu ? n.origin_lat : aproximada(n.origin_lat),
+      lng: meu ? n.origin_lng : aproximada(n.origin_lng),
+    };
+  };
 
   return (
     <div className="flex flex-col gap-5">
@@ -122,10 +130,12 @@ export default async function AventuraLayout({
               titulo: evento.name,
               inicio: evento.start_date,
               fim: evento.end_date,
-              local: definida
-                ? [definida.name, definida.address].filter(Boolean).join(", ")
-                : (dados.pontos[0]?.address ?? evento.region),
-              descricao: `Aventura da Taverna O Lobby: ${process.env.NEXT_PUBLIC_SITE_URL ?? ""}/aventuras/${id}`,
+              ...localDaAventura({
+                estalagem: definida ? { name: definida.name, address: definida.address } : null,
+                regiao: evento.region,
+                pontoDeEncontro: dados.pontos[0] ? nomeDoPonto(dados.pontos[0]) : null,
+                link: `${process.env.NEXT_PUBLIC_SITE_URL ?? ""}/aventuras/${id}`,
+              }),
             }}
           />
         )}

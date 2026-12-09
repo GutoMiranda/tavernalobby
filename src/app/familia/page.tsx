@@ -113,7 +113,7 @@ export default async function FamiliaPage() {
             </CardTitle>
             <CardDescription>
               De onde o núcleo parte para as aventuras: a cidade ou o endereço exato (rua e número), para a rota sair do
-              lugar certo. Todos do grupo veem esse ponto no mapa
+              lugar certo. Só você vê esse ponto; o grupo vê apenas a sua cidade
               {nucleo?.origin_text ? `. Atual: ${nucleo.origin_text}` : ""}.
             </CardDescription>
           </CardHeader>

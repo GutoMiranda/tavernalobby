@@ -145,3 +145,16 @@ export async function salvarPersonagem(_: EstadoAcao, dados: FormData): Promise<
   revalidatePath("/", "layout");
   return { ok: "Personagem salvo. A taverna já te reconhece!" };
 }
+
+/** Primeiro acesso (ou depois): como o grupo te chama e o nome da sua família. Vale também aguardando aprovação. */
+export async function salvarMeusNomes(_: EstadoAcao, dados: FormData): Promise<EstadoAcao> {
+  const sessao = await getSessao();
+  if (!sessao?.pessoa) return { erro: "Entre de novo para continuar." };
+  const { error } = await sessao.supabase.rpc("set_my_names", {
+    p_nome: texto(dados, "nome"),
+    p_nucleo: texto(dados, "nucleo"),
+  });
+  if (error) return { erro: mensagemErro(error) };
+  revalidatePath("/", "layout");
+  return { ok: "Pronto! É assim que o grupo vai te ver." };
+}

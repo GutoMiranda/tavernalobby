@@ -114,9 +114,9 @@ export const carregarAventura = cache(async (supabase: SupabaseClient, id: strin
       >(),
     supabase
       .from("attendances")
-      .select("person_id, status")
+      .select("person_id, status, days")
       .eq("event_id", id)
-      .returns<{ person_id: string; status: string }[]>(),
+      .returns<{ person_id: string; status: string; days: number | null }[]>(),
     supabase
       .from("meeting_points")
       .select("id, name, address, lat, lng, place_id, meet_at, notes, created_by")
@@ -142,6 +142,12 @@ export const carregarAventura = cache(async (supabase: SupabaseClient, id: strin
   const pessoas = pessoasR.data ?? [];
   const confirmados = new Set((presencasR.data ?? []).filter((p) => p.status === "vai").map((p) => p.person_id));
   const adultosConfirmados = pessoas.filter((p) => !p.is_child && confirmados.has(p.id)).length;
+  const criancas = new Set(pessoas.filter((p) => p.is_child).map((p) => p.id));
+  const aprovados = new Set(pessoas.map((p) => p.id));
+  /** Dias de cada adulto confirmado (null = período todo), para a tabela de custo das estalagens. */
+  const diasDosAdultosConfirmados = (presencasR.data ?? [])
+    .filter((p) => p.status === "vai" && aprovados.has(p.person_id) && !criancas.has(p.person_id))
+    .map((p) => p.days);
   const adultosDoGrupo = pessoas.filter((p) => !p.is_child).length;
   const nomes = new Map(pessoas.map((p) => [p.id, p.name]));
 
@@ -155,9 +161,14 @@ export const carregarAventura = cache(async (supabase: SupabaseClient, id: strin
     nucleos: nucleosR.data ?? [],
     /** Pontos de encontro, na ordem em que foram cadastrados. */
     pontos: pontosR.data ?? [],
+    /** Todos os membros aprovados (com e sem login). */
+    pessoas,
+    /** Respostas de presença desta aventura. */
+    presencas: presencasR.data ?? [],
     /** Membros com login (usuários), para listas por pessoa. */
     usuarios: pessoas.filter((p) => p.user_id),
     adultosConfirmados,
+    diasDosAdultosConfirmados,
     adultosDoGrupo,
     nomeDaPessoa: (pid: string | null) => (pid ? (nomes.get(pid) ?? "Alguém") : "Alguém"),
   };

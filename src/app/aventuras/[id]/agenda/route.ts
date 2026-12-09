@@ -1,6 +1,6 @@
 import { type NextRequest, NextResponse } from "next/server";
 
-import { arquivoIcs, proximoDeposito } from "@/lib/agenda";
+import { arquivoIcs, localDaAventura, proximoDeposito } from "@/lib/agenda";
 import { exigirMembro } from "@/lib/auth";
 import { formatarCentavos, hojeEmSaoPaulo } from "@/lib/format";
 
@@ -50,28 +50,33 @@ export async function GET(request: NextRequest, { params }: { params: Promise<{ 
     }
     const { data: ponto } = await supabase
       .from("meeting_points")
-      .select("address")
+      .select("name, address")
       .eq("event_id", id)
-      .not("address", "is", null)
       .order("created_at")
       .limit(1)
-      .maybeSingle<{ address: string }>();
-    let local = ponto?.address ?? evento.region;
+      .maybeSingle<{ name: string | null; address: string | null }>();
+    let estalagem: { name: string; address: string | null } | null = null;
     if (evento.chosen_accommodation_id) {
       const { data: est } = await supabase
         .from("accommodations")
         .select("name, address")
         .eq("id", evento.chosen_accommodation_id)
         .maybeSingle<{ name: string; address: string | null }>();
-      if (est) local = est.address ? `${est.name}, ${est.address}` : est.name;
+      estalagem = est ?? null;
     }
+    const { local, descricao } = localDaAventura({
+      estalagem,
+      regiao: evento.region,
+      pontoDeEncontro: ponto ? (ponto.name ?? ponto.address) : null,
+      link,
+    });
     ics = arquivoIcs({
       uid: `aventura-${id}@tavernalobby`,
       titulo: evento.name,
       inicio: evento.start_date,
       fim: evento.end_date,
       local,
-      descricao: `Aventura da Taverna O Lobby: ${link}`,
+      descricao,
       lembreteDiasAntes: 7,
     });
   }

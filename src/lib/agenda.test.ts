@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 
-import { arquivoIcs, diaSeguinte, linkGoogleAgenda, proximoDeposito } from "./agenda";
+import { arquivoIcs, diaSeguinte, linkGoogleAgenda, localDaAventura, proximoDeposito } from "./agenda";
 
 describe("agenda", () => {
   it("dia seguinte vira mês e ano", () => {
@@ -57,5 +57,25 @@ describe("agenda", () => {
     expect(proximoDeposito("2026-11-26", 10)).toBe("2026-12-10");
     expect(proximoDeposito("2026-12-26", 5)).toBe("2027-01-05");
     expect(proximoDeposito("2026-11-10", 10)).toBe("2026-11-10");
+  });
+});
+
+describe("Local da aventura na agenda", () => {
+  it("usa a estalagem definida como local e põe o ponto de encontro na descrição", () => {
+    const r = localDaAventura({
+      estalagem: { name: "Chácara Olindo", address: "Mogi das Cruzes - SP" },
+      regiao: "São Paulo",
+      pontoDeEncontro: "Tietê",
+      link: "https://x/aventuras/1",
+    });
+    expect(r.local).toBe("Chácara Olindo, Mogi das Cruzes - SP");
+    expect(r.descricao).toBe("Aventura da Taverna O Lobby: https://x/aventuras/1\nPonto de encontro: Tietê");
+  });
+
+  it("sem estalagem definida, o local é a região (nunca o ponto de encontro)", () => {
+    const r = localDaAventura({ estalagem: null, regiao: "São Paulo", pontoDeEncontro: "Tietê", link: "L" });
+    expect(r.local).toBe("São Paulo");
+    expect(r.descricao).toContain("Ponto de encontro: Tietê");
+    expect(r.descricao).toContain("Estalagem ainda não definida.");
   });
 });

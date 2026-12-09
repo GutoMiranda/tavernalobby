@@ -1,4 +1,4 @@
-import { CalendarClock, CheckCircle2, ListTodo, Map as IconeMapa } from "lucide-react";
+import { CalendarClock, CheckCircle2, ListTodo, Map as IconeMapa, Users } from "lucide-react";
 import Link from "next/link";
 
 import { Dica } from "@/components/dica";
@@ -73,9 +73,19 @@ export default async function PainelAventuraPage({
       : evento.phase === "estalagens"
         ? evento.accommodation_vote_deadline
         : null;
+  // Andamento da votação da fase: quantos adultos com login já votaram em alguma opção.
+  const votacao =
+    evento.phase === "datas" && !evento.start_date
+      ? { reacoes: dados.reacoesDatas, oque: "nas datas" }
+      : evento.phase === "estalagens" && !evento.chosen_accommodation_id
+        ? { reacoes: dados.reacoesEstalagens, oque: "nas estalagens" }
+        : null;
+  const votantes = dados.usuarios.filter((u) => !u.is_child);
+  const jaVotaram = votacao ? votantes.filter((u) => votacao.reacoes.some((r) => r.person_id === u.id)).length : 0;
 
+  // Ponto de saída de cada núcleo é privado: no mapa só aparece o seu (pedido do dono em 09/12).
   const origens: OrigemPainel[] = dados.nucleos
-    .filter((n) => n.origin_lat != null && n.origin_lng != null)
+    .filter((n) => n.id === pessoa.household_id && n.origin_lat != null && n.origin_lng != null)
     .map((n) => ({
       id: n.id,
       nome: n.name,
@@ -143,14 +153,32 @@ export default async function PainelAventuraPage({
         </CardHeader>
         <CardContent className="flex flex-col gap-3">
           <p>{FASE_INFO[evento.phase].proximoPasso}</p>
-          {!evento.start_date && prazo && (
-            <p className="flex items-center gap-2 font-medium text-wood">
-              <CalendarClock className="size-5 text-bottle" aria-hidden />
-              Prazo da votação: {formatarData(prazo)}
-            </p>
+          {votacao && (prazo || votantes.length > 0) && (
+            <ul className="flex flex-col gap-1.5 rounded-md bg-surface p-2.5 text-sm">
+              {prazo && (
+                <li className="flex items-center gap-2 font-medium text-wood">
+                  <CalendarClock className="size-5 shrink-0 text-bottle" aria-hidden />
+                  Prazo da votação {votacao.oque}: {formatarData(prazo)}
+                </li>
+              )}
+              {votantes.length > 0 && (
+                <li className="flex items-center gap-2">
+                  <Users className="size-5 shrink-0 text-bottle" aria-hidden />
+                  <span>
+                    <strong>
+                      {jaVotaram} de {votantes.length}
+                    </strong>{" "}
+                    já votaram {votacao.oque}
+                  </span>
+                </li>
+              )}
+            </ul>
           )}
           {evento.description && (
-            <p className="text-sm whitespace-pre-line text-muted-foreground">{evento.description}</p>
+            <div className="text-sm">
+              <p className="text-xs tracking-wide text-muted-foreground uppercase">Sobre esta aventura</p>
+              <p className="whitespace-pre-line">{evento.description}</p>
+            </div>
           )}
           <div>
             <CopiarBotao texto={convite} rotulo="Copiar convite para o WhatsApp" />
