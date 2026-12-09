@@ -36,7 +36,8 @@ export function FundoTaverna() {
       canvas.width = largura * dpr;
       canvas.height = altura * dpr;
       ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
-      const quantidade = largura < 640 ? 18 : 38;
+      // Menos brasas que antes (evolução do layout, 09/12/2026): o fundo continua vivo sem disputar atenção.
+      const quantidade = largura < 640 ? 12 : 24;
       brasas = Array.from({ length: quantidade }, () => nova(true));
     };
     medir();
@@ -53,7 +54,7 @@ export function FundoTaverna() {
         if (b.y < -10) Object.assign(b, nova());
         const brilho = b.vida * (0.55 + 0.45 * Math.sin(t / 25 + b.fase)) * Math.min(1, b.y / (altura * 0.6));
         const g = ctx.createRadialGradient(b.x, b.y, 0, b.x, b.y, b.r * 5);
-        g.addColorStop(0, `rgba(255, 196, 110, ${0.9 * brilho})`);
+        g.addColorStop(0, `rgba(255, 196, 110, ${0.75 * brilho})`);
         g.addColorStop(0.35, `rgba(242, 140, 50, ${0.35 * brilho})`);
         g.addColorStop(1, "rgba(242, 120, 40, 0)");
         ctx.fillStyle = g;

@@ -6,6 +6,7 @@ import { type Pendencia, pendencias, type Reacao } from "@/lib/aventura";
 import type { Evento } from "@/lib/aventura-dados";
 import { lembreteDoPlano } from "@/lib/finance/bau";
 import { formatarCentavos, hojeEmSaoPaulo } from "@/lib/format";
+import { type EntradaMissoes, missoes } from "@/lib/missoes";
 
 export type PendenciaDaTaverna = Pendencia & { aventura: string };
 
@@ -16,18 +17,16 @@ type Reagivel = {
   reacoes: { person_id: string; value: 1 | -1 }[];
 };
 
-/**
- * "O que falta você fazer" na página inicial: as pendências de todas as aventuras em andamento,
- * com poucas consultas (todas em paralelo), em vez de carregar cada aventura inteira.
- */
-export async function pendenciasDaTaverna(
+type BaseDoEvento = EntradaMissoes["eventos"][number];
+
+/** Carrega, com poucas consultas em paralelo, o que as pendências e as missões precisam. */
+async function carregarBase(
   supabase: SupabaseClient,
   pessoa: { id: string; household_id: string },
   eventos: Evento[],
-  podeCadastrarDatas: boolean,
-): Promise<PendenciaDaTaverna[]> {
+): Promise<{ porEvento: BaseDoEvento[]; nucleoTemOrigem: boolean }> {
   const ativos = eventos.filter((e) => !["concluida", "cancelada"].includes(e.phase));
-  if (ativos.length === 0) return [];
+  if (ativos.length === 0) return { porEvento: [], nucleoTemOrigem: true };
   const ids = ativos.map((e) => e.id);
 
   const [datasR, estalagensR, pessoasR, presencasR, nucleoR, planosR, lancsR] = await Promise.all([
@@ -74,7 +73,7 @@ export async function pendenciasDaTaverna(
   const reacoes = (itens: Reagivel[]): Reacao[] =>
     itens.flatMap((i) => (i.reacoes ?? []).map((r) => ({ alvo_id: i.id, person_id: r.person_id, value: r.value })));
 
-  return ativos.flatMap((evento) => {
+  const porEvento = ativos.map((evento) => {
     const datas = (datasR.data ?? []).filter((d) => d.event_id === evento.id);
     const estalagens = (estalagensR.data ?? []).filter((e) => e.event_id === evento.id);
     const respondidas = new Set(
@@ -90,19 +89,73 @@ export async function pendenciasDaTaverna(
           hoje,
         )
       : null;
-    return pendencias({
-      eventoId: evento.id,
-      fase: evento.phase,
-      minhaPessoaId: pessoa.id,
-      podeCadastrarDatas,
+    return {
+      id: evento.id,
+      name: evento.name,
+      phase: evento.phase,
+      date_vote_deadline: evento.date_vote_deadline,
+      accommodation_vote_deadline: evento.accommodation_vote_deadline,
       datas,
       reacoesDatas: reacoes(datas),
       estalagens,
       reacoesEstalagens: reacoes(estalagens),
-      nucleoTemOrigem: !!nucleoR.data?.origin_text,
+      pessoasDoNucleo: doNucleo.length,
       presencasPendentes: doNucleo.filter((id) => !respondidas.has(id)).length,
       depositoAtrasado: lembrete?.situacao === "atrasado" ? formatarCentavos(lembrete.valorCentavos) : null,
-    }).map((p) => ({ ...p, aventura: evento.name }));
+    };
+  });
+  return { porEvento, nucleoTemOrigem: !!nucleoR.data?.origin_text };
+}
+
+/**
+ * "O que falta você fazer" (sino): as pendências de todas as aventuras em andamento.
+ */
+export async function pendenciasDaTaverna(
+  supabase: SupabaseClient,
+  pessoa: { id: string; household_id: string },
+  eventos: Evento[],
+  podeCadastrarDatas: boolean,
+): Promise<PendenciaDaTaverna[]> {
+  const { porEvento, nucleoTemOrigem } = await carregarBase(supabase, pessoa, eventos);
+  return porEvento.flatMap((ev) =>
+    pendencias({
+      eventoId: ev.id,
+      fase: ev.phase,
+      minhaPessoaId: pessoa.id,
+      podeCadastrarDatas,
+      datas: ev.datas,
+      reacoesDatas: ev.reacoesDatas,
+      estalagens: ev.estalagens,
+      reacoesEstalagens: ev.reacoesEstalagens,
+      nucleoTemOrigem,
+      presencasPendentes: ev.presencasPendentes,
+      depositoAtrasado: ev.depositoAtrasado,
+    }).map((p) => ({ ...p, aventura: ev.name })),
+  );
+}
+
+/** Quadro de missões da página inicial (com as feitas, para "x de y"). */
+export async function missoesDaTaverna(
+  supabase: SupabaseClient,
+  pessoa: { id: string; household_id: string },
+  eventos: Evento[],
+  podeCadastrarDatas: boolean,
+) {
+  const [{ porEvento, nucleoTemOrigem }, { data: pedidos }] = await Promise.all([
+    carregarBase(supabase, pessoa, eventos),
+    supabase
+      .from("family_links")
+      .select("id, de:people!family_links_from_person_id_fkey(name)")
+      .eq("status", "pendente")
+      .eq("to_person_id", pessoa.id)
+      .returns<{ id: string; de: { name: string } | null }[]>(),
+  ]);
+  return missoes({
+    eventos: porEvento,
+    minhaPessoaId: pessoa.id,
+    podeCadastrarDatas,
+    nucleoTemOrigem,
+    pedidosDeFamilia: (pedidos ?? []).map((p) => ({ id: p.id, de: p.de?.name ?? "alguém" })),
   });
 }
 

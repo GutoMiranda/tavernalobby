@@ -1,46 +1,80 @@
-import { CheckCircle2, ChevronRight, ListTodo } from "lucide-react";
+import { ChevronRight } from "lucide-react";
 import Link from "next/link";
 
-import { Ajuda } from "@/components/ajuda";
-import { Dica } from "@/components/dica";
-import { ListaAventuras } from "@/components/aventura/lista-aventuras";
+import { CartaAventura } from "@/components/aventura/carta-aventura";
 import { ResumoInicio } from "@/components/aventura/resumo-inicio";
 import { IconeCoroa, IconeD20, IconeEscudo } from "@/components/icones";
-import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
+import { CartaoConquistas } from "@/components/inicio/cartao-conquistas";
+import { DestaqueAventura } from "@/components/inicio/destaque-aventura";
+import { QuadroMissoes } from "@/components/inicio/quadro-missoes";
+import { Card } from "@/components/ui/card";
 import { exigirMembro, getPermissoes } from "@/lib/auth";
-import { COLUNAS_EVENTO, type Evento, resumoDasAventuras } from "@/lib/aventura-dados";
+import { COLUNAS_EVENTO, type Evento, type ResumoDaCarta, resumoDasAventuras } from "@/lib/aventura-dados";
+import { fotosDasFases } from "@/lib/cenas";
+import { carregarSalao } from "@/lib/conquistas/dados";
+import { hojeEmSaoPaulo } from "@/lib/format";
 import { sortearFrase } from "@/lib/frases";
-import { pendenciasDaTaverna, semRepetir } from "@/lib/pendencias-dados";
+import { missoesDaTaverna } from "@/lib/pendencias-dados";
 import { entraNoSalao } from "@/lib/permissoes";
 
 // Nova frase a cada visita.
 export const dynamic = "force-dynamic";
 
+const VAZIO: ResumoDaCarta = { confirmados: 0, bauCentavos: null, estalagem: null };
+const encerrada = (e: Evento) => e.phase === "concluida" || e.phase === "cancelada";
+
+/** A que vem primeiro: data mais próxima; sem data, a criada por último. */
+function ordemDasAtivas(a: Evento, b: Evento) {
+  if (a.start_date && b.start_date) return a.start_date.localeCompare(b.start_date);
+  if (a.start_date) return -1;
+  if (b.start_date) return 1;
+  return b.created_at.localeCompare(a.created_at);
+}
+
+/**
+ * Página inicial (painel do aventureiro): duas colunas no computador (65% / 35%).
+ * Esquerda: a aventura em andamento em destaque, as próximas e o histórico (só quando existem).
+ * Direita: missões, seu resumo, conquistas e atalhos. No celular, uma coluna na ordem de uso.
+ */
 export default async function TavernaPage() {
   const { supabase, pessoa } = await exigirMembro();
   const { data: eventos } = await supabase
     .from("events")
     .select(COLUNAS_EVENTO)
-    .not("phase", "in", "(concluida,cancelada)")
     .order("created_at", { ascending: false })
     .returns<Evento[]>();
+  const todos = eventos ?? [];
+  const ativas = todos.filter((e) => !encerrada(e)).sort(ordemDasAtivas);
+  const historico = todos
+    .filter(encerrada)
+    .sort((a, b) => (b.start_date ?? b.created_at).localeCompare(a.start_date ?? a.created_at))
+    .slice(0, 4);
+  const [destaque, ...proximas] = ativas;
+
   const permissoes = await getPermissoes();
-  const [resumos, todas] = await Promise.all([
-    resumoDasAventuras(supabase, eventos ?? []),
-    pendenciasDaTaverna(supabase, pessoa, eventos ?? [], permissoes.datas.editar).catch(() => []),
+  const [resumos, quadro, salao] = await Promise.all([
+    resumoDasAventuras(supabase, [...ativas, ...historico]),
+    missoesDaTaverna(supabase, pessoa, ativas, permissoes.datas.editar).catch(() => ({
+      lista: [],
+      feitas: 0,
+      total: 0,
+    })),
+    carregarSalao(supabase, pessoa.id, { conferir: false }).catch(() => null),
   ]);
-  const minhas = semRepetir(todas);
+  const fotos = fotosDasFases();
+  const hoje = hojeEmSaoPaulo();
   const primeiroNome = pessoa.name.split(" ")[0];
   const frase = sortearFrase();
+  const salaoDoMestre = entraNoSalao(permissoes, pessoa.is_admin);
 
   return (
-    <div className="flex flex-col gap-8">
-      <section className="flex flex-col gap-3">
+    <div className="flex flex-col gap-6 lg:gap-8">
+      <section className="flex flex-col gap-3 lg:flex-row lg:items-end lg:justify-between lg:gap-8">
         <div>
           <p className="text-sm tracking-wide text-muted-foreground uppercase">Taverna · página inicial</p>
           <h1 className="text-3xl font-bold text-wood sm:text-4xl">Salve, {primeiroNome}!</h1>
         </div>
-        <figure className="rounded-2xl border border-gold/25 bg-black/25 px-4 py-3">
+        <figure className="rounded-2xl border border-gold/25 bg-black/25 px-4 py-3 lg:max-w-[min(42rem,55%)]">
           <blockquote className="font-display text-lg leading-snug text-parchment sm:text-xl">
             <span aria-hidden className="mr-1 text-gold">
               “
@@ -54,109 +88,126 @@ export default async function TavernaPage() {
         </figure>
       </section>
 
-      {(eventos ?? []).length > 0 && (
-        <Card moldura={minhas.length ? "ouro" : "verde"}>
-          <CardHeader>
-            <CardTitle className="flex items-center gap-2">
-              {minhas.length ? (
-                <ListTodo className="size-5 text-gold" aria-hidden />
-              ) : (
-                <CheckCircle2 className="size-5 text-bottle" aria-hidden />
-              )}
-              {minhas.length ? "O que falta você fazer" : "Tudo em dia!"}
-              <Dica>
-                Cada item é algo que só você (ou seu núcleo) pode fazer: votar numa data, confirmar presença, depositar
-                no Baú. Toque no item para ir direto à tela certa. Ele some daqui quando estiver feito.
-              </Dica>
-            </CardTitle>
-            {!minhas.length && <CardDescription>Nenhuma pendência sua nas aventuras em andamento.</CardDescription>}
-            <Ajuda rotulo="Primeira vez aqui? Veja o passo a passo">
-              <ol className="flex list-decimal flex-col gap-1 pl-4">
-                <li>
-                  Em <strong>Minha família</strong>, cadastre quem vai com você e o seu ponto de saída.
-                </li>
-                <li>
-                  Abra a aventura e, em <strong>Datas</strong>, curta as datas em que pode ir.
-                </li>
-                <li>
-                  Em <strong>Estalagens</strong>, curta as hospedagens de que gostou (ou sugira uma).
-                </li>
-                <li>
-                  Com a data fechada, confirme quem vai em <strong>Presença</strong>.
-                </li>
-                <li>
-                  Veja a sua parte em <strong>Custos</strong> e guarde o dinheiro no <strong>Baú</strong> por Pix.
-                </li>
-              </ol>
-              <p className="mt-2">
-                Os ícones <span aria-hidden>?</span> ao lado dos títulos explicam cada tela: passe o mouse ou toque
-                neles.
-              </p>
-            </Ajuda>
-          </CardHeader>
-          {minhas.length > 0 && (
-            <CardContent>
-              <ul className="flex flex-col gap-2">
-                {minhas.map((p) => (
-                  <li key={`${p.href}|${p.texto}`}>
+      <div className="flex flex-col gap-6 lg:grid lg:grid-cols-[minmax(0,65fr)_minmax(0,35fr)] lg:items-start lg:gap-8">
+        {/* No celular as duas colunas viram uma lista só, na ordem definida por "order". */}
+        <div className="contents lg:flex lg:flex-col lg:gap-8">
+          <section aria-labelledby="em-andamento" className="order-1 flex flex-col gap-4 lg:order-none">
+            <h2 id="em-andamento" className="flex items-center gap-2 text-2xl font-semibold text-wood">
+              <IconeD20 className="size-7 text-gold" /> Aventura em andamento
+            </h2>
+            {destaque ? (
+              <DestaqueAventura
+                evento={destaque}
+                resumo={resumos.get(destaque.id) ?? VAZIO}
+                foto={resumos.get(destaque.id)?.fundo ?? fotos[destaque.phase]}
+                hoje={hoje}
+              />
+            ) : (
+              <Card className="px-6 text-center text-muted-foreground">
+                Nenhuma aventura no quadro de missões agora. A taverna está quieta… por enquanto.
+              </Card>
+            )}
+          </section>
+
+          {proximas.length > 0 && (
+            <section aria-labelledby="proximas" className="order-4 flex flex-col gap-4 lg:order-none">
+              <h2 id="proximas" className="text-2xl font-semibold text-wood">
+                Próximas aventuras
+              </h2>
+              <ul className="grid gap-6 sm:grid-cols-2">
+                {proximas.map((e) => (
+                  <li key={e.id}>
+                    <CartaAventura
+                      evento={e}
+                      resumo={resumos.get(e.id) ?? VAZIO}
+                      foto={resumos.get(e.id)?.fundo ?? fotos[e.phase]}
+                      hoje={hoje}
+                      compacta
+                    />
+                  </li>
+                ))}
+              </ul>
+            </section>
+          )}
+
+          {historico.length > 0 && (
+            <section aria-labelledby="historico" className="order-7 flex flex-col gap-3 lg:order-none">
+              <div className="flex items-baseline justify-between gap-2">
+                <h2 id="historico" className="text-2xl font-semibold text-wood">
+                  Histórico de aventuras
+                </h2>
+                <Link href="/aventuras" className="text-sm text-bottle underline-offset-4 hover:underline">
+                  Ver todas
+                </Link>
+              </div>
+              <ul className="grid gap-3 sm:grid-cols-2">
+                {historico.map((e) => (
+                  <li key={e.id}>
                     <Link
-                      href={p.href}
-                      className="flex items-center justify-between gap-3 rounded-lg border border-border bg-surface px-3 py-2.5 hover:border-gold focus-visible:ring-2 focus-visible:ring-gold focus-visible:outline-none"
+                      href={`/aventuras/${e.id}`}
+                      className="flex items-center gap-3 rounded-xl border border-border bg-surface/80 px-4 py-3 hover:border-gold focus-visible:ring-2 focus-visible:ring-gold focus-visible:outline-none"
                     >
-                      <span className="min-w-0">
-                        <span className="block font-medium">{p.texto}</span>
-                        {!p.href.startsWith("/familia") && (
-                          <span className="block text-xs text-muted-foreground">{p.aventura}</span>
-                        )}
+                      <span className="min-w-0 flex-1">
+                        <span className="block truncate font-display text-lg text-parchment">{e.name}</span>
+                        <span className="block text-xs text-muted-foreground">
+                          {e.phase === "cancelada" ? "Cancelada" : "Concluída"}
+                          {resumos.get(e.id)?.confirmados ? ` · ${resumos.get(e.id)!.confirmados} foram` : ""}
+                        </span>
                       </span>
-                      <ChevronRight className="size-5 shrink-0 text-gold" aria-hidden />
+                      <ChevronRight className="size-4 shrink-0 text-gold" aria-hidden />
                     </Link>
                   </li>
                 ))}
               </ul>
-            </CardContent>
+            </section>
           )}
-        </Card>
-      )}
+        </div>
 
-      <div className="grid gap-6 lg:grid-cols-[minmax(0,2fr)_minmax(0,1fr)]">
-        <section aria-labelledby="aventuras" className="flex min-w-0 flex-col gap-4">
-          <div className="flex flex-wrap items-center justify-between gap-2">
-            <h2 id="aventuras" className="flex items-center gap-2 text-2xl font-semibold text-wood">
-              <IconeD20 className="size-7 text-gold" /> Aventuras em andamento
-            </h2>
-          </div>
-          <ListaAventuras eventos={eventos ?? []} resumos={resumos} />
-        </section>
-
-        <aside className="flex flex-col gap-4" aria-label="Seu resumo e atalhos">
-          {eventos?.[0] && <ResumoInicio supabase={supabase} evento={eventos[0]} householdId={pessoa.household_id} />}
-          <Atalho
-            href="/familia"
-            icone={IconeEscudo}
-            titulo="Minha família"
-            comum="núcleo"
-            texto="Quem vai com você e de onde vocês saem."
-          />
-          {entraNoSalao(permissoes, pessoa.is_admin) && (
+        <aside className="contents lg:flex lg:flex-col lg:gap-6" aria-label="Suas missões, resumo e atalhos">
+          {ativas.length > 0 && (
+            <div className="order-2 lg:order-none">
+              <QuadroMissoes {...quadro} />
+            </div>
+          )}
+          {destaque && (
+            <div className="order-3 lg:order-none">
+              <ResumoInicio supabase={supabase} evento={destaque} householdId={pessoa.household_id} />
+            </div>
+          )}
+          {salao && (
+            <div className="order-5 lg:order-none">
+              <CartaoConquistas salao={salao} />
+            </div>
+          )}
+          <div className="order-6 flex flex-col gap-4 lg:order-none">
             <Atalho
-              href="/mestre"
-              icone={IconeCoroa}
-              titulo="Salão do Mestre"
-              comum="administração"
-              texto={
-                pessoa.is_admin
-                  ? "Aventuras, membros, permissões e avisos."
-                  : "As áreas que as suas permissões deixam você cuidar."
-              }
+              href="/familia"
+              icone={IconeEscudo}
+              titulo="Minha família"
+              comum="núcleo"
+              texto="Gerencie quem vai com você, convites e o ponto de saída."
             />
-          )}
+            {salaoDoMestre && (
+              <Atalho
+                href="/mestre"
+                icone={IconeCoroa}
+                titulo="Salão do Mestre"
+                comum="administração"
+                texto={
+                  pessoa.is_admin
+                    ? "Administre aventuras, membros, permissões e avisos."
+                    : "As áreas que as suas permissões deixam você cuidar."
+                }
+              />
+            )}
+          </div>
         </aside>
       </div>
     </div>
   );
 }
 
+/** Atalho como um pequeno ambiente: brasão com o ícone, marca d'água e luz dourada na moldura ao passar o mouse. */
 function Atalho({
   href,
   icone: Icone,
@@ -173,28 +224,22 @@ function Atalho({
   return (
     <Link
       href={href}
-      className="group rounded-2xl focus-visible:ring-2 focus-visible:ring-gold focus-visible:outline-none"
+      className="atalho-ambiente group relative flex items-center gap-4 overflow-hidden rounded-2xl border border-gold/45 p-4 focus-visible:ring-2 focus-visible:ring-gold focus-visible:outline-none sm:p-5"
     >
-      <Card className="h-full transition-[top] duration-200">
-        <CardHeader className="flex flex-row items-center gap-4">
-          <span
-            className="grid size-14 shrink-0 place-items-center rounded-full border-2 border-gold/60 bg-[radial-gradient(circle,rgb(242_165_65/0.25),transparent_70%)] text-gold shadow-[0_0_24px_-6px_var(--gold)]"
-            aria-hidden
-          >
-            <Icone className="size-8" />
-          </span>
-          <div className="min-w-0 flex-1">
-            <CardTitle className="text-xl">
-              {titulo} <span className="font-sans text-sm font-normal text-muted-foreground">· {comum}</span>
-            </CardTitle>
-            <CardDescription>{texto}</CardDescription>
-          </div>
-          <ChevronRight
-            className="size-5 shrink-0 text-gold transition-[translate] group-hover:translate-x-1"
-            aria-hidden
-          />
-        </CardHeader>
-      </Card>
+      <Icone className="pointer-events-none absolute -right-4 -bottom-5 size-32 text-gold/[0.07]" aria-hidden />
+      <span className="atalho-emblema grid size-14 shrink-0 place-items-center text-gold" aria-hidden>
+        <Icone className="size-7" />
+      </span>
+      <span className="relative min-w-0 flex-1">
+        <span className="block font-display text-xl text-wood">
+          {titulo} <span className="font-sans text-sm font-normal text-muted-foreground">· {comum}</span>
+        </span>
+        <span className="block text-sm text-muted-foreground">{texto}</span>
+      </span>
+      <ChevronRight
+        className="relative size-5 shrink-0 text-gold transition-[translate] group-hover:translate-x-1"
+        aria-hidden
+      />
     </Link>
   );
 }
