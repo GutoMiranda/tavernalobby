@@ -159,7 +159,7 @@ export function PainelMapa({
 
         <ul className="flex flex-wrap gap-x-4 gap-y-1 text-sm" aria-label="Legenda do mapa">
           <li className="flex items-center gap-1.5">
-            <span className="size-3 rounded-full bg-bottle" aria-hidden /> Saída de um núcleo
+            <span className="size-3 rounded-full bg-bottle" aria-hidden /> Sua saída
           </li>
           <li className="flex items-center gap-1.5">
             <span className="size-3 rounded-full" style={{ background: COR_ENCONTRO }} aria-hidden /> Ponto de encontro

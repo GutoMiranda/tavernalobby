@@ -18,6 +18,7 @@ import {
   excluirMembro,
   novoCodigoConvite,
   removerTag,
+  renomearMembro,
 } from "../actions";
 
 export const metadata: Metadata = { title: "Membros" };
@@ -230,6 +231,7 @@ export default async function MembrosPage() {
                         </select>
                       </AcaoForm>
                     )}
+                    {aprova && <CorrigirNome membro={m} />}
                     {podeModerar(m) && <Moderacao membro={m} />}
                   </li>
                 );
@@ -348,6 +350,34 @@ export default async function MembrosPage() {
 }
 
 /** Banir/desbanir e excluir cadastro, escondidos atrás de um "Moderar" para não clicar sem querer. */
+function CorrigirNome({ membro }: { membro: Membro }) {
+  return (
+    <details className="text-sm">
+      <summary className="cursor-pointer text-bottle">Corrigir nome</summary>
+      <AcaoForm action={renomearMembro} textoBotao="Salvar nomes" tamanho="sm" className="mt-2">
+        <input type="hidden" name="id" value={membro.id} />
+        <div className="grid gap-2 sm:grid-cols-2">
+          <div className="flex flex-col gap-1">
+            <Label htmlFor={`nome-${membro.id}`}>Nome</Label>
+            <Input id={`nome-${membro.id}`} name="nome" required maxLength={80} defaultValue={membro.name} />
+          </div>
+          <div className="flex flex-col gap-1">
+            <Label htmlFor={`nucleo-${membro.id}`}>Nome da família (núcleo)</Label>
+            <Input
+              id={`nucleo-${membro.id}`}
+              name="nucleo"
+              required
+              maxLength={80}
+              defaultValue={membro.households?.name ?? ""}
+            />
+          </div>
+        </div>
+        <p className="text-xs text-muted-foreground">Conta: {membro.email}</p>
+      </AcaoForm>
+    </details>
+  );
+}
+
 function Moderacao({ membro }: { membro: Membro }) {
   const banido = membro.status === "banned";
   return (

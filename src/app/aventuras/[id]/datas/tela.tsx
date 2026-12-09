@@ -19,6 +19,7 @@ export async function TelaDatas({ id, gerenciar }: { id: string; gerenciar: bool
   const { evento, datas, reacoesDatas } = await carregarAventura(supabase, id);
   const lista = ranking(datas, reacoesDatas, pessoa.id);
   const fechada = !!evento.chosen_date_option_id;
+  const definida = datas.find((d) => d.id === evento.chosen_date_option_id);
 
   return (
     <div className="flex flex-col gap-4">
@@ -34,9 +35,11 @@ export async function TelaDatas({ id, gerenciar }: { id: string; gerenciar: bool
           </CardTitle>
           <Ajuda
             resumo={
-              evento.date_vote_deadline
-                ? `Curta as que dão certo, descurte as que não dão. Prazo: ${formatarData(evento.date_vote_deadline)}.`
-                : "Curta as que dão certo, descurte as que não dão."
+              definida
+                ? `Data definida: ${formatarPeriodo(definida.start_date, definida.end_date)} (${diasDoPeriodo(definida.start_date, definida.end_date)} dias). A votação está encerrada.`
+                : evento.date_vote_deadline
+                  ? `Curta as que dão certo, descurte as que não dão. Prazo: ${formatarData(evento.date_vote_deadline)}.`
+                  : "Curta as que dão certo, descurte as que não dão."
             }
           >
             O ranking é pelo saldo: curtidas menos descurtidas.

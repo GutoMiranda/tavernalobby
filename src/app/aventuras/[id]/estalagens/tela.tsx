@@ -10,9 +10,13 @@ import { type ItemVitrine, VitrineEstalagens } from "@/components/aventura/vitri
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { LinkSalao } from "@/components/mestre/link-salao";
-import { ranking } from "@/lib/aventura";
+import { CustoPorPessoa } from "@/components/aventura/custo-por-pessoa";
+import { MenuAcoes } from "@/components/aventura/menu-acoes";
+import { TextoLongo } from "@/components/aventura/texto-longo";
+import { periodoEfetivo, ranking } from "@/lib/aventura";
+import { custoComConfirmados, tabelaCustoEstalagem } from "@/lib/custo-estalagem";
 import { carregarAventura } from "@/lib/aventura-dados";
-import { formatarCentavos, formatarData } from "@/lib/format";
+import { diasDoPeriodo, formatarCentavos, formatarData } from "@/lib/format";
 import { contextoDaTela } from "@/lib/telas";
 import { rotasEmCache } from "@/lib/rotas";
 import { temposDeViagem } from "@/lib/tempos-viagem";
@@ -46,6 +50,8 @@ export async function TelaEstalagens({ id, gerenciar }: { id: string; gerenciar:
         )
       : [],
   );
+  const periodo = periodoEfetivo(evento, dados.datas, dados.reacoesDatas);
+  const diasPeriodo = periodo ? diasDoPeriodo(periodo.inicio, periodo.fim) : null;
   const escolhida = evento.chosen_accommodation_id;
   const definida = dados.estalagens.find((e) => e.id === escolhida);
 
@@ -63,9 +69,11 @@ export async function TelaEstalagens({ id, gerenciar }: { id: string; gerenciar:
           </CardTitle>
           <Ajuda
             resumo={
-              evento.accommodation_vote_deadline
-                ? `Curta ou descurta. Prazo: ${formatarData(evento.accommodation_vote_deadline)}.`
-                : "Curta ou descurta as sugestões."
+              definida
+                ? `Estalagem definida: ${definida.name}. As curtidas estão encerradas.`
+                : evento.accommodation_vote_deadline
+                  ? `Curta ou descurta. Prazo: ${formatarData(evento.accommodation_vote_deadline)}.`
+                  : "Curta ou descurta as sugestões."
             }
           >
             Qualquer membro sugere e curte. Quem tem a permissão “Decidir a estalagem” define a final: as curtidas se
@@ -147,6 +155,13 @@ export async function TelaEstalagens({ id, gerenciar }: { id: string; gerenciar:
                         )}
                       </dl>
                     ),
+                    custo: (
+                      <CustoPorPessoa
+                        key="custo"
+                        tabela={tabelaCustoEstalagem(e.total_price_cents)}
+                        atual={custoComConfirmados(e.total_price_cents, dados.diasDosAdultosConfirmados, diasPeriodo)}
+                      />
+                    ),
                     viagem: (
                       <ViagemAteEstalagem
                         key="viagem"
@@ -161,11 +176,7 @@ export async function TelaEstalagens({ id, gerenciar }: { id: string; gerenciar:
                         {formatarDuracao(viagem.segundos)} de carro do encontro
                       </p>
                     ),
-                    notas: e.notes && (
-                      <p key="notas" className="text-sm whitespace-pre-line">
-                        {e.notes}
-                      </p>
-                    ),
+                    notas: e.notes && <TextoLongo key="notas" texto={e.notes} />,
                     autor: (
                       <p key="autor" className="text-xs text-muted-foreground">
                         Sugerida por {dados.nomeDaPessoa(e.created_by)}
@@ -195,7 +206,7 @@ export async function TelaEstalagens({ id, gerenciar }: { id: string; gerenciar:
                       />
                     ),
                     acoes: (possoEditar || possoRemover || podeDecidir || podeDisponibilidade) && (
-                      <div key="acoes" className="mt-auto flex flex-wrap gap-2 border-t border-border pt-2">
+                      <MenuAcoes key="acoes" rotulo={e.name}>
                         {possoEditar && (
                           <Button asChild variant="outline" size="sm">
                             <Link href={`/aventuras/${id}/estalagens/${e.id}`}>
@@ -250,7 +261,7 @@ export async function TelaEstalagens({ id, gerenciar }: { id: string; gerenciar:
                             <input type="hidden" name="evento" value={id} />
                           </AcaoForm>
                         )}
-                      </div>
+                      </MenuAcoes>
                     ),
                   },
                 };

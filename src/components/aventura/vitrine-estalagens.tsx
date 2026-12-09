@@ -15,8 +15,10 @@ import {
   filtrosAtivos,
   type ItemVitrineBase,
   type ModoVitrine,
+  maisVotadas,
   montarVitrine,
   type OrdemVitrine,
+  seloDestaque,
 } from "@/lib/vitrine-estalagens";
 
 /** Pedaços de cada estalagem já montados no servidor (botões de curtir, ações, viagem…). */
@@ -27,6 +29,7 @@ export type ItemVitrine = ItemVitrineBase & {
   blocos: {
     fotos: React.ReactNode;
     detalhes: React.ReactNode;
+    custo: React.ReactNode;
     viagem: React.ReactNode;
     viagemCurta: React.ReactNode;
     notas: React.ReactNode;
@@ -58,7 +61,7 @@ const SELECT =
 
 /**
  * Estalagens com modos de exibição (completo, resumo, fotos, lista), filtros e ordenação.
- * As mais curtidas ficam sempre no topo, destacadas, qualquer que seja o filtro.
+ * As mais votadas (maior saldo) ficam sempre no topo, destacadas, qualquer que seja o filtro.
  */
 export function VitrineEstalagens({ itens, temEncontro }: { itens: ItemVitrine[]; temEncontro: boolean }) {
   const [modo, setModo] = useState<ModoVitrine>("completo");
@@ -90,6 +93,7 @@ export function VitrineEstalagens({ itens, temEncontro }: { itens: ItemVitrine[]
     [itens, filtros, ordem],
   );
   const ativos = filtrosAtivos(filtros);
+  const votadas = useMemo(() => maisVotadas(itens), [itens]);
   const empate = destaques.length > 1;
 
   return (
@@ -224,16 +228,16 @@ export function VitrineEstalagens({ itens, temEncontro }: { itens: ItemVitrine[]
 
       {destaques.length > 0 && (
         <section
-          aria-label={empate ? "Mais curtidas (empate)" : "Mais curtida"}
+          aria-label={empate ? "Mais votadas (empate no saldo)" : "Mais votada"}
           className={cn("grid gap-3", empate && modo !== "lista" && "lg:grid-cols-2")}
         >
           {destaques.map((e) =>
             modo === "lista" ? (
               <ol key={e.id}>
-                <LinhaLista e={e} destaque={empate ? "Empate · mais curtida" : "Mais curtida"} />
+                <LinhaLista e={e} destaque={seloDestaque(e.id, votadas)} />
               </ol>
             ) : (
-              <CardDestaque key={e.id} e={e} lado={!empate} selo={empate ? "Empate · mais curtida" : "Mais curtida"} />
+              <CardDestaque key={e.id} e={e} lado={!empate} selo={seloDestaque(e.id, votadas)} />
             ),
           )}
         </section>
@@ -328,6 +332,7 @@ function CardCompleto({ e }: { e: ItemVitrine }) {
       <Cabecalho e={e} />
       {e.blocos.fotos}
       {e.blocos.detalhes}
+      {e.blocos.custo}
       {e.blocos.viagem}
       {e.blocos.notas}
       {e.blocos.autor}
@@ -428,16 +433,22 @@ function LinhaLista({ e, destaque }: { e: ItemVitrine; destaque?: string }) {
         </span>
       </div>
       {e.blocos.reacoes}
-      <div className="[&>div]:mt-0 [&>div]:border-0 [&>div]:pt-0">{e.blocos.acoes}</div>
+      <div className="basis-full [&>details]:mt-0 [&>details]:border-0 [&>details]:pt-0">{e.blocos.acoes}</div>
     </li>
   );
 }
+
+const saldoTexto = (e: ItemVitrine) => {
+  const s = e.curtidas - e.descurtidas;
+  const plural = (n: number, um: string, varios: string) => `${n} ${n === 1 ? um : varios}`;
+  return `${s > 0 ? "+" : ""}${s} (${plural(e.curtidas, "curtida", "curtidas")}, ${plural(e.descurtidas, "descurtida", "descurtidas")})`;
+};
 
 function CardDestaque({ e, selo, lado }: { e: ItemVitrine; selo: string; lado: boolean }) {
   return (
     <article className="relative overflow-hidden rounded-xl border-2 border-[#f2a541] bg-gradient-to-br from-[#f2a541]/25 via-surface to-surface shadow-[0_0_24px_-6px_#f2a541]">
       <div className="flex items-center gap-2 bg-[#f2a541] px-3 py-1.5 text-sm font-semibold text-[#2a1f17]">
-        <Crown className="size-4" aria-hidden /> {selo} · {e.curtidas} {e.curtidas === 1 ? "curtida" : "curtidas"}
+        <Crown className="size-4 shrink-0" aria-hidden /> {selo} · saldo {saldoTexto(e)}
       </div>
       <Faixa e={e} />
       <div className={cn("flex flex-col", lado && "md:flex-row")}>
@@ -449,6 +460,7 @@ function CardDestaque({ e, selo, lado }: { e: ItemVitrine; selo: string; lado: b
           </div>
           <p className="text-xl font-semibold">{e.precoTexto}</p>
           {e.blocos.detalhes}
+          {e.blocos.custo}
           {e.blocos.viagem}
           {e.blocos.notas}
           {e.blocos.autor}

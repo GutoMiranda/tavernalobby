@@ -2,8 +2,13 @@ import { Hourglass } from "lucide-react";
 import type { Metadata } from "next";
 import { redirect } from "next/navigation";
 
+import { AcaoForm } from "@/components/acao-form";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
+import { Input } from "@/components/ui/input";
+import { Label } from "@/components/ui/label";
 import { getSessao } from "@/lib/auth";
+
+import { salvarMeusNomes } from "@/app/familia/actions";
 
 export const metadata: Metadata = { title: "Aguardando aprovação" };
 
@@ -13,6 +18,13 @@ export default async function AguardandoPage() {
   if (sessao.pessoa?.status === "approved") redirect("/");
 
   const banido = sessao.pessoa?.status === "banned";
+  const { data: nucleo } = sessao.pessoa
+    ? await sessao.supabase
+        .from("households")
+        .select("name")
+        .eq("id", sessao.pessoa.household_id)
+        .maybeSingle<{ name: string }>()
+    : { data: null };
   const recusado = banido || sessao.pessoa?.status === "rejected";
 
   return (
@@ -44,6 +56,36 @@ export default async function AguardandoPage() {
           </p>
         </CardContent>
       </Card>
+
+      {!recusado && sessao.pessoa && (
+        <Card>
+          <CardHeader>
+            <CardTitle>Como o grupo te chama?</CardTitle>
+            <CardDescription>
+              Confira seu nome e o nome da sua família. É assim que você aparece na presença, nos custos e no chat.
+            </CardDescription>
+          </CardHeader>
+          <CardContent>
+            <AcaoForm action={salvarMeusNomes} textoBotao="Salvar nomes">
+              <div className="flex flex-col gap-1.5">
+                <Label htmlFor="nome">Seu nome</Label>
+                <Input id="nome" name="nome" required maxLength={80} defaultValue={sessao.pessoa.name} />
+              </div>
+              <div className="flex flex-col gap-1.5">
+                <Label htmlFor="nucleo">Nome da sua família (núcleo)</Label>
+                <Input
+                  id="nucleo"
+                  name="nucleo"
+                  required
+                  maxLength={80}
+                  defaultValue={nucleo?.name ?? ""}
+                  placeholder="Ex.: Família Silva"
+                />
+              </div>
+            </AcaoForm>
+          </CardContent>
+        </Card>
+      )}
     </div>
   );
 }

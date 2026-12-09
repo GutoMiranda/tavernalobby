@@ -169,7 +169,11 @@ export function TabelaArmazem({ linhas, eventoId }: { linhas: LinhaArmazem[]; ev
               <th scope="col" className="p-2 text-right">
                 Custo
               </th>
-              <th scope="col" className="p-2">
+              <th
+                scope="col"
+                className="p-2"
+                title="Aparece quando o item tem consumo por pessoa. Para informar, edite o item."
+              >
                 Sugestão
               </th>
               <th scope="col" className="p-2">
@@ -223,7 +227,13 @@ export function TabelaArmazem({ linhas, eventoId }: { linhas: LinhaArmazem[]; ev
                       </span>
                     )}
                   </td>
-                  <td className="p-2 text-muted-foreground">{l.category ?? "—"}</td>
+                  <td className="p-2 text-muted-foreground">
+                    {l.category ?? (
+                      <span className="inline-block rounded border border-dashed border-alert px-1.5 py-0.5 text-xs font-medium whitespace-nowrap text-alert">
+                        Sem categoria
+                      </span>
+                    )}
+                  </td>
                   <td className="p-2 text-right whitespace-nowrap">
                     {l.unit_price_cents != null ? `${formatarCentavos(l.unit_price_cents)}/${l.unit}` : "—"}
                   </td>
@@ -258,7 +268,7 @@ export function TabelaArmazem({ linhas, eventoId }: { linhas: LinhaArmazem[]; ev
                         )}
                       </div>
                     ) : (
-                      <span className="text-xs text-muted-foreground">Informe o consumo por pessoa ao editar</span>
+                      <span className="sr-only">Sem sugestão (informe o consumo por pessoa ao editar)</span>
                     )}
                   </td>
                   <td className="p-2">

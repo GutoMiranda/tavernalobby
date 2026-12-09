@@ -52,14 +52,42 @@ export const FILTROS_VAZIOS: FiltrosVitrine = {
   soComFotos: false,
 };
 
-/** Ids das mais curtidas: o maior número de curtidas (ao menos 1); empates entram todos. */
-export function maisCurtidas(
-  itens: (Pick<ItemVitrineBase, "id" | "curtidas"> & { indisponivel?: boolean })[],
-): Set<string> {
+/** Como o empate no saldo foi desempatado (mesma regra do ranking, de Custos e das Rotas). */
+export type Desempate = "curtidas" | "mais_antiga" | null;
+
+export type MaisVotadas = {
+  /** Ids empatados no maior saldo (curtidas − descurtidas, ao menos +1); a líder vem primeiro. */
+  ids: Set<string>;
+  /** A que vale como prévia em Custos e Rotas: 1º lugar do ranking. */
+  liderId: string | null;
+  /** null = sem empate no saldo. */
+  desempate: Desempate;
+};
+
+type ItemPlacar = Pick<ItemVitrineBase, "id" | "curtidas" | "descurtidas" | "posicao"> & { indisponivel?: boolean };
+
+/**
+ * Mais votadas pela mesma regra do ranking (escopo: saldo de curtidas). Empate no saldo entra todo no
+ * destaque, e a líder é a que vence o desempate do ranking: mais curtidas e, depois, a sugerida primeiro.
+ */
+export function maisVotadas(itens: ItemPlacar[]): MaisVotadas {
   const valendo = itens.filter((i) => !i.indisponivel);
-  const maximo = Math.max(0, ...valendo.map((i) => i.curtidas));
-  if (maximo === 0) return new Set();
-  return new Set(valendo.filter((i) => i.curtidas === maximo).map((i) => i.id));
+  const saldo = (i: ItemPlacar) => i.curtidas - i.descurtidas;
+  const maximo = Math.max(0, ...valendo.map(saldo));
+  if (maximo === 0) return { ids: new Set(), liderId: null, desempate: null };
+  const topo = valendo.filter((i) => saldo(i) === maximo).sort((a, b) => a.posicao - b.posicao);
+  const lider = topo[0];
+  const desempate: Desempate = topo.length < 2 ? null : topo[1].curtidas < lider.curtidas ? "curtidas" : "mais_antiga";
+  return { ids: new Set(topo.map((i) => i.id)), liderId: lider.id, desempate };
+}
+
+/** Selo do destaque: a líder explica o desempate; as outras empatadas dizem que empataram. */
+export function seloDestaque(id: string, mv: MaisVotadas): string {
+  if (!mv.desempate) return "Mais votada";
+  if (id !== mv.liderId) return "Empate no saldo";
+  return mv.desempate === "curtidas"
+    ? "Mais votada · empate no saldo, venceu por ter mais curtidas"
+    : "Mais votada · empate total, vale a sugerida primeiro";
 }
 
 const semAcento = (s: string) => s.normalize("NFD").replace(/[̀-ͯ]/g, "").toLowerCase();
@@ -105,7 +133,7 @@ function comparar(ordem: OrdemVitrine) {
 }
 
 /**
- * Monta a vitrine: as mais curtidas sempre em primeiro (mesmo fora do filtro), depois as demais
+ * Monta a vitrine: as mais votadas sempre em primeiro (mesmo fora do filtro), depois as demais
  * filtradas e ordenadas.
  */
 export function montarVitrine<T extends ItemVitrineBase>(
@@ -113,7 +141,7 @@ export function montarVitrine<T extends ItemVitrineBase>(
   filtros: FiltrosVitrine,
   ordem: OrdemVitrine,
 ): { destaques: T[]; demais: T[]; escondidas: number } {
-  const topo = maisCurtidas(itens);
+  const topo = maisVotadas(itens).ids;
   const destaques = itens.filter((i) => topo.has(i.id)).sort((a, b) => a.posicao - b.posicao);
   const resto = itens.filter((i) => !topo.has(i.id));
   // Indisponíveis sempre depois das disponíveis, qualquer que seja a ordem.

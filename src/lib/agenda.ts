@@ -91,3 +91,22 @@ export function proximoDeposito(hoje: string, diaDoMes: number): string {
   const mesNorm = ((mes - 1) % 12) + 1;
   return `${ano}-${String(mesNorm).padStart(2, "0")}-${String(diaDoMes).padStart(2, "0")}`;
 }
+
+/**
+ * Local e descrição do evento da aventura na agenda: o local é a estalagem definida (ou, antes dela,
+ * a região); o ponto de encontro vai na descrição, não no local (pedido do dono em 09/12).
+ */
+export function localDaAventura(p: {
+  estalagem: { name: string; address: string | null } | null;
+  regiao: string | null;
+  pontoDeEncontro: string | null;
+  link: string;
+}): { local: string | null; descricao: string } {
+  const local = p.estalagem ? [p.estalagem.name, p.estalagem.address].filter(Boolean).join(", ") : p.regiao;
+  const linhas = [
+    `Aventura da Taverna O Lobby: ${p.link}`,
+    p.pontoDeEncontro ? `Ponto de encontro: ${p.pontoDeEncontro}` : null,
+    p.estalagem ? null : "Estalagem ainda não definida.",
+  ];
+  return { local: local || null, descricao: linhas.filter(Boolean).join("\n") };
+}

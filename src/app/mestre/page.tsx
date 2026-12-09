@@ -7,9 +7,10 @@ import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { exigirSalao } from "@/lib/auth";
 import { FASE_INFO } from "@/lib/aventura";
-import { COLUNAS_EVENTO, type Evento } from "@/lib/aventura-dados";
+import { carregarAventura, COLUNAS_EVENTO, type Evento } from "@/lib/aventura-dados";
 import { formatarPeriodo } from "@/lib/format";
 import { AREA_INFO, areasVisiveis } from "@/lib/permissoes";
+import { pendenciasDaAventura } from "@/lib/salao";
 
 import { primeiraAreaDaAventura } from "./areas";
 
@@ -57,10 +58,33 @@ export default async function SalaoPage() {
           href: null,
         }
       : null,
-  ].filter((t) => t !== null);
+  ].filter((t): t is { texto: string; href: string | null } => t !== null);
 
   const areas = areasVisiveis(permissoes);
   const lista = eventos ?? [];
+  // Quem falta votar e responder a presença, por aventura em andamento (o Baú não entra: é opcional).
+  const porAventura = (
+    await Promise.all(
+      lista
+        .filter((e) => e.phase !== "concluida" && e.phase !== "cancelada")
+        .map(async (e) => {
+          const d = await carregarAventura(supabase, e.id);
+          return pendenciasDaAventura({
+            id: e.id,
+            nome: e.name,
+            fase: e.phase,
+            dataDefinida: !!e.start_date,
+            estalagemDefinida: !!e.chosen_accommodation_id,
+            pessoas: d.pessoas,
+            presencas: d.presencas,
+            votaramDatas: new Set(d.reacoesDatas.map((r) => r.person_id)),
+            votaramEstalagens: new Set(d.reacoesEstalagens.map((r) => r.person_id)),
+            podeVerPresenca: permissoes.presenca.ver,
+          });
+        }),
+    )
+  ).flat();
+  tarefas.push(...porAventura);
   const area = primeiraAreaDaAventura(permissoes);
 
   return (
@@ -117,7 +141,9 @@ export default async function SalaoPage() {
           </CardHeader>
           <CardContent>
             {tarefas.length === 0 ? (
-              <p className="text-muted-foreground">Tudo em ordem por aqui. Pode servir mais uma rodada.</p>
+              <p className="text-muted-foreground">
+                Tudo em ordem por aqui: todo mundo votou e respondeu. Pode servir mais uma rodada.
+              </p>
             ) : (
               <ul className="flex flex-col gap-2">
                 {tarefas.map((t) => (
@@ -135,26 +161,34 @@ export default async function SalaoPage() {
             )}
           </CardContent>
         </Card>
-        <Card>
-          <CardHeader>
-            <CardTitle>{pessoa.is_admin ? "Você pode tudo" : "O que você pode aqui"}</CardTitle>
-          </CardHeader>
-          <CardContent>
-            <ul className="flex flex-wrap gap-2">
-              {areas.map((a) => {
-                const p = permissoes[a];
-                const acoes = ["ver", p.editar && "editar", p.excluir && "excluir"].filter(Boolean).join(", ");
-                return (
-                  <li key={a}>
-                    <Badge variant="outline">
-                      {AREA_INFO[a].nome}: {acoes}
-                    </Badge>
-                  </li>
-                );
-              })}
-            </ul>
-          </CardContent>
-        </Card>
+        {!pessoa.is_admin && (
+          <Card>
+            <CardHeader>
+              <CardTitle>O que você pode aqui</CardTitle>
+            </CardHeader>
+            <CardContent>
+              <ul className="flex flex-wrap gap-2">
+                {areas.map((a) => {
+                  const p = permissoes[a];
+                  // Algumas áreas só têm "editar" (ex.: disponibilidade e decisão da estalagem).
+                  const soEditar = "soEditar" in AREA_INFO[a] && AREA_INFO[a].soEditar;
+                  const acoes = (
+                    soEditar ? [p.editar && "pode usar"] : ["ver", p.editar && "editar", p.excluir && "excluir"]
+                  )
+                    .filter(Boolean)
+                    .join(", ");
+                  return (
+                    <li key={a}>
+                      <Badge variant="outline">
+                        {AREA_INFO[a].nome}: {acoes}
+                      </Badge>
+                    </li>
+                  );
+                })}
+              </ul>
+            </CardContent>
+          </Card>
+        )}
       </div>
     </div>
   );

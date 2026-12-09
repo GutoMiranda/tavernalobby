@@ -11,7 +11,7 @@ import { ranking } from "@/lib/aventura";
 import { carregarAventura, nomeDoPonto } from "@/lib/aventura-dados";
 import { type RotaResumo, rotasEmCache } from "@/lib/rotas";
 import { formatarDuracao } from "@/lib/viagem";
-import { maisCurtidas, rotuloEstalagemNaRota } from "@/lib/vitrine-estalagens";
+import { maisVotadas, rotuloEstalagemNaRota } from "@/lib/vitrine-estalagens";
 
 export const metadata: Metadata = { title: "Geral" };
 
@@ -33,11 +33,12 @@ export default async function GeralPage({
   const dados = await carregarAventura(supabase, id);
   const { evento } = dados;
 
+  // Ponto de saída é privado: cada um só vê (e sai d)o próprio (pedido do dono em 09/12).
   const origens: Local[] = dados.nucleos
-    .filter((n) => n.origin_lat != null && n.origin_lng != null)
+    .filter((n) => n.id === pessoa.household_id && n.origin_lat != null && n.origin_lng != null)
     .map((n) => ({
       chave: `n:${n.id}`,
-      nome: n.id === pessoa.household_id ? `${n.name} (você)` : n.name,
+      nome: `${n.name} (você)`,
       detalhe: n.origin_text ?? undefined,
       lat: n.origin_lat!,
       lng: n.origin_lng!,
@@ -54,7 +55,15 @@ export default async function GeralPage({
   const encontro = encontros[0];
   // Na ordem do ranking, com a definida primeiro e as mais votadas marcadas.
   const ranqueadas = ranking(dados.estalagens, dados.reacoesEstalagens);
-  const topo = maisCurtidas(ranqueadas.map((e) => ({ id: e.id, curtidas: e.placar.curtidas })));
+  const topo = maisVotadas(
+    ranqueadas.map((e) => ({
+      id: e.id,
+      curtidas: e.placar.curtidas,
+      descurtidas: e.placar.descurtidas,
+      posicao: e.posicao,
+      indisponivel: !!e.unavailable_since,
+    })),
+  ).ids;
   const estalagens: Local[] = ranqueadas
     .filter((e) => e.lat != null && e.lng != null)
     .sort((a, b) => Number(b.id === evento.chosen_accommodation_id) - Number(a.id === evento.chosen_accommodation_id))

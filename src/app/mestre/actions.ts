@@ -137,3 +137,16 @@ export async function excluirFamiliaTeste(_: EstadoAcao, dados: FormData): Promi
   revalidatePath("/", "layout");
   return { ok: "Família de teste apagada, com tudo o que foi lançado para ela." };
 }
+
+/** Corrige o nome de um membro e o nome do núcleo dele (quem tem "editar" em Membros). */
+export async function renomearMembro(_: EstadoAcao, dados: FormData): Promise<EstadoAcao> {
+  const { supabase } = await exigirPermissao("membros", "editar");
+  const { error } = await supabase.rpc("rename_member", {
+    p_person_id: valor(dados, "id", 40),
+    p_nome: valor(dados, "nome"),
+    p_nucleo: valor(dados, "nucleo"),
+  });
+  if (error) return { erro: mensagemErro(error) };
+  revalidatePath("/", "layout");
+  return { ok: "Nome corrigido." };
+}
