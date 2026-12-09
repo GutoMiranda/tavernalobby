@@ -159,4 +159,9 @@ describe("Progresso das conquistas com meta", () => {
     expect(mapa.mensagens).toBe(1);
     expect(await b.anonimo("select * from public.progresso_minhas_conquistas()").catch(() => [])).toHaveLength(0);
   });
+
+  it("o aviso de conquista lendária no Discord já vem ligado", async () => {
+    const [cfg] = await b.admin<{ enabled_kinds: string[] }>("select enabled_kinds from public.discord_config");
+    expect(cfg.enabled_kinds).toContain("conquista_lendaria");
+  });
 });

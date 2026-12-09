@@ -9,10 +9,12 @@ import { NavPrincipal } from "@/components/nav-principal";
 import { BotaoPersonagem } from "@/components/personagem/botao-personagem";
 import { SinoNotificacoes } from "@/components/sino-notificacoes";
 import { getPermissoes, getSessao } from "@/lib/auth";
+import { avisarLendariasNovas, IDS_LENDARIAS } from "@/lib/discord/avisos";
 import { carregarMembros, type Membro } from "@/lib/membros-dados";
 import { contarNaoLidas, garantirLembretesDeDeposito } from "@/lib/notificacoes-dados";
 import { entraNoSalao, lerPermissoes } from "@/lib/permissoes";
 import { papelDe } from "@/lib/personagem";
+import { createAdminClient } from "@/lib/supabase/admin";
 
 export async function SiteHeader() {
   const sessao = await getSessao().catch(() => null);
@@ -32,6 +34,18 @@ export async function SiteHeader() {
     // Conquistas que dependem só do tempo (um ano de taverna, dúvida sem resposta).
     after(async () => {
       await sessao.supabase.rpc("avaliar_minhas_conquistas");
+      // Lendária nova? Avisa o grupo no Discord (uma consulta leve; o resto só se houver uma).
+      const { data: lendarias } = await sessao.supabase
+        .from("person_achievements")
+        .select("achievement_id")
+        .eq("person_id", pessoa.id)
+        .eq("retroativa", false)
+        .gte("unlocked_at", new Date(Date.now() - 7 * 86_400_000).toISOString())
+        .in("achievement_id", IDS_LENDARIAS);
+      if (lendarias?.length) {
+        const admin = createAdminClient();
+        if (admin) await avisarLendariasNovas(admin, pessoa.id);
+      }
     });
   }
 
