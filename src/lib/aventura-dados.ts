@@ -49,6 +49,10 @@ export type Estalagem = {
   notes: string | null;
   created_by: string | null;
   created_at: string;
+  /** Marcada como indisponível nas datas (null = disponível). As curtidas dela não contam. */
+  unavailable_since: string | null;
+  /** Quando voltou a ser opção (aviso verde por alguns dias). */
+  available_again_at: string | null;
 };
 
 export type Nucleo = {
@@ -95,7 +99,7 @@ export const carregarAventura = cache(async (supabase: SupabaseClient, id: strin
     supabase
       .from("accommodations")
       .select(
-        "id, name, url, address, lat, lng, total_price_cents, capacity, photos, notes, created_by, created_at, accommodation_reactions(person_id, value)",
+        "id, name, url, address, lat, lng, total_price_cents, capacity, photos, notes, created_by, created_at, unavailable_since, available_again_at, accommodation_reactions(person_id, value)",
       )
       .eq("event_id", id)
       .order("created_at")
@@ -126,8 +130,13 @@ export const carregarAventura = cache(async (supabase: SupabaseClient, id: strin
     d.date_reactions.map((r) => ({ alvo_id: d.id, person_id: r.person_id, value: r.value })),
   );
   const estalagens = (estalagensR.data ?? []).map(({ accommodation_reactions: _r, ...e }) => e);
+  // Curtidas de estalagem indisponível não contam (ficam guardadas e voltam se ela voltar a ser opção).
   const reacoesEstalagens: Reacao[] = (estalagensR.data ?? []).flatMap((e) =>
-    e.accommodation_reactions.map((r) => ({ alvo_id: e.id, person_id: r.person_id, value: r.value })),
+    (e.unavailable_since ? [] : e.accommodation_reactions).map((r) => ({
+      alvo_id: e.id,
+      person_id: r.person_id,
+      value: r.value,
+    })),
   );
 
   const pessoas = pessoasR.data ?? [];
@@ -141,6 +150,7 @@ export const carregarAventura = cache(async (supabase: SupabaseClient, id: strin
     datas,
     reacoesDatas,
     estalagens,
+    /** Só das estalagens disponíveis. */
     reacoesEstalagens,
     nucleos: nucleosR.data ?? [],
     /** Pontos de encontro, na ordem em que foram cadastrados. */

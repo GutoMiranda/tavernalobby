@@ -20,7 +20,21 @@ export type ItemVitrineBase = {
   criadaEm: string;
   /** Segundos de carro do ponto de encontro, quando calculado. */
   segundosDoEncontro: number | null;
+  /** Data não está mais disponível no anúncio: faixa vermelha, curtidas não contam. */
+  indisponivel?: boolean;
+  /** Voltou a ser opção há poucos dias: faixa verde. */
+  voltou?: boolean;
 };
+
+/** Dias em que a faixa "voltou a ser opção" fica no card. */
+export const DIAS_AVISO_VOLTOU = 7;
+
+/** A estalagem voltou a ser opção há menos de DIAS_AVISO_VOLTOU dias? */
+export function voltouHaPouco(voltouEm: string | null, agora: Date = new Date()): boolean {
+  if (!voltouEm) return false;
+  const passou = agora.getTime() - Date.parse(voltouEm);
+  return passou >= 0 && passou < DIAS_AVISO_VOLTOU * 86_400_000;
+}
 
 export type FiltrosVitrine = {
   busca: string;
@@ -39,10 +53,13 @@ export const FILTROS_VAZIOS: FiltrosVitrine = {
 };
 
 /** Ids das mais curtidas: o maior número de curtidas (ao menos 1); empates entram todos. */
-export function maisCurtidas(itens: Pick<ItemVitrineBase, "id" | "curtidas">[]): Set<string> {
-  const maximo = Math.max(0, ...itens.map((i) => i.curtidas));
+export function maisCurtidas(
+  itens: (Pick<ItemVitrineBase, "id" | "curtidas"> & { indisponivel?: boolean })[],
+): Set<string> {
+  const valendo = itens.filter((i) => !i.indisponivel);
+  const maximo = Math.max(0, ...valendo.map((i) => i.curtidas));
   if (maximo === 0) return new Set();
-  return new Set(itens.filter((i) => i.curtidas === maximo).map((i) => i.id));
+  return new Set(valendo.filter((i) => i.curtidas === maximo).map((i) => i.id));
 }
 
 const semAcento = (s: string) => s.normalize("NFD").replace(/[̀-ͯ]/g, "").toLowerCase();
@@ -99,7 +116,10 @@ export function montarVitrine<T extends ItemVitrineBase>(
   const topo = maisCurtidas(itens);
   const destaques = itens.filter((i) => topo.has(i.id)).sort((a, b) => a.posicao - b.posicao);
   const resto = itens.filter((i) => !topo.has(i.id));
-  const demais = resto.filter((i) => passaNoFiltro(i, filtros)).sort(comparar(ordem));
+  // Indisponíveis sempre depois das disponíveis, qualquer que seja a ordem.
+  const demais = resto
+    .filter((i) => passaNoFiltro(i, filtros))
+    .sort((a, b) => Number(!!a.indisponivel) - Number(!!b.indisponivel) || comparar(ordem)(a, b));
   return { destaques, demais, escondidas: resto.length - demais.length };
 }
 

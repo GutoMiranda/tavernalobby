@@ -1,9 +1,10 @@
-/** Áreas (abas) em que cada pessoa recebe permissão e o que cada ação quer dizer. Espelha as migrações 19 e 25. */
+/** Áreas (abas) em que cada pessoa recebe permissão e o que cada ação quer dizer. Espelha as migrações 19, 25 e 30. */
 export const AREAS = [
   "aventura",
   "datas",
   "estalagens",
   "decisao",
+  "disponibilidade",
   "presenca",
   "armazem",
   "custos",
@@ -46,6 +47,14 @@ export const AREA_INFO: Record<
     comum: "destino final",
     editar:
       "definir a estalagem final (encerra as curtidas e fixa custos e rotas) e desfazer a decisão se precisar trocar",
+    excluir: "—",
+    soEditar: true,
+  },
+  disponibilidade: {
+    nome: "Disponibilidade das estalagens",
+    comum: "faixa de indisponível",
+    editar:
+      "marcar que a estalagem não está mais disponível nas datas (as curtidas dela deixam de contar) e avisar quando ela voltar a ser opção",
     excluir: "—",
     soEditar: true,
   },

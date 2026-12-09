@@ -8,7 +8,7 @@ import { Badge } from "@/components/ui/badge";
 import { Card } from "@/components/ui/card";
 import { type DestinoDaViagem, GavetaPassagens, type LugarDaViagem } from "@/components/passagens/gaveta-passagens";
 import { exigirMembro } from "@/lib/auth";
-import { contagemRegressiva, FASE_INFO, periodoEfetivo, ranking } from "@/lib/aventura";
+import { contagemRegressiva, FASE_INFO, maisVotadaDisponivel, periodoEfetivo } from "@/lib/aventura";
 import { fotoDaFase } from "@/lib/cenas";
 import { carregarAventura, urlsDosFundos } from "@/lib/aventura-dados";
 import { formatarPeriodo } from "@/lib/format";
@@ -37,7 +37,8 @@ export default async function AventuraLayout({
   const comEndereco = dados.estalagens.filter((e) => e.lat != null && e.lng != null);
   const definida = comEndereco.find((e) => e.id === evento.chosen_accommodation_id);
   const alvo =
-    definida ?? (evento.chosen_accommodation_id ? undefined : ranking(comEndereco, dados.reacoesEstalagens)[0]);
+    definida ??
+    (evento.chosen_accommodation_id ? undefined : maisVotadaDisponivel(comEndereco, dados.reacoesEstalagens));
   const destino: DestinoDaViagem | null = alvo
     ? {
         nome: alvo.name,

@@ -1,6 +1,6 @@
 "use client";
 
-import { Crown, Filter, Images, LayoutGrid, List, Rows3, X } from "lucide-react";
+import { Ban, Crown, Filter, Images, LayoutGrid, List, PartyPopper, Rows3, X } from "lucide-react";
 import { useEffect, useMemo, useState } from "react";
 
 import { Badge } from "@/components/ui/badge";
@@ -276,6 +276,34 @@ export function VitrineEstalagens({ itens, temEncontro }: { itens: ItemVitrine[]
   );
 }
 
+/** Faixa explícita no card: data indisponível (vermelha) ou de volta como opção (verde). */
+function Faixa({ e, className }: { e: ItemVitrine; className?: string }) {
+  if (e.indisponivel)
+    return (
+      <p
+        role="status"
+        className={cn("flex items-start gap-2 bg-destructive px-3 py-1.5 text-sm font-semibold text-white", className)}
+      >
+        <Ban className="mt-0.5 size-4 shrink-0" aria-hidden />
+        <span>Data não está mais disponível neste anúncio. As curtidas dela não contam por enquanto.</span>
+      </p>
+    );
+  if (e.voltou)
+    return (
+      <p
+        role="status"
+        className={cn("flex items-start gap-2 bg-bottle px-3 py-1.5 text-sm font-semibold text-white", className)}
+      >
+        <PartyPopper className="mt-0.5 size-4 shrink-0" aria-hidden />
+        <span>Voltou a ser opção! A data abriu de novo e as curtidas dela contam outra vez.</span>
+      </p>
+    );
+  return null;
+}
+
+/** Faixa no topo de um card com padding p-3. */
+const FAIXA_TOPO = "-mx-3 -mt-3 rounded-t-lg";
+
 function Cabecalho({ e }: { e: ItemVitrine }) {
   return (
     <div className="flex flex-wrap items-center gap-2">
@@ -286,11 +314,17 @@ function Cabecalho({ e }: { e: ItemVitrine }) {
   );
 }
 
-const moldura = (e: ItemVitrine) => (e.escolhida ? "border-bottle bg-bottle/10" : "border-border bg-surface");
+const moldura = (e: ItemVitrine) =>
+  e.escolhida
+    ? "border-bottle bg-bottle/10"
+    : e.indisponivel
+      ? "border-destructive bg-surface [&_img]:grayscale"
+      : "border-border bg-surface";
 
 function CardCompleto({ e }: { e: ItemVitrine }) {
   return (
     <li className={cn("flex h-full flex-col gap-3 rounded-lg border p-3", moldura(e))}>
+      <Faixa e={e} className={FAIXA_TOPO} />
       <Cabecalho e={e} />
       {e.blocos.fotos}
       {e.blocos.detalhes}
@@ -326,6 +360,7 @@ function Foto({ e, className }: { e: ItemVitrine; className?: string }) {
 function CardResumo({ e }: { e: ItemVitrine }) {
   return (
     <li className={cn("flex h-full flex-col gap-2 rounded-lg border p-3", moldura(e))}>
+      <Faixa e={e} className={FAIXA_TOPO} />
       <div className="flex gap-3">
         <Foto e={e} className="size-20 shrink-0 rounded-md" />
         <div className="flex min-w-0 flex-col gap-0.5">
@@ -357,6 +392,7 @@ function CardGaleria({ e }: { e: ItemVitrine }) {
         </div>
         {e.escolhida && <Badge className="absolute top-2 left-2">Estalagem definida</Badge>}
       </div>
+      <Faixa e={e} />
       <div className="flex flex-1 flex-col gap-2 p-3">
         {e.blocos.reacoes}
         {e.blocos.acoes}
@@ -383,6 +419,8 @@ function LinhaLista({ e, destaque }: { e: ItemVitrine; destaque?: string }) {
             </Badge>
           )}
           {e.escolhida && <Badge>Definida</Badge>}
+          {e.indisponivel && <Badge className="bg-destructive text-white">Indisponível</Badge>}
+          {e.voltou && <Badge className="bg-bottle text-white">Voltou a ser opção</Badge>}
         </span>
         <span className="text-sm text-muted-foreground">
           <strong className="text-foreground">{e.precoTexto}</strong>
@@ -401,6 +439,7 @@ function CardDestaque({ e, selo, lado }: { e: ItemVitrine; selo: string; lado: b
       <div className="flex items-center gap-2 bg-[#f2a541] px-3 py-1.5 text-sm font-semibold text-[#2a1f17]">
         <Crown className="size-4" aria-hidden /> {selo} · {e.curtidas} {e.curtidas === 1 ? "curtida" : "curtidas"}
       </div>
+      <Faixa e={e} />
       <div className={cn("flex flex-col", lado && "md:flex-row")}>
         {e.foto && <Foto e={e} className={cn("aspect-[16/9]", lado && "md:aspect-auto md:min-h-64 md:w-2/5")} />}
         <div className="flex flex-1 flex-col gap-3 p-4">

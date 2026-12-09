@@ -9,11 +9,13 @@ import { FASES, type Fase } from "@/lib/aventura";
 import { lerDatasCandidatas } from "@/lib/datas-candidatas";
 import { reaisParaCentavos } from "@/lib/dinheiro";
 import { limparLink } from "@/lib/anuncio-link";
+import { acharDuplicada, type EstalagemExistente, mensagemDuplicada } from "@/lib/estalagem-duplicada";
 import { BUCKET_FOTOS, fotosDoTexto, fotosParaApagar } from "@/lib/fotos-estalagem";
 import { BUCKET_FUNDOS, caminhoDeFundoValido } from "@/lib/fundo-aventura";
 import { type EstadoAcao, mensagemErro } from "@/lib/erros";
 import {
   avisarDataDefinida,
+  avisarDisponibilidadeEstalagem,
   avisarEstalagemDefinida,
   avisarNovaAventura,
   avisarNovaEstalagem,
@@ -278,7 +280,11 @@ function fotos(d: FormData) {
 
 /** Apaga do bucket as fotos enviadas que saíram da estalagem (falha aqui não desfaz a alteração). */
 async function apagarFotosEnviadas(supabase: Awaited<ReturnType<typeof exigirMembro>>["supabase"], caminhos: string[]) {
-  if (caminhos.length) await supabase.storage.from(BUCKET_FOTOS).remove(caminhos).catch(() => {});
+  if (caminhos.length)
+    await supabase.storage
+      .from(BUCKET_FOTOS)
+      .remove(caminhos)
+      .catch(() => {});
 }
 
 function urlOuNull(v: string) {
@@ -309,11 +315,26 @@ function camposEstalagem(d: FormData) {
   };
 }
 
+/** Estalagens já cadastradas na aventura, para não repetir. */
+async function estalagensDaAventura(
+  supabase: Awaited<ReturnType<typeof exigirMembro>>["supabase"],
+  eventId: string,
+): Promise<EstalagemExistente[]> {
+  const { data } = await supabase
+    .from("accommodations")
+    .select("id, name, url")
+    .eq("event_id", eventId)
+    .returns<EstalagemExistente[]>();
+  return data ?? [];
+}
+
 export async function adicionarEstalagem(_: EstadoAcao, d: FormData): Promise<EstadoAcao> {
   const { supabase, pessoa } = await exigirMembro();
   const eventId = txt(d, "evento", 40);
   const r = camposEstalagem(d);
   if ("erro" in r) return { erro: r.erro };
+  const repetida = acharDuplicada(r.campos, await estalagensDaAventura(supabase, eventId));
+  if (repetida) return { erro: mensagemDuplicada(repetida) };
   const { data: nova, error } = await supabase
     .from("accommodations")
     .insert({ ...r.campos, event_id: eventId, created_by: pessoa.id })
@@ -331,6 +352,8 @@ export async function editarEstalagem(_: EstadoAcao, d: FormData): Promise<Estad
   const r = camposEstalagem(d);
   if ("erro" in r) return { erro: r.erro };
   const id = txt(d, "id", 40);
+  const repetida = acharDuplicada(r.campos, await estalagensDaAventura(supabase, eventId), id);
+  if (repetida) return { erro: mensagemDuplicada(repetida) };
   const { data: antes } = await supabase
     .from("accommodations")
     .select("photos")
@@ -383,6 +406,26 @@ export async function escolherEstalagem(_: EstadoAcao, d: FormData): Promise<Est
   };
 }
 
+/** Marca a estalagem como indisponível nas datas (curtidas deixam de contar) ou como de volta. */
+export async function marcarDisponibilidade(_: EstadoAcao, d: FormData): Promise<EstadoAcao> {
+  const { supabase, pessoa } = await exigirPermissao("disponibilidade", "editar");
+  const eventId = txt(d, "evento", 40);
+  const estalagemId = txt(d, "id", 40);
+  const disponivel = txt(d, "disponivel", 5) === "sim";
+  const { data, error } = await supabase.rpc("set_accommodation_availability", {
+    p_accommodation_id: estalagemId,
+    p_available: disponivel,
+  });
+  if (error) return { erro: mensagemErro(error) };
+  if (data !== "sem_mudanca") avisarDisponibilidadeEstalagem(eventId, estalagemId, pessoa.name);
+  revalidarAventura(eventId);
+  return {
+    ok: disponivel
+      ? "Ela voltou a ser opção! As curtidas dela contam de novo."
+      : "Marcada como indisponível. As curtidas dela não contam enquanto isso.",
+  };
+}
+
 /** Desfaz a estalagem definida: reabre as curtidas (e a votação de estalagens, se ainda estava na presença). */
 export async function desfazerEstalagem(_: EstadoAcao, d: FormData): Promise<EstadoAcao> {
   const { supabase } = await exigirPermissao("decisao", "editar");
@@ -412,8 +455,22 @@ export type DadosPreenchidos = {
 };
 
 /** Lê o anúncio (Open Graph/JSON-LD) e, se faltar localização, procura pelo nome no Google. */
-export async function lerAnuncio(link: string, nomeDigitado: string): Promise<DadosPreenchidos> {
-  await exigirMembro();
+export async function lerAnuncio(
+  link: string,
+  nomeDigitado: string,
+  eventoId?: string,
+  estalagemId?: string,
+): Promise<DadosPreenchidos> {
+  const { supabase } = await exigirMembro();
+  // Antes de abrir o anúncio: se o link já está na lista, avisa logo.
+  if (eventoId && /^https?:\/\/\S+$/i.test(link.trim())) {
+    const repetida = acharDuplicada(
+      { name: "", url: link.trim() },
+      await estalagensDaAventura(supabase, eventoId),
+      estalagemId,
+    );
+    if (repetida) return { erro: mensagemDuplicada(repetida) };
+  }
   const { preencherPorAnuncio } = await import("@/lib/buscar-anuncio");
   const { centavosParaCampo } = await import("@/lib/dinheiro");
   if (!/^https?:\/\/\S+$/i.test(link.trim())) return { erro: "Cole um link que comece com https://" };

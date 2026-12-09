@@ -11,7 +11,7 @@ import {
 } from "@/components/mapas/painel-mapa";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { exigirMembro, getPermissoes } from "@/lib/auth";
-import { FASE_INFO, pendencias, ranking } from "@/lib/aventura";
+import { FASE_INFO, maisVotadaDisponivel, pendencias, ranking } from "@/lib/aventura";
 import { carregarAventura, nomeDoPonto } from "@/lib/aventura-dados";
 import { carregarCustos } from "@/lib/custos-dados";
 import { lembreteDoPlano } from "@/lib/finance/bau";
@@ -66,7 +66,7 @@ export default async function PainelAventuraPage({
   const datasRanking = ranking(dados.datas, dados.reacoesDatas);
   const estalagensRanking = ranking(dados.estalagens, dados.reacoesEstalagens);
   const escolhida = dados.estalagens.find((e) => e.id === evento.chosen_accommodation_id);
-  const lider = escolhida ?? estalagensRanking[0];
+  const lider = escolhida ?? maisVotadaDisponivel(dados.estalagens, dados.reacoesEstalagens);
   const prazo =
     evento.phase === "datas"
       ? evento.date_vote_deadline
@@ -97,6 +97,7 @@ export default async function PainelAventuraPage({
     curtidas: e.placar.curtidas,
     descurtidas: e.placar.descurtidas,
     escolhida: e.id === evento.chosen_accommodation_id,
+    indisponivel: !!e.unavailable_since,
     lat: e.lat,
     lng: e.lng,
   }));

@@ -3,7 +3,7 @@ import "server-only";
 import type { SupabaseClient } from "@supabase/supabase-js";
 import { cache } from "react";
 
-import { periodoEfetivo, ranking } from "./aventura";
+import { maisVotadaDisponivel, periodoEfetivo } from "./aventura";
 import type { carregarAventura } from "./aventura-dados";
 import { custosDoArmazem } from "./finance/armazem";
 import { type Categoria, type Elegibilidade, type ItemRateio, type PessoaRateio, ratearTudo } from "./finance/rateio";
@@ -108,7 +108,7 @@ export const carregarCustos = cache(
     // Sem acomodação lançada à mão, a base é a estalagem escolhida ou, antes disso, a mais votada.
     if (!itens.some((i) => i.category === "acomodacao")) {
       const escolhida = dados.estalagens.find((e) => e.id === evento.chosen_accommodation_id);
-      const base = escolhida ?? ranking(dados.estalagens, dados.reacoesEstalagens)[0];
+      const base = escolhida ?? maisVotadaDisponivel(dados.estalagens, dados.reacoesEstalagens);
       if (base) {
         itens.unshift({
           id: ID_ESTALAGEM_AUTO,

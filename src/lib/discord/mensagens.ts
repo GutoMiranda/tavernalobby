@@ -156,7 +156,11 @@ export function campoAnuncio(nome: string, url: string) {
     return { name: "🔗 Anúncio", value: seguro(limpo, 500), inline: false };
   }
   const texto = seguro(nome, 80).replace(/[()]/g, "");
-  return { name: "🔗 Anúncio", value: `[${texto} · ${site}](${limpo.slice(0, 900).replace(/\(/g, "%28").replace(/\)/g, "%29")})`, inline: false };
+  return {
+    name: "🔗 Anúncio",
+    value: `[${texto} · ${site}](${limpo.slice(0, 900).replace(/\(/g, "%28").replace(/\)/g, "%29")})`,
+    inline: false,
+  };
 }
 
 export function msgNovaEstalagem(
@@ -209,6 +213,26 @@ export function msgEstalagemDefinida(
       fields: [
         { name: "💵 Preço total", value: formatarCentavos(e.precoCentavos), inline: true },
         campoPorAdultoConfirmado(e.precoCentavos, e.adultosConfirmados),
+        ...(e.url ? [campoAnuncio(e.nome, e.url)] : []),
+      ],
+    },
+  ]);
+}
+
+export function msgDisponibilidadeEstalagem(
+  site: string,
+  e: { eventoId: string; aventura: string; nome: string; disponivel: boolean; quem: string; url: string | null },
+): MensagemDiscord {
+  return mensagem(site, e.disponivel ? "🔔 **ESTALAGEM VOLTOU A SER OPÇÃO!** 🔔" : "🚫 **ESTALAGEM INDISPONÍVEL** 🚫", [
+    {
+      title: seguro(e.nome),
+      url: link(site, `/aventuras/${e.eventoId}/estalagens`),
+      description: e.disponivel
+        ? `Boa notícia para **${seguro(e.aventura)}**: as datas abriram de novo. As curtidas dela voltaram a contar.`
+        : `As datas de **${seguro(e.aventura)}** não estão mais disponíveis nesse anúncio. Enquanto isso, as curtidas dela não contam.`,
+      color: e.disponivel ? COR.esmeralda : COR.brasa,
+      fields: [
+        { name: "🧙 Marcado por", value: seguro(e.quem), inline: true },
         ...(e.url ? [campoAnuncio(e.nome, e.url)] : []),
       ],
     },

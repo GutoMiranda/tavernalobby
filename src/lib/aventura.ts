@@ -32,9 +32,15 @@ export function placar(reacoes: Reacao[], alvoId: string, minhaPessoaId?: string
   return { curtidas, descurtidas, saldo: curtidas - descurtidas, minha };
 }
 
+/** Estalagem marcada como indisponível nas datas (as curtidas dela não contam). */
+export function estaIndisponivel(item: object): boolean {
+  return !!(item as { unavailable_since?: string | null }).unavailable_since;
+}
+
 /**
  * Ranking pelo saldo (curtidas − descurtidas). Empate: mais curtidas primeiro; depois a ordem
  * original (para datas, a mais cedo; para estalagens, a cadastrada primeiro).
+ * Estalagens indisponíveis vão para o fim, sem contar curtidas.
  */
 export function ranking<T extends { id: string }>(
   itens: T[],
@@ -42,9 +48,27 @@ export function ranking<T extends { id: string }>(
   minhaPessoaId?: string,
 ): (T & { placar: Placar; posicao: number })[] {
   return itens
-    .map((item, ordem) => ({ item, ordem, placar: placar(reacoes, item.id, minhaPessoaId) }))
-    .sort((a, b) => b.placar.saldo - a.placar.saldo || b.placar.curtidas - a.placar.curtidas || a.ordem - b.ordem)
+    .map((item, ordem) => {
+      const fora = estaIndisponivel(item);
+      const p = placar(reacoes, item.id, minhaPessoaId);
+      return { item, ordem, fora, placar: fora ? { curtidas: 0, descurtidas: 0, saldo: 0, minha: p.minha } : p };
+    })
+    .sort(
+      (a, b) =>
+        Number(a.fora) - Number(b.fora) ||
+        b.placar.saldo - a.placar.saldo ||
+        b.placar.curtidas - a.placar.curtidas ||
+        a.ordem - b.ordem,
+    )
     .map((x, i) => ({ ...x.item, placar: x.placar, posicao: i + 1 }));
+}
+
+/** A mais votada entre as estalagens disponíveis (prévia de custos e rotas); nenhuma disponível = undefined. */
+export function maisVotadaDisponivel<T extends { id: string }>(itens: T[], reacoes: Reacao[]) {
+  return ranking(
+    itens.filter((i) => !estaIndisponivel(i)),
+    reacoes,
+  )[0];
 }
 
 /** Texto da contagem regressiva até a data de início ("Faltam 12 dias", "É amanhã!", "É hoje!"). */
@@ -77,7 +101,8 @@ export function pendencias(params: {
   podeCadastrarDatas: boolean;
   datas: { id: string }[];
   reacoesDatas: Reacao[];
-  estalagens: { id: string }[];
+  /** Indisponíveis não pedem voto. */
+  estalagens: { id: string; unavailable_since?: string | null }[];
   reacoesEstalagens: Reacao[];
   nucleoTemOrigem: boolean;
   /** Pessoas do meu núcleo ainda sem resposta de presença (opcional). */
@@ -103,7 +128,7 @@ export function pendencias(params: {
       lista.push({ texto: "Cadastrar as datas candidatas", href: `/mestre/aventuras/${p.eventoId}/datas` });
   }
   if (p.fase === "estalagens") {
-    const faltam = p.estalagens.filter((e) => !reagiu(p.reacoesEstalagens, e.id)).length;
+    const faltam = p.estalagens.filter((e) => !estaIndisponivel(e) && !reagiu(p.reacoesEstalagens, e.id)).length;
     if (faltam > 0) {
       lista.push({
         texto: `Reagir a ${faltam} ${faltam === 1 ? "estalagem (hospedagem)" : "estalagens (hospedagens)"}`,
