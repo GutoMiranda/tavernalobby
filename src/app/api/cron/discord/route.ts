@@ -1,5 +1,6 @@
 import { NextResponse } from "next/server";
 
+import { avisarLendariasNovas } from "@/lib/discord/avisos";
 import { resumoSeVencido } from "@/lib/discord/resumo-envio";
 import { createAdminClient } from "@/lib/supabase/admin";
 
@@ -17,6 +18,8 @@ export async function GET(request: Request) {
   if (!process.env.DISCORD_WEBHOOK_URL) return NextResponse.json({ resumo: "sem_webhook" });
   const admin = createAdminClient();
   if (!admin) return NextResponse.json({ resumo: "sem_chave_secreta" });
+  // Lendárias que ninguém viu ainda (ganhas por ação de outra pessoa, por exemplo).
+  await avisarLendariasNovas(admin);
   try {
     return NextResponse.json({ resumo: await resumoSeVencido(admin) });
   } catch (e) {

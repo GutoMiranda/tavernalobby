@@ -16,6 +16,11 @@ export const TIPOS_AVISO_DISCORD = [
   { id: "voto_data", rotulo: "Votos nas datas", dica: "Alguém votou nas datas pela primeira vez." },
   { id: "voto_estalagem", rotulo: "Votos nas estalagens", dica: "Alguém reagiu às estalagens pela primeira vez." },
   { id: "presenca", rotulo: "Presença", dica: "Alguém confirmou que vai (ou que não vai)." },
+  {
+    id: "conquista_lendaria",
+    rotulo: "Conquista lendária",
+    dica: "Alguém desbloqueou uma conquista lendária (as antigas, ganhas de uma vez ao abrir o Salão, não avisam).",
+  },
 ] as const;
 
 export type TipoAvisoDiscord = (typeof TIPOS_AVISO_DISCORD)[number]["id"];

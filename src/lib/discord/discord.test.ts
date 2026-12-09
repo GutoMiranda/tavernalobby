@@ -5,6 +5,7 @@ import {
   campoAnuncio,
   campoPorAdultoConfirmado,
   camposDoBau,
+  msgConquistaLendaria,
   msgDeposito,
   msgEstalagemDefinida,
   msgNovaEstalagem,
@@ -248,5 +249,43 @@ describe("estalagem: preço por adulto confirmado e link curto", () => {
       url: null,
     });
     expect(definida.embeds[0].fields?.[1].value).toBe("R$ 250,00 (÷ 12 adultos confirmados)");
+  });
+});
+
+describe("conquista lendária", () => {
+  it("mostra quem, qual, a frase e o link do Salão de Troféus, sem menção", () => {
+    const m = msgConquistaLendaria(
+      SITE,
+      {
+        pessoa: "Ana @everyone",
+        conquista: "Lenda viva",
+        frase: "Cinco aventuras.",
+        como: "Ir a 5 aventuras.",
+        secreta: false,
+        lendarias: 2,
+      },
+      0,
+    );
+    expect(m.content).toContain("LENDÁRIA");
+    const e = m.embeds[0];
+    expect(e.title).toContain("Lenda viva");
+    expect(e.title).not.toContain("@everyone");
+    expect(e.url).toBe(`${SITE}/conquistas`);
+    expect(e.description).toContain("Cinco aventuras.");
+    expect(e.fields?.[0]).toMatchObject({ name: "🏆 Como conseguiu", value: "Ir a 5 aventuras." });
+    expect(e.fields?.[1].value).toBe("2 lendárias");
+    expect(m.allowed_mentions).toEqual({ parse: [] });
+  });
+  it("secreta mostra só a dica", () => {
+    const m = msgConquistaLendaria(
+      SITE,
+      { pessoa: "Beto", conquista: "???", frase: "x", como: "Uma dica.", secreta: true, lendarias: 1 },
+      0,
+    );
+    expect(m.embeds[0].fields?.[0].name).toBe("🔮 Conquista secreta");
+    expect(m.embeds[0].fields?.[1].value).toBe("1 lendária");
+  });
+  it("o tipo existe para o Mestre ligar e desligar", () => {
+    expect(IDS_AVISO_DISCORD).toContain("conquista_lendaria");
   });
 });

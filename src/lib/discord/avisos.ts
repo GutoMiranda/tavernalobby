@@ -3,10 +3,12 @@ import "server-only";
 import type { SupabaseClient } from "@supabase/supabase-js";
 
 import { carregarAventura } from "../aventura-dados";
+import { CONQUISTAS } from "../conquistas/catalogo";
 import { diasEntre, hojeEmSaoPaulo } from "../format";
 import { bauDaAventura } from "./dados";
-import { avisarDepois } from "./enviar";
+import { avisarDepois, avisarNoDiscord } from "./enviar";
 import {
+  msgConquistaLendaria,
   msgDataDefinida,
   msgDisponibilidadeEstalagem,
   msgDeposito,
@@ -246,4 +248,57 @@ export function avisarPresenca(eventoId: string, mudancas: { pessoaId: string; s
       confirmados: presencas?.length ?? 0,
     });
   });
+}
+
+/** Ids das conquistas lendárias (catálogo igual ao do banco). */
+export const IDS_LENDARIAS = CONQUISTAS.filter((c) => c.nivel === "lendaria").map((c) => c.id);
+
+/** Só avisa lendárias desbloqueadas nos últimos 7 dias (e nunca as retroativas). */
+const JANELA_LENDARIA_MS = 7 * 86_400_000;
+
+/**
+ * Conquistas lendárias novas que ainda não foram para o Discord. As conquistas nascem no banco
+ * (gatilhos), então o site procura as novas: ao abrir uma página (só as da pessoa) e no agendamento
+ * diário (de todos). A chave `lendaria:<pessoa>:<conquista>` impede repetir. Nunca lança erro.
+ */
+export async function avisarLendariasNovas(admin: SupabaseClient, pessoaId?: string): Promise<void> {
+  try {
+    let q = admin
+      .from("person_achievements")
+      .select("person_id, achievement_id, people(name)")
+      .eq("retroativa", false)
+      .gte("unlocked_at", new Date(Date.now() - JANELA_LENDARIA_MS).toISOString())
+      .in("achievement_id", IDS_LENDARIAS);
+    if (pessoaId) q = q.eq("person_id", pessoaId);
+    const { data } = await q;
+    for (const l of (data ?? []) as unknown as {
+      person_id: string;
+      achievement_id: string;
+      people: { name: string } | null;
+    }[]) {
+      const c = CONQUISTAS.find((x) => x.id === l.achievement_id);
+      if (!c) continue;
+      await avisarNoDiscord(
+        "conquista_lendaria",
+        async (adm, site) => {
+          const { count } = await adm
+            .from("person_achievements")
+            .select("achievement_id", { count: "exact", head: true })
+            .eq("person_id", l.person_id)
+            .in("achievement_id", IDS_LENDARIAS);
+          return msgConquistaLendaria(site, {
+            pessoa: l.people?.name ?? "Alguém",
+            conquista: c.nome,
+            frase: c.frase,
+            como: c.secreta ? (c.dica ?? "Ninguém sabe como. Nem o Mestre.") : c.como,
+            secreta: Boolean(c.secreta),
+            lendarias: count ?? 1,
+          });
+        },
+        `lendaria:${l.person_id}:${l.achievement_id}`,
+      );
+    }
+  } catch (e) {
+    console.error(`[discord] lendárias: ${e instanceof Error ? e.message : String(e)}`);
+  }
 }

@@ -63,6 +63,39 @@ const link = (site: string, caminho: string) => `${site}${caminho}`;
 
 // ------------------------------------------------------------------ avisos na hora
 
+/** Conquista lendária desbloqueada: a party inteira precisa saber. Secreta mostra só a dica. */
+export function msgConquistaLendaria(
+  site: string,
+  c: { pessoa: string; conquista: string; frase: string; como: string; secreta: boolean; lendarias: number },
+  sorteio = Math.random(),
+): MensagemDiscord {
+  const grito = sortear(
+    [
+      "Toquem os sinos! Acordem o bardo! Isso não acontece todo dia.",
+      "Os bardos vão cantar isso por gerações. Desafinados, mas vão.",
+      "O Mestre conferiu os dados duas vezes. É verdade mesmo.",
+      "Ergam as canecas: temos uma lenda entre nós!",
+    ],
+    sorteio,
+  );
+  return mensagem(site, "⚜️ **CONQUISTA LENDÁRIA!** ⚜️", [
+    {
+      title: `👑 ${seguro(c.pessoa)} conquistou "${seguro(c.conquista)}"`,
+      url: link(site, "/conquistas"),
+      description: `*"${seguro(c.frase, 300)}"*\n\n${grito}`,
+      color: COR.ametista,
+      fields: [
+        { name: c.secreta ? "🔮 Conquista secreta" : "🏆 Como conseguiu", value: seguro(c.como, 300) },
+        {
+          name: "⚜️ Lendárias dessa pessoa",
+          value: plural(c.lendarias, "lendária", "lendárias"),
+          inline: true,
+        },
+      ],
+    },
+  ]);
+}
+
 export function msgMembroAprovado(site: string, nome: string, sorteio = Math.random()): MensagemDiscord {
   const frase = sortear(
     [
