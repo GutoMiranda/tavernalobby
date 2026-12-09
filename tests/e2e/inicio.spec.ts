@@ -13,6 +13,11 @@ test("página protegida guarda o destino para depois do login", async ({ page })
   await expect(page).toHaveURL(/\/entrar\?depois=%2Ffamilia$/);
 });
 
+test("Salão de Troféus (conquistas) pede login", async ({ page }) => {
+  await page.goto("/conquistas");
+  await expect(page).toHaveURL(/\/entrar\?depois=%2Fconquistas$/);
+});
+
 test("convite inválido mostra aviso claro", async ({ page }) => {
   await page.goto("/convite/codigo-que-nao-existe");
   await expect(page.getByText("Convite inválido")).toBeVisible();

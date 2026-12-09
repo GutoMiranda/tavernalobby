@@ -226,7 +226,7 @@ function Atalho({
       href={href}
       className="atalho-ambiente group relative flex items-center gap-4 overflow-hidden rounded-2xl border border-gold/45 p-4 focus-visible:ring-2 focus-visible:ring-gold focus-visible:outline-none sm:p-5"
     >
-      <Icone className="pointer-events-none absolute -right-4 -bottom-5 size-32 text-gold/[0.07]" aria-hidden />
+      <Icone className="pointer-events-none absolute -right-4 -bottom-5 size-32 text-gold/[0.05]" aria-hidden />
       <span className="atalho-emblema grid size-14 shrink-0 place-items-center text-gold" aria-hidden>
         <Icone className="size-7" />
       </span>
