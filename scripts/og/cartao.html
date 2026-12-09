@@ -1,0 +1,48 @@
+<!-- Arte do cartão do link (Open Graph, 1200x630). Para regerar: copie marca/logo-brasao.png para esta pasta, abra no Chromium em 1200x630, tire o print e salve como public/og/taverna-convite.jpg. -->
+<!doctype html><html><head><meta charset="utf-8">
+<link href="https://fonts.googleapis.com/css2?family=Grenze:wght@600;700&family=Nunito:wght@700;800&display=block" rel="stylesheet">
+<style>
+*{margin:0;box-sizing:border-box}
+body{width:1200px;height:630px;overflow:hidden;background:#140d08;font-family:Nunito,sans-serif}
+.card{position:relative;width:1200px;height:630px;overflow:hidden;
+ background:
+  radial-gradient(ellipse 60% 70% at 50% 42%, rgba(242,165,65,.28), rgba(242,165,65,0) 70%),
+  radial-gradient(ellipse 30% 45% at 8% 95%, rgba(255,170,70,.35), rgba(0,0,0,0) 70%),
+  radial-gradient(ellipse 30% 45% at 92% 95%, rgba(255,170,70,.35), rgba(0,0,0,0) 70%),
+  repeating-linear-gradient(180deg, rgba(0,0,0,0) 0 62px, rgba(0,0,0,.35) 62px 64px, rgba(255,210,150,.04) 64px 66px),
+  repeating-linear-gradient(90deg, rgba(255,255,255,.012) 0 3px, rgba(0,0,0,.02) 3px 7px),
+  linear-gradient(180deg,#2a1a0e 0%,#1f140b 55%,#160e07 100%);}
+.vinheta{position:absolute;inset:0;background:radial-gradient(ellipse 75% 80% at 50% 45%, rgba(0,0,0,0) 55%, rgba(0,0,0,.65) 100%)}
+.moldura{position:absolute;inset:18px;border:2px solid rgba(242,165,65,.55);border-radius:14px;box-shadow:inset 0 0 0 6px rgba(20,13,8,.6), inset 0 0 0 7px rgba(242,165,65,.25)}
+.canto{position:absolute;width:14px;height:14px;background:#f2a541;transform:rotate(45deg);box-shadow:0 0 12px rgba(242,165,65,.8)}
+.logo{position:absolute;left:50%;top:14px;width:560px;transform:translateX(-50%);filter:drop-shadow(0 14px 22px rgba(0,0,0,.7)) drop-shadow(0 0 40px rgba(242,165,65,.25))}
+.frase{position:absolute;left:0;right:0;top:438px;text-align:center;font-family:Grenze,serif;font-weight:700;font-size:64px;color:#f6c879;letter-spacing:.5px;
+ text-shadow:0 2px 0 #3a210c,0 0 24px rgba(242,165,65,.55),0 4px 14px rgba(0,0,0,.8)}
+.frase span{color:#f2a541}
+.sub{position:absolute;left:0;right:0;top:530px;text-align:center;color:#f3e6cf;font-weight:800;font-size:25px;letter-spacing:.3px;opacity:.92;text-shadow:0 2px 8px rgba(0,0,0,.9)}
+.sub i{font-style:normal;color:#f2a541;margin:0 12px}
+.vela{position:absolute;bottom:0;width:46px;height:150px;border-radius:8px 8px 0 0;background:linear-gradient(90deg,#8a6a3e,#e3c995 40%,#f0dcb0 55%,#a5814c);box-shadow:inset 0 14px 18px -8px rgba(255,200,120,.6)}
+.vela::before{content:"";position:absolute;left:50%;top:-8px;width:3px;height:12px;background:#2a1a0e;transform:translateX(-50%)}
+.chama{position:absolute;width:26px;height:46px;border-radius:50% 50% 50% 50%/60% 60% 40% 40%;background:radial-gradient(ellipse at 50% 70%,#fff6d6 0%,#ffd27a 35%,#f29a32 70%,rgba(242,120,40,0) 100%);filter:blur(.5px);box-shadow:0 0 40px 18px rgba(255,170,70,.35)}
+.brasa{position:absolute;border-radius:50%;background:radial-gradient(circle,#ffd9a0,rgba(242,140,50,.6) 40%,rgba(242,120,40,0) 70%)}
+</style></head><body><div class="card">
+<div class="vinheta"></div>
+<div class="vela" style="left:70px;height:170px"></div><div class="chama" style="left:80px;bottom:176px"></div>
+<div class="vela" style="left:128px;height:120px;width:38px"></div><div class="chama" style="left:134px;bottom:126px;transform:scale(.85)"></div>
+<div class="vela" style="right:70px;height:170px"></div><div class="chama" style="right:80px;bottom:176px"></div>
+<div class="vela" style="right:128px;height:120px;width:38px"></div><div class="chama" style="right:134px;bottom:126px;transform:scale(.85)"></div>
+<div id="brasas"></div>
+<div class="moldura"></div>
+<div class="canto" style="left:11px;top:11px"></div><div class="canto" style="right:11px;top:11px"></div>
+<div class="canto" style="left:11px;bottom:11px"></div><div class="canto" style="right:11px;bottom:11px"></div>
+<img class="logo" src="logo-brasao.png">
+<div class="frase">⚔ As portas se abriram ⚔</div>
+<div class="sub">Datas<i>✦</i>Estalagens<i>✦</i>Custos<i>✦</i>Baú da party</div>
+</div>
+<script>
+let s=7;const r=()=>{s=(s*9301+49297)%233280;return s/233280};
+const c=document.getElementById('brasas');
+for(let i=0;i<38;i++){const d=document.createElement('div');d.className='brasa';const z=4+r()*10;
+const x=r()*1200;const y=r()*630;if(x>300&&x<900&&y>40&&y<600){i--;continue}
+Object.assign(d.style,{left:x+'px',top:y+'px',width:z+'px',height:z+'px',opacity:.4+r()*.6});c.appendChild(d)}
+</script></body></html>
