@@ -325,20 +325,27 @@ const moldura = (e: ItemVitrine) =>
       ? "border-destructive bg-surface [&_img]:grayscale"
       : "border-border bg-surface";
 
+/**
+ * No celular, o card vira um card único como o destacado: uma foto larga no topo e o conteúdo
+ * abaixo. A fileira de fotos (rolagem lateral) fica só da tela pequena para cima.
+ */
 function CardCompleto({ e }: { e: ItemVitrine }) {
   return (
-    <li className={cn("flex h-full flex-col gap-3 rounded-lg border p-3", moldura(e))}>
-      <Faixa e={e} className={FAIXA_TOPO} />
-      <Cabecalho e={e} />
-      {e.blocos.fotos}
-      {e.blocos.detalhes}
-      {e.blocos.custo}
-      {e.blocos.viagem}
-      {e.blocos.notas}
-      {e.blocos.autor}
-      {e.blocos.anuncio}
-      {e.blocos.reacoes}
-      {e.blocos.acoes}
+    <li className={cn("flex h-full min-w-0 flex-col overflow-hidden rounded-lg border", moldura(e))}>
+      <Faixa e={e} />
+      {e.foto && <Foto e={e} className="aspect-[16/9] sm:hidden" />}
+      <div className="flex min-w-0 flex-1 flex-col gap-3 p-3">
+        <Cabecalho e={e} />
+        {e.blocos.fotos && <div className="min-w-0 max-sm:hidden">{e.blocos.fotos}</div>}
+        {e.blocos.detalhes}
+        {e.blocos.custo}
+        {e.blocos.viagem}
+        {e.blocos.notas}
+        {e.blocos.autor}
+        {e.blocos.anuncio}
+        {e.blocos.reacoes}
+        {e.blocos.acoes}
+      </div>
     </li>
   );
 }
@@ -364,7 +371,7 @@ function Foto({ e, className }: { e: ItemVitrine; className?: string }) {
 
 function CardResumo({ e }: { e: ItemVitrine }) {
   return (
-    <li className={cn("flex h-full flex-col gap-2 rounded-lg border p-3", moldura(e))}>
+    <li className={cn("flex h-full min-w-0 flex-col gap-2 rounded-lg border p-3", moldura(e))}>
       <Faixa e={e} className={FAIXA_TOPO} />
       <div className="flex gap-3">
         <Foto e={e} className="size-20 shrink-0 rounded-md" />
@@ -386,7 +393,7 @@ function CardResumo({ e }: { e: ItemVitrine }) {
 
 function CardGaleria({ e }: { e: ItemVitrine }) {
   return (
-    <li className={cn("flex h-full flex-col overflow-hidden rounded-lg border", moldura(e))}>
+    <li className={cn("flex h-full min-w-0 flex-col overflow-hidden rounded-lg border", moldura(e))}>
       <div className="relative">
         <Foto e={e} className="aspect-[4/3]" />
         <div className="absolute inset-x-0 bottom-0 bg-gradient-to-t from-black/85 to-transparent p-3 pt-8 text-[#f3e6cf]">
