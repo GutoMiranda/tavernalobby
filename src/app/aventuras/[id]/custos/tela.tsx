@@ -184,7 +184,7 @@ export async function TelaCustos({ id, gerenciar }: { id: string; gerenciar: boo
                     anterior ao da viagem. Centavos que não dividem certinho vão para os primeiros meses; a soma fecha
                     exatamente.
                   </p>
-                  <ol className="mt-2 grid grid-cols-2 gap-x-4 gap-y-0.5 sm:grid-cols-3">
+                  <ol className="mt-2 grid grid-cols-[repeat(auto-fill,minmax(10rem,1fr))] gap-x-4 gap-y-0.5">
                     {plano.parcelas.map((p) => (
                       <li key={p.mes} className="flex justify-between gap-2">
                         <span>{nomeDoMes(p.mes)}</span>

@@ -267,7 +267,7 @@ export function PainelMapa({
         ) : (
           <ul className="grid gap-2 sm:grid-cols-2 lg:max-h-[48rem] lg:grid-cols-1 lg:overflow-y-auto lg:pr-1">
             {estalagens.map((e) => (
-              <li key={e.id}>
+              <li key={e.id} className="min-w-0">
                 <button
                   type="button"
                   onClick={() => setSelecionada(e.id)}
@@ -292,9 +292,9 @@ export function PainelMapa({
                       {e.posicao}º
                     </span>
                   )}
-                  <span className="flex min-w-0 flex-col gap-0.5">
+                  <span className="flex min-w-0 flex-1 flex-col gap-0.5">
                     <span className="flex flex-wrap items-center gap-1.5">
-                      <span className="truncate font-medium">
+                      <span className="min-w-0 font-medium wrap-anywhere">
                         {e.foto && `${e.posicao}º · `}
                         {e.nome}
                       </span>
