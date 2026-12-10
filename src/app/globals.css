@@ -90,6 +90,15 @@
   * {
     @apply border-border outline-ring/50;
   }
+  /*
+   * Nada pode alargar a página no celular: se algo passa da largura da tela, o navegador "abre" a
+   * página para os lados e tudo que é fixo (chat, gavetas) fica largo como no computador.
+   * "clip" corta sem criar rolagem, então os cabeçalhos grudados (sticky) continuam funcionando.
+   */
+  html,
+  body {
+    overflow-x: clip;
+  }
   html {
     color-scheme: dark;
     /* Letras um tamanho acima do padrão (pedido do dono): 17px no celular, 18px do tablet em diante. */

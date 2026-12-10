@@ -93,3 +93,4 @@ Legenda: [ ] a fazer · [~] em andamento · [x] pronto (lint + typecheck + teste
 - 09/12/2026: família entre quem já tem cadastro com pedido e aceite (decisão 134, migração 32), sistema de conquistas com 50 brasões, aviso animado e Salão de Troféus (decisão 135, migração 33) e nova página inicial em duas colunas (decisão 136). Aguardando o dono aplicar as migrações 32 e 33.
 - 09/12/2026: 272 frases na página inicial, com séries animadas (decisão 137), e aviso de conquista lendária no Discord (decisão 138, migração 34). Aguardando o dono aplicar a migração 34.
 - 09/12/2026: cartão bonito do link do site no WhatsApp e no Discord (decisão 139). Sem migração.
+- 10/12/2026: celular com o chat na largura certa e estalagens não destacadas em card único com foto larga (decisão 140). Sem migração.
