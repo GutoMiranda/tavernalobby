@@ -19,11 +19,11 @@ export function CustoPorPessoa({ tabela, atual }: { tabela: LinhaCusto[]; atual:
           <span className="text-muted-foreground">Ninguém confirmou presença ainda.</span>
         )}
       </p>
-      <dl className="mt-2 grid grid-cols-4 gap-1 text-center sm:grid-cols-7">
+      <dl className="mt-2 grid grid-cols-[repeat(auto-fill,minmax(6.5rem,1fr))] gap-1 text-center">
         {tabela.map((l) => (
           <div key={l.adultos} className="rounded bg-muted/60 px-1 py-1">
             <dt className="text-xs text-muted-foreground">{l.adultos} pessoas</dt>
-            <dd className="font-medium tabular-nums">{formatarCentavos(l.centavos)}</dd>
+            <dd className="font-medium whitespace-nowrap tabular-nums">{formatarCentavos(l.centavos)}</dd>
           </div>
         ))}
       </dl>

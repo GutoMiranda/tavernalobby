@@ -312,7 +312,7 @@ function Cabecalho({ e }: { e: ItemVitrine }) {
   return (
     <div className="flex flex-wrap items-center gap-2">
       <span className="font-display text-lg font-semibold text-wood">{e.posicao}º</span>
-      <span className="font-medium">{e.nome}</span>
+      <span className="min-w-0 font-medium wrap-anywhere">{e.nome}</span>
       {e.escolhida && <Badge>Estalagem definida</Badge>}
     </div>
   );
@@ -397,7 +397,7 @@ function CardGaleria({ e }: { e: ItemVitrine }) {
       <div className="relative">
         <Foto e={e} className="aspect-[4/3]" />
         <div className="absolute inset-x-0 bottom-0 bg-gradient-to-t from-black/85 to-transparent p-3 pt-8 text-[#f3e6cf]">
-          <p className="font-display text-lg leading-tight font-semibold">
+          <p className="font-display text-lg leading-tight font-semibold wrap-anywhere">
             {e.posicao}º · {e.nome}
           </p>
           <p className="text-sm font-medium">{e.precoTexto}</p>
@@ -424,7 +424,7 @@ function LinhaLista({ e, destaque }: { e: ItemVitrine; destaque?: string }) {
       <div className="flex min-w-0 flex-1 basis-56 flex-col">
         <span className="flex flex-wrap items-center gap-2">
           <span className="font-display font-semibold text-wood">{e.posicao}º</span>
-          <span className="font-medium">{e.nome}</span>
+          <span className="min-w-0 font-medium wrap-anywhere">{e.nome}</span>
           {destaque && (
             <Badge className="gap-1 bg-[#f2a541] text-[#2a1f17]">
               <Crown className="size-3.5" aria-hidden /> {destaque}
@@ -462,7 +462,9 @@ function CardDestaque({ e, selo, lado }: { e: ItemVitrine; selo: string; lado: b
         {e.foto && <Foto e={e} className={cn("aspect-[16/9]", lado && "md:aspect-auto md:min-h-64 md:w-2/5")} />}
         <div className="flex flex-1 flex-col gap-3 p-4">
           <div className="flex flex-wrap items-baseline gap-x-3 gap-y-1">
-            <h3 className="font-display text-2xl leading-tight font-semibold text-wood">{e.nome}</h3>
+            <h3 className="min-w-0 font-display text-2xl leading-tight font-semibold text-wood wrap-anywhere">
+              {e.nome}
+            </h3>
             {e.escolhida && <Badge>Estalagem definida</Badge>}
           </div>
           <p className="text-xl font-semibold">{e.precoTexto}</p>

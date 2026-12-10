@@ -94,3 +94,4 @@ Legenda: [ ] a fazer · [~] em andamento · [x] pronto (lint + typecheck + teste
 - 09/12/2026: 272 frases na página inicial, com séries animadas (decisão 137), e aviso de conquista lendária no Discord (decisão 138, migração 34). Aguardando o dono aplicar a migração 34.
 - 09/12/2026: cartão bonito do link do site no WhatsApp e no Discord (decisão 139). Sem migração.
 - 10/12/2026: celular com o chat na largura certa e estalagens não destacadas em card único com foto larga (decisão 140). Sem migração.
+- 10/12/2026: celular com faixa de abas fixa no lugar das placas grandes e revisão de largura de todas as telas (decisão 141). Sem migração.

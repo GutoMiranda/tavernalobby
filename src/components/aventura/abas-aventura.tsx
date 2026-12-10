@@ -20,7 +20,8 @@ import { cn } from "@/lib/utils";
 
 /**
  * Abas da aventura como placas de madeira penduradas, com ícone, termo e palavra comum.
- * No celular ficam em grade de 4 × 2 (todas à vista, sem rolar para o lado).
+ * No celular (pedido do dono em 10/12/2026), as placas grandes saem e fica só a faixa de ícones,
+ * sempre presa logo abaixo do cabeçalho, a mesma que aparece no computador ao rolar a página.
  */
 export function AbasAventura({ id }: { id: string }) {
   const caminho = usePathname();
@@ -45,7 +46,14 @@ export function AbasAventura({ id }: { id: string }) {
   return (
     <>
       <AbasCongeladas abas={abas} ativaDe={ativaDe} onTocar={setTocada} />
-      <nav aria-label="Seções da aventura" className="pb-1" data-abas-aventura>
+      <nav
+        aria-label="Seções da aventura"
+        className="abas-celular bg-madeira sticky z-30 -mx-4 border-y border-gold/40 shadow-[0_8px_20px_-10px_rgb(0_0_0/0.9)] sm:hidden"
+        style={{ top: "calc(4.5rem + env(safe-area-inset-top) + 1px)" }}
+      >
+        <FaixaAbas abas={abas} ativaDe={ativaDe} onTocar={setTocada} />
+      </nav>
+      <nav aria-label="Seções da aventura" className="pb-1 max-sm:hidden" data-abas-aventura>
         <ul className="grid grid-cols-4 gap-x-1.5 gap-y-4 pt-3 sm:grid-cols-8 sm:gap-2">
           {abas.map(({ href, rotulo, comum, Icone }) => {
             const ativa = ativaDe(href);
@@ -114,7 +122,6 @@ function AbasCongeladas({
   const [modo, setModo] = useState<"faixa" | "desligado">("desligado");
   const [visivel, setVisivel] = useState(false);
   const [topo, setTopo] = useState(0);
-  const lista = useRef<HTMLUListElement>(null);
 
   useEffect(() => {
     const m = efeitoAtivo("abas");
@@ -139,12 +146,6 @@ function AbasCongeladas({
     };
   }, []);
 
-  // Mantém a aba atual à vista quando a faixa rola de lado (celular).
-  useEffect(() => {
-    if (!visivel) return;
-    lista.current?.querySelector('[aria-current="page"]')?.scrollIntoView({ block: "nearest", inline: "center" });
-  }, [visivel, abas, ativaDe]);
-
   if (modo === "desligado" || typeof document === "undefined") return null;
   return createPortal(
     <nav
@@ -153,39 +154,67 @@ function AbasCongeladas({
       inert={!visivel}
       style={{ top: topo }}
       className={cn(
-        "abas-congeladas bg-madeira fixed inset-x-0 z-30 border-b border-gold/40 shadow-[0_8px_20px_-10px_rgb(0_0_0/0.9)] transition-[translate,opacity] duration-300",
+        "abas-congeladas bg-madeira fixed inset-x-0 z-30 border-b border-gold/40 shadow-[0_8px_20px_-10px_rgb(0_0_0/0.9)] transition-[translate,opacity] duration-300 max-sm:hidden",
         visivel ? "translate-y-0 opacity-100" : "pointer-events-none -translate-y-3 opacity-0",
       )}
     >
-      <ul
-        ref={lista}
-        className="mx-auto flex max-w-screen-2xl gap-1 overflow-x-auto px-2 py-1.5 sm:justify-center sm:px-6"
-      >
-        {abas.map(({ href, rotulo, Icone }) => {
-          const ativa = ativaDe(href);
-          return (
-            <li key={href} className="shrink-0">
-              <Link
-                href={href}
-                data-navegacao="leve"
-                onClick={() => onTocar(href)}
-                aria-current={ativa ? "page" : undefined}
-                title={rotulo}
-                className={cn(
-                  "flex items-center gap-1.5 rounded-lg border px-2.5 py-1.5 text-sm transition-colors focus-visible:ring-2 focus-visible:ring-gold focus-visible:outline-none",
-                  ativa
-                    ? "border-gold bg-gold/15 text-wood shadow-[0_0_14px_-6px_var(--gold)]"
-                    : "border-transparent text-muted-foreground hover:border-[#7a5a38] hover:text-foreground",
-                )}
-              >
-                <Icone className={cn("size-5", ativa && "text-gold")} />
-                <span className="font-display font-semibold">{rotulo}</span>
-              </Link>
-            </li>
-          );
-        })}
-      </ul>
+      <FaixaAbas abas={abas} ativaDe={ativaDe} onTocar={onTocar} />
     </nav>,
     document.body,
+  );
+}
+
+/** Faixa fina com ícone e nome de cada aba; rola de lado no celular, com a aba atual sempre à vista. */
+function FaixaAbas({
+  abas,
+  ativaDe,
+  onTocar,
+}: {
+  abas: Aba[];
+  ativaDe: (href: string) => boolean;
+  onTocar: (href: string) => void;
+}) {
+  const lista = useRef<HTMLUListElement>(null);
+  const atual = abas.find((a) => ativaDe(a.href))?.href;
+
+  // Centraliza a aba atual mexendo só na rolagem lateral da faixa (a página não pula).
+  useEffect(() => {
+    const ul = lista.current;
+    const el = ul?.querySelector<HTMLElement>('[aria-current="page"]');
+    if (!ul || !el) return;
+    const r = el.getBoundingClientRect();
+    const u = ul.getBoundingClientRect();
+    ul.scrollLeft += r.left + r.width / 2 - (u.left + u.width / 2);
+  }, [atual]);
+
+  return (
+    <ul
+      ref={lista}
+      className="mx-auto flex max-w-screen-2xl gap-1 overflow-x-auto px-2 py-1.5 [scrollbar-width:none] sm:justify-center sm:px-6"
+    >
+      {abas.map(({ href, rotulo, Icone }) => {
+        const ativa = ativaDe(href);
+        return (
+          <li key={href} className="shrink-0">
+            <Link
+              href={href}
+              data-navegacao="leve"
+              onClick={() => onTocar(href)}
+              aria-current={ativa ? "page" : undefined}
+              title={rotulo}
+              className={cn(
+                "flex items-center gap-1.5 rounded-lg border px-2.5 py-1.5 text-sm transition-colors focus-visible:ring-2 focus-visible:ring-gold focus-visible:outline-none",
+                ativa
+                  ? "border-gold bg-gold/15 text-wood shadow-[0_0_14px_-6px_var(--gold)]"
+                  : "border-transparent text-muted-foreground hover:border-[#7a5a38] hover:text-foreground",
+              )}
+            >
+              <Icone className={cn("size-5", ativa && "text-gold")} />
+              <span className="font-display font-semibold">{rotulo}</span>
+            </Link>
+          </li>
+        );
+      })}
+    </ul>
   );
 }
