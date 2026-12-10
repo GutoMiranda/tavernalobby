@@ -34,34 +34,38 @@ type Pedido = {
 export default async function FamiliaPage() {
   const { supabase, pessoa } = await exigirMembro();
 
-  const [{ data: nucleo }, { data: membros }, { data: todos }, { data: pedidos }] = await Promise.all([
-    supabase
-      .from("households")
-      .select("id, name, origin_text")
-      .eq("id", pessoa.household_id)
-      .single<{ id: string; name: string; origin_text: string | null }>(),
-    supabase
-      .from("people")
-      .select(COLUNAS_PESSOA)
-      .eq("household_id", pessoa.household_id)
-      .order("created_at")
-      .returns<Pessoa[]>(),
-    supabase
-      .from("people")
-      .select("id, name, household_id, user_id, households(name)")
-      .eq("status", "approved")
-      .not("user_id", "is", null)
-      .order("name")
-      .returns<
-        { id: string; name: string; household_id: string; user_id: string; households: { name: string } | null }[]
-      >(),
-    supabase
-      .from("family_links")
-      .select("id, from_person_id, to_person_id, relationship, status")
-      .eq("status", "pendente")
-      .order("created_at")
-      .returns<Pedido[]>(),
-  ]);
+  const [{ data: nucleo }, { data: membros }, { data: todos, error: erroTodos }, { data: pedidos }] = await Promise.all(
+    [
+      supabase
+        .from("households")
+        .select("id, name, origin_text")
+        .eq("id", pessoa.household_id)
+        .single<{ id: string; name: string; origin_text: string | null }>(),
+      supabase
+        .from("people")
+        .select(COLUNAS_PESSOA)
+        .eq("household_id", pessoa.household_id)
+        .order("created_at")
+        .returns<Pessoa[]>(),
+      supabase
+        .from("people")
+        .select("id, name, household_id, user_id, households!people_household_id_fkey(name)")
+        .eq("status", "approved")
+        .not("user_id", "is", null)
+        .order("name")
+        .returns<
+          { id: string; name: string; household_id: string; user_id: string; households: { name: string } | null }[]
+        >(),
+      supabase
+        .from("family_links")
+        .select("id, from_person_id, to_person_id, relationship, status")
+        .eq("status", "pendente")
+        .order("created_at")
+        .returns<Pedido[]>(),
+    ],
+  );
+  // Sem a lista de membros, a tela diria que "todos já são da sua família"; registra o motivo.
+  if (erroTodos) console.error(`[familia] membros com cadastro: ${erroTodos.message}`);
   const nomeDe = new Map((todos ?? []).map((t) => [t.id, t]));
   const recebidos = (pedidos ?? []).filter((p) => p.to_person_id === pessoa.id);
   const enviados = (pedidos ?? []).filter((p) => p.from_person_id === pessoa.id);
