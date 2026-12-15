@@ -1,4 +1,4 @@
-/** Áreas (abas) em que cada pessoa recebe permissão e o que cada ação quer dizer. Espelha as migrações 19, 25 e 30. */
+/** Áreas (abas) em que cada pessoa recebe permissão e o que cada ação quer dizer. Espelha as migrações 19, 25, 30 e 35. */
 export const AREAS = [
   "aventura",
   "datas",
@@ -7,6 +7,7 @@ export const AREAS = [
   "disponibilidade",
   "presenca",
   "armazem",
+  "cardapio",
   "custos",
   "bau",
   "membros",
@@ -64,6 +65,12 @@ export const AREA_INFO: Record<
     comum: "compras",
     editar: "cuidar da lista de compras",
     excluir: "remover itens de outras pessoas",
+  },
+  cardapio: {
+    nome: "Cardápio e receitas",
+    comum: "menu e caderno",
+    editar: "montar o cardápio dos dias, criar e editar receitas e levar os ingredientes para a lista de compras",
+    excluir: "apagar receitas de outras pessoas do caderno",
   },
   custos: { nome: "Custos", comum: "divisão", editar: "lançar e alterar custos e pesos", excluir: "remover custos" },
   bau: {

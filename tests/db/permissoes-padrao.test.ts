@@ -24,6 +24,7 @@ const PADRAO = {
   disponibilidade: [false, false, false],
   presenca: [true, true, false],
   armazem: [true, true, false],
+  cardapio: [false, false, false],
   custos: [true, false, false],
   bau: [true, false, false],
   membros: [true, true, false],

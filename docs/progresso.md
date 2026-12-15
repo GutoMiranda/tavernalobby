@@ -95,3 +95,4 @@ Legenda: [ ] a fazer · [~] em andamento · [x] pronto (lint + typecheck + teste
 - 09/12/2026: cartão bonito do link do site no WhatsApp e no Discord (decisão 139). Sem migração.
 - 10/12/2026: celular com o chat na largura certa e estalagens não destacadas em card único com foto larga (decisão 140). Sem migração.
 - 10/12/2026: celular com faixa de abas fixa no lugar das placas grandes e revisão de largura de todas as telas (decisão 141). Sem migração.
+- 15/12/2026: Cardápio dos dias e caderno de receitas no Armazém, com cálculo dos ingredientes e envio para a lista de compras (decisão 142, migração 35). Só o Mestre vê por enquanto. Aguardando o dono aplicar a migração 35.
