@@ -30,11 +30,13 @@ beforeAll(async () => {
   });
 });
 
-describe("Receitas iniciais do caderno (migrações 36 e 37)", () => {
-  it("as 16 passam pela mesma conferência do formulário", () => {
-    expect(receitas).toHaveLength(16);
+describe("Receitas iniciais do caderno (migrações 36, 37 e 38)", () => {
+  it("as 21 passam pela mesma conferência do formulário", () => {
+    expect(receitas).toHaveLength(21);
     expect(receitas.map((r) => r.name)).toContain("Salada verde com uva");
     expect(receitas.map((r) => r.name)).toContain("Lasanha à bolonhesa");
+    expect(receitas.map((r) => r.name)).toContain("Cuscuz paulista");
+    expect(receitas.map((r) => r.name)).toContain("Purê de batata");
   });
 
   it("escalam para 15 pessoas e somam na lista de compras", () => {

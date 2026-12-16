@@ -98,3 +98,4 @@ Legenda: [ ] a fazer · [~] em andamento · [x] pronto (lint + typecheck + teste
 - 15/12/2026: Cardápio dos dias e caderno de receitas no Armazém, com cálculo dos ingredientes e envio para a lista de compras (decisão 142, migração 35). Só o Mestre vê por enquanto. Aguardando o dono aplicar a migração 35.
 - 16/12/2026: três primeiras receitas no caderno, padronizadas (decisão 143, migração 36). Aguardando o dono aplicar a migração 36.
 - 16/12/2026: mais 13 receitas escolhidas pelo dono no caderno (decisão 144, migração 37). Aguardando o dono aplicar as migrações 36 e 37.
+- 16/12/2026: quatro cuscuz e purê de batata no caderno (decisão 145, migração 38). Aguardando o dono aplicar a migração 38.
