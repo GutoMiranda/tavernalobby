@@ -129,7 +129,7 @@ export function GavetaRefeicao({
                 name="cozinheiros"
                 maxLength={200}
                 defaultValue={refeicao?.cooks ?? ""}
-                placeholder="Ex.: Gus na churrasqueira, Bia na farofa"
+                placeholder="Vazio até o grupo combinar"
               />
             </div>
 
