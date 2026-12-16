@@ -7,6 +7,7 @@ import { type BancoDeTeste, criarBanco } from "./helpers";
 
 let b: BancoDeTeste;
 let receitas: Receita[];
+const PRIMEIRAS = ["Arroz básico", "Molho de tomate para macarrão", "Salada de batata com ovo e maionese"];
 
 beforeAll(async () => {
   b = await criarBanco();
@@ -29,19 +30,25 @@ beforeAll(async () => {
   });
 });
 
-describe("Receitas iniciais do caderno (migração 36)", () => {
-  it("as três passam pela mesma conferência do formulário", () => {
-    expect(receitas.map((r) => r.name)).toEqual([
-      "Arroz básico",
-      "Molho de tomate para macarrão",
-      "Salada de batata com ovo e maionese",
-    ]);
+describe("Receitas iniciais do caderno (migrações 36 e 37)", () => {
+  it("as 16 passam pela mesma conferência do formulário", () => {
+    expect(receitas).toHaveLength(16);
+    expect(receitas.map((r) => r.name)).toContain("Salada verde com uva");
+    expect(receitas.map((r) => r.name)).toContain("Lasanha à bolonhesa");
   });
 
   it("escalam para 15 pessoas e somam na lista de compras", () => {
     const porId = new Map(receitas.map((r) => [r.id, r]));
     const compras = consolidarCompras(
-      [{ id: "j", day_number: 1, meal: "jantar", people: 15, receitas: receitas.map((r) => r.id) }],
+      [
+        {
+          id: "j",
+          day_number: 1,
+          meal: "jantar",
+          people: 15,
+          receitas: receitas.filter((r) => PRIMEIRAS.includes(r.name)).map((r) => r.id),
+        },
+      ],
       porId,
     );
     const q = (k: string) => compras.find((c) => c.key === k)?.quantity;
@@ -52,5 +59,18 @@ describe("Receitas iniciais do caderno (migração 36)", () => {
     expect(q("cebola|un")).toBe(11); // arroz 3,75 + salada 1,875 + molho 5 = 10,625 → 11
     expect(q("oleo|L")).toBe(1.94); // 15 mL × 15/4 + 500 mL × 15/4 = 1.931,25 mL
     expect(q("sal|kg")).toBeNull(); // a gosto
+  });
+
+  it("lasanha para 15 pessoas", () => {
+    const lasanha = receitas.find((r) => r.name === "Lasanha à bolonhesa")!;
+    const compras = consolidarCompras(
+      [{ id: "a", day_number: 2, meal: "almoco", people: 15, receitas: [lasanha.id] }],
+      new Map([[lasanha.id, lasanha]]),
+    );
+    const q = (k: string) => compras.find((c) => c.key === k)?.quantity;
+    expect(q("massa de lasanha|pacote")).toBe(2); // 1,5 → 2
+    expect(q("carne moida|kg")).toBe(1.5);
+    expect(q("leite|L")).toBe(1.5);
+    expect(q("queijo mucarela|kg")).toBe(0.9);
   });
 });
