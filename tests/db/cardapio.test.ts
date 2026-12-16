@@ -83,7 +83,7 @@ describe("Cardápio e receitas (permissão nova, só o Mestre por padrão)", () 
 
   it("só ver: lê o caderno e o cardápio, mas não muda", async () => {
     await dar(bia, true, false, false);
-    expect(await b.como(bia, "select id from public.recipes")).toHaveLength(1);
+    expect(await b.como(bia, "select id from public.recipes")).toHaveLength(4); // 3 do caderno inicial + Farofa
     expect(await b.como(bia, "select id from public.menu_meals")).toHaveLength(1);
     await negado(novaReceita(bia, "Vinagrete"));
     expect(await b.como(bia, "update public.recipes set servings = 99 returning id")).toHaveLength(0);
