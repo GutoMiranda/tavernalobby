@@ -52,6 +52,9 @@ export type ItemDespensa = {
   created_by: string | null;
   updated_by: string | null;
   updated_at: string;
+  /** Preenchidos quando o item veio do Cardápio (decisão 142). */
+  menu_key: string | null;
+  menu_detail: string | null;
 };
 export type Peso = {
   cost_item_id: string;
@@ -91,7 +94,7 @@ export const carregarCustos = cache(
       supabase
         .from("pantry_items")
         .select(
-          "id, name, category, quantity_per_person, quantity, unit, is_alcoholic, responsible_person_id, purchased, unit_price_cents, cost_cents, created_by, updated_by, updated_at",
+          "id, name, category, quantity_per_person, quantity, unit, is_alcoholic, responsible_person_id, purchased, unit_price_cents, cost_cents, created_by, updated_by, updated_at, menu_key, menu_detail",
         )
         .eq("event_id", evento.id)
         .order("created_at")

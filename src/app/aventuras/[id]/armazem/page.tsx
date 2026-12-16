@@ -36,7 +36,8 @@ export default async function ArmazemPage({ params }: { params: Promise<{ id: st
       consumo,
       consumoInformado: i.quantity_per_person != null,
       pessoasDia: pd,
-      sugestao: quantidadeSugerida(consumo, pd),
+      // Item do Cardápio já tem a quantidade calculada pelas receitas.
+      sugestao: i.menu_key ? null : quantidadeSugerida(consumo, pd),
       podeExcluir: podeExcluirTudo || i.created_by === pessoa.id,
     };
   });

@@ -22,6 +22,9 @@ export type LinhaArmazem = ValoresItem & {
   consumoInformado: boolean;
   pessoasDia: number;
   podeExcluir: boolean;
+  /** Item que veio do Cardápio: memória de cálculo das receitas. */
+  menu_key?: string | null;
+  menu_detail?: string | null;
 };
 
 const qtd = new Intl.NumberFormat("pt-BR", { maximumFractionDigits: 2 });
@@ -225,6 +228,17 @@ export function TabelaArmazem({ linhas, eventoId }: { linhas: LinhaArmazem[]; ev
                       >
                         <Wine className="size-3.5" aria-hidden /> alcoólico
                       </span>
+                    )}
+                    {l.menu_key && (
+                      <details className="mt-0.5 text-xs font-normal">
+                        <summary className="w-fit cursor-pointer rounded border border-gold/50 bg-gold/10 px-1.5 text-wood">
+                          do Cardápio
+                        </summary>
+                        <p className="mt-1 max-w-72 whitespace-pre-line text-muted-foreground">
+                          {l.menu_detail}
+                          {"\n"}A quantidade é recalculada quando o Cardápio é levado de novo para a lista.
+                        </p>
+                      </details>
                     )}
                   </td>
                   <td className="p-2 text-muted-foreground">

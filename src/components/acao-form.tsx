@@ -17,6 +17,8 @@ type Props = {
   tamanho?: React.ComponentProps<typeof Button>["size"];
   className?: string;
   limparAoConcluir?: boolean;
+  /** Chamado a cada sucesso (ex.: fechar a gaveta). */
+  aoConcluir?: () => void;
 };
 
 /** Formulário de server action com botão de envio e mensagem de sucesso/erro acessível. */
@@ -29,6 +31,7 @@ export function AcaoForm({
   tamanho,
   className,
   limparAoConcluir = false,
+  aoConcluir,
 }: Props) {
   const [estado, executar] = useActionState(action, {});
   const formRef = useRef<HTMLFormElement>(null);
@@ -40,7 +43,10 @@ export function AcaoForm({
     if (estado.ok) {
       setSelo((n) => n + 1);
       vibrar();
+      aoConcluir?.();
     }
+    // aoConcluir de propósito fora das dependências: só reage a um resultado novo.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [estado, limparAoConcluir]);
 
   return (
