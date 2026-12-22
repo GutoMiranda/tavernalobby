@@ -17,7 +17,7 @@ const nextConfig: NextConfig = {
       { source: "/:path*", headers: cabecalhos },
       // Só o karaokê no celular usa o microfone (robô e celular de microfone). A TV, não. A última regra vale.
       {
-        source: "/karaoke/:pagina(ouvido|microfone)?",
+        source: "/karaoke/:pagina(ouvido)?",
         headers: [{ key: "Permissions-Policy", value: "camera=(), microphone=(self), geolocation=(), payment=()" }],
       },
     ];

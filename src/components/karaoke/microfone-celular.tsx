@@ -1,13 +1,12 @@
 "use client";
 
-import { Mic, MicOff, Square, Timer } from "lucide-react";
-import { useCallback, useEffect, useRef, useState } from "react";
+import { Mic, MicOff, Square } from "lucide-react";
+import { type RefObject, useCallback, useEffect, useRef, useState } from "react";
 
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Label } from "@/components/ui/label";
 import { abrirMesa, type Mesa, microfones } from "@/lib/karaoke/mesa-de-som";
-import { type Noite, nomesDosCantores } from "@/lib/karaoke/regras";
 import {
   ATRASO_LIMITE,
   ATRASO_MICROFONE,
@@ -20,42 +19,68 @@ import {
 } from "@/lib/karaoke/voz";
 
 import { useCanalDoPalco } from "./canal";
-import { manterAcordado, useJulgar, useNoiteViva } from "./julgar";
+import { manterAcordado, type NoiteViva, useJulgar } from "./julgar";
 import { MedidorDeSom, useMandarSom } from "./medidor";
 import { MusicaDoCelular } from "./musica-do-celular";
 import { oferecerVoz } from "./voz-pela-rede";
 
-const SAIDAS: { valor: Saida; nome: string; ajuda: string }[] = [
-  {
-    valor: "tudo_na_caixa",
-    nome: "Voz e música na caixa deste celular",
-    ajuda: "Para caixa ligada no celular por cabo ou bluetooth. A TV fica com a letra e acompanha o ritmo.",
-  },
-  { valor: "voz_na_caixa", nome: "Só a voz na caixa deste celular", ajuda: "A música continua saindo na TV." },
-  { valor: "voz_na_tv", nome: "Voz no som da TV", ajuda: "Sem caixa nenhuma. Celular e TV no mesmo Wi-Fi." },
+const SAIDAS: { valor: Saida; nome: string }[] = [
+  { valor: "voz_na_tv", nome: "Voz no som da TV" },
+  { valor: "tudo_na_caixa", nome: "Voz e música na caixa ligada neste celular" },
+  { valor: "voz_na_caixa", nome: "Só a voz na caixa; a música fica na TV" },
 ];
 
-type Preferencias = { saida: Saida; volume: number; eco: number };
-const PADRAO: Preferencias = { saida: "tudo_na_caixa", volume: 60, eco: 35 };
+/** O que foi acertado neste aparelho vale para as próximas músicas: ninguém precisa medir o atraso toda vez. */
+type Preferencias = { saida: Saida; volume: number; eco: number; atraso: number | null; guia: boolean; ajuste: number };
+const PADRAO: Preferencias = { saida: "voz_na_tv", volume: 60, eco: 35, atraso: null, guia: false, ajuste: 0 };
 const GUARDADO = "karaoke-microfone";
 
 function lerPreferencias(): Preferencias {
   try {
     const p = JSON.parse(localStorage.getItem(GUARDADO) ?? "{}");
-    const porcento = (v: unknown, padrao: number) => (typeof v === "number" && v >= 0 && v <= 100 ? v : padrao);
+    const entre = <T,>(v: unknown, min: number, max: number, padrao: T) => (typeof v === "number" && v >= min && v <= max ? v : padrao);
     return {
       saida: SAIDAS.some((s) => s.valor === p.saida) ? p.saida : PADRAO.saida,
-      volume: porcento(p.volume, PADRAO.volume),
-      eco: porcento(p.eco, PADRAO.eco),
+      volume: entre(p.volume, 0, 100, PADRAO.volume),
+      eco: entre(p.eco, 0, 100, PADRAO.eco),
+      atraso: entre(p.atraso, 0, 2000, null),
+      guia: p.guia === true,
+      ajuste: entre(p.ajuste, -600, 600, 0),
     };
   } catch {
     return PADRAO;
   }
 }
+function guardar(p: Preferencias) {
+  try {
+    localStorage.setItem(GUARDADO, JSON.stringify(p));
+  } catch {
+    // Navegação privada: vale só para agora.
+  }
+}
+export const guardarSaida = (saida: Saida) => guardar({ ...lerPreferencias(), saida });
 
-/** O celular no lugar do microfone: a voz sai na caixa ligada nele ou na TV, e o robô ouve por aqui (decisão 152). */
-export function MicrofoneCelular({ noiteInicial, nome }: { noiteInicial: Noite | null; nome: string }) {
-  const viva = useNoiteViva(noiteInicial);
+/**
+ * O celular no lugar do microfone (decisões 152 e 155): a voz sai na caixa ligada nele ou na TV, e o robô ouve por
+ * aqui. Aparece na página do karaokê só enquanto a música é de quem escolheu cantar pelo celular.
+ */
+export function MicrofoneCelular({
+  viva,
+  nome,
+  comBotao,
+  abrirPor,
+  onAberto,
+  onOutro,
+}: {
+  viva: NoiteViva;
+  nome: string;
+  /** Falso quando o cartão do palco já mostra o botão de abrir. */
+  comBotao: boolean;
+  /** Preenchido aqui, para o botão do palco abrir o microfone no mesmo toque. */
+  abrirPor: RefObject<(() => void) | null>;
+  onAberto: (sim: boolean) => void;
+  onOutro: () => void;
+}) {
   const { supabase, noite, atualizar, avisarTodos } = viva;
   const [prefs, setPrefs] = useState(PADRAO);
   const [aberto, setAberto] = useState(false);
@@ -65,10 +90,7 @@ export function MicrofoneCelular({ noiteInicial, nome }: { noiteInicial: Noite |
   const [robo, setRobo] = useState<string | null>(null);
   const [aparelhos, setAparelhos] = useState<{ id: string; nome: string }[]>([]);
   const [aparelho, setAparelho] = useState("");
-  const [atraso, setAtraso] = useState<number | null>(null);
   const [medida, setMedida] = useState<"" | "medindo" | "falhou">("");
-  const [guia, setGuia] = useState(false);
-  const [ajuste, setAjuste] = useState(0);
   const [musicaAqui, setMusicaAqui] = useState(false);
   const [vozNaTv, setVozNaTv] = useState<"ligando" | "ligada" | "falhou">("ligando");
   const [tentativa, setTentativa] = useState(0);
@@ -86,13 +108,10 @@ export function MicrofoneCelular({ noiteInicial, nome }: { noiteInicial: Noite |
   const mudar = (p: Partial<Preferencias>) =>
     setPrefs((antes) => {
       const novo = { ...antes, ...p };
-      try {
-        localStorage.setItem(GUARDADO, JSON.stringify(novo));
-      } catch {
-        // Navegação privada: vale só para agora.
-      }
+      guardar(novo);
       return novo;
     });
+  const { saida, atraso, guia, ajuste } = prefs;
 
   const { volume, iniciar, parar } = useJulgar(viva, setRobo);
   const canal = aberto ? noite?.canal : null;
@@ -128,12 +147,24 @@ export function MicrofoneCelular({ noiteInicial, nome }: { noiteInicial: Noite |
     setMudo(false);
     setMusicaAqui(false);
   }, [parar]);
+  const avisar = useRef(onAberto);
+  useEffect(() => {
+    avisar.current = onAberto;
+    abrirPor.current = () => void abrir();
+  });
+  useEffect(() => avisar.current(aberto), [aberto]);
+  // A música acabou: fecha tudo e solta o ouvido do robô para o próximo cantor.
   useEffect(
     () => () => {
+      abrirPor.current = null;
+      avisar.current(false);
+      if (!mesa.current) return;
       dormir.current?.();
-      mesa.current?.fechar();
+      mesa.current.fechar();
+      mesa.current = null;
+      void supabase.rpc("karaoke_parar_de_ouvir").then(() => {});
     },
-    [],
+    [supabase, abrirPor],
   );
 
   async function abrir(qual = aparelho) {
@@ -152,7 +183,7 @@ export function MicrofoneCelular({ noiteInicial, nome }: { noiteInicial: Noite |
       m.eco(prefs.eco / 100);
       m.sairAqui(prefs.saida !== "voz_na_tv");
       m.mudo(mudo);
-      if (m.contexto.outputLatency > ATRASO_LIMITE / 1000) setGuia(true);
+      if (prefs.atraso == null && m.contexto.outputLatency > ATRASO_LIMITE / 1000) mudar({ guia: true });
       setAparelhos(await microfones().catch(() => []));
       setAberto(true);
       setRobo(await iniciar(m.contexto, m.voz));
@@ -181,12 +212,10 @@ export function MicrofoneCelular({ noiteInicial, nome }: { noiteInicial: Noite |
     if (mesa.current !== m) return;
     setMedida(ms == null ? "falhou" : "");
     if (ms == null) return;
-    setAtraso(ms);
-    setGuia(ms > ATRASO_LIMITE);
+    mudar({ atraso: ms, guia: ms > ATRASO_LIMITE });
   }
 
   // Conta para a TV que está aqui. Ao parar, a TV volta ao normal sozinha em poucos segundos.
-  const { saida } = prefs;
   useEffect(() => {
     if (!canal) return;
     const contar = () => enviar("ola", { id: eu.current, nome, saida, tocando: musicaAqui, guia });
@@ -256,41 +285,77 @@ export function MicrofoneCelular({ noiteInicial, nome }: { noiteInicial: Noite |
     atraso == null ? ATRASO_MICROFONE : Math.min(150, Math.max(20, atraso - (mesa.current?.contexto.outputLatency ?? 0) * 1000));
 
   return (
-    <div className="mx-auto flex w-full max-w-xl flex-col gap-6">
-      <header>
-        <p className="text-sm font-extrabold tracking-[0.2em] text-gold uppercase">Karaokê · sem microfone avulso</p>
-        <h1 className="font-display text-4xl leading-none font-bold text-wood">Celular de microfone</h1>
-      </header>
-
-      <Card moldura={aberto ? "verde" : undefined}>
-        <CardHeader>
-          <CardTitle className="flex items-center gap-2">
-            <Mic className="text-gold" aria-hidden />
-            {!noite ? "O palco está fechado" : !aberto ? "Onde a voz vai sair?" : mudo ? "Microfone mudo" : "Microfone aberto"}
-          </CardTitle>
-          <CardDescription>
-            {!noite
-              ? "Libere a TV primeiro, na página do karaokê."
-              : cantando
-                ? `${nomesDosCantores(cantando.cantores)} · ${cantando.titulo}`
-                : aberto
-                  ? "Pronto, à espera da música. Deixe esta tela aberta."
-                  : "Ligue a caixa no celular antes de abrir o microfone. Sem caixa, a voz sai no próprio celular e apita."}
-          </CardDescription>
-        </CardHeader>
-        <CardContent className="flex flex-col gap-5">
-          {noite && (
+    <Card moldura="verde">
+      <CardHeader>
+        <CardTitle className="flex items-center gap-2">
+          <Mic className="text-gold" aria-hidden />
+          {!aberto ? "O microfone é este celular" : mudo ? "Microfone mudo" : "Pode cantar!"}
+        </CardTitle>
+        <CardDescription>
+          {aberto
+            ? "Fale perto da base do celular, a um palmo da boca. Deixe esta tela aberta."
+            : saida === "voz_na_tv"
+              ? "A sua voz sai no som da TV."
+              : "Ligue a caixa neste celular antes de abrir. Sem caixa, o som apita."}
+        </CardDescription>
+      </CardHeader>
+      <CardContent className="flex flex-col gap-5">
+        {!aberto && comBotao && (
+          <Button size="lg" className="min-h-14 text-lg" disabled={abrindo} onClick={() => abrir()}>
+            <Mic aria-hidden /> {abrindo ? "Abrindo…" : "Abrir o microfone"}
+          </Button>
+        )}
+        {erro && (
+          <p role="alert" className="text-sm font-semibold text-alert">
+            {erro}
+          </p>
+        )}
+        {aberto && (
+          <>
+            {!mudo && <MedidorDeSom volume={volume} />}
+            <Button
+              size="lg"
+              className="min-h-14 text-lg"
+              variant="outline"
+              aria-pressed={mudo}
+              onClick={() => {
+                mesa.current?.mudo(!mudo);
+                setMudo(!mudo);
+              }}
+            >
+              {mudo ? <Mic aria-hidden /> : <MicOff aria-hidden />} {mudo ? "Voltar a cantar" : "Ficar mudo"}
+            </Button>
+            {saida === "voz_na_tv" && (
+              <p role="status" className="text-sm">
+                {vozNaTv === "ligada"
+                  ? "Ligado na TV. A sua voz sai no som dela."
+                  : vozNaTv === "ligando"
+                    ? "Ligando com a TV…"
+                    : "A TV não recebeu a voz. Confira se os dois estão no mesmo Wi-Fi. Vou tentar de novo."}
+              </p>
+            )}
+            {saida === "tudo_na_caixa" && (
+              <MusicaDoCelular
+                musica={cantando && { pedido: cantando.id, video_id: cantando.video_id }}
+                receber={receber}
+                diferenca={diferenca}
+                desvio={desvioDaMusica(guia, doMicrofone, ajuste)}
+                onTocando={setMusicaAqui}
+              />
+            )}
+          </>
+        )}
+        <details className="rounded-xl border border-border bg-surface/60 p-3">
+          <summary className="cursor-pointer font-bold">Ajustar o som</summary>
+          <div className="mt-4 flex flex-col gap-5">
             <fieldset className="flex flex-col gap-2">
-              <legend className="sr-only">Onde saem a voz e a música</legend>
+              <legend className="mb-2 text-sm font-bold">Onde o som sai</legend>
               {SAIDAS.map((s) => (
-                <label
-                  key={s.valor}
-                  className={`flex cursor-pointer gap-3 rounded-xl border p-3 ${saida === s.valor ? "border-gold bg-gold/15" : "border-border bg-surface"}`}
-                >
+                <label key={s.valor} className="flex min-h-11 cursor-pointer items-center gap-3">
                   <input
                     type="radio"
                     name="saida"
-                    className="mt-1 size-4 shrink-0 accent-gold"
+                    className="size-5 shrink-0 accent-gold"
                     checked={saida === s.valor}
                     onChange={() => {
                       mudar({ saida: s.valor });
@@ -298,142 +363,82 @@ export function MicrofoneCelular({ noiteInicial, nome }: { noiteInicial: Noite |
                       mesa.current?.sairAqui(s.valor !== "voz_na_tv");
                     }}
                   />
-                  <span className="min-w-0">
-                    <b className="block">{s.nome}</b>
-                    <span className="text-sm text-muted-foreground">{s.ajuda}</span>
-                  </span>
+                  {s.nome}
                 </label>
               ))}
             </fieldset>
-          )}
-
-          {aberto && (
-            <>
-              {!mudo && <MedidorDeSom volume={volume} />}
-              <Button
-                size="lg"
-                className="min-h-16 text-lg"
-                variant={mudo ? "outline" : "default"}
-                aria-pressed={mudo}
-                onClick={() => {
-                  mesa.current?.mudo(!mudo);
-                  setMudo(!mudo);
-                }}
-              >
-                {mudo ? <MicOff aria-hidden /> : <Mic aria-hidden />} {mudo ? "Voltar a cantar" : "Ficar mudo"}
-              </Button>
-              <Regulador
-                id="volume-voz"
-                nome="Volume da voz"
-                valor={prefs.volume}
-                onMudar={(v) => {
-                  mudar({ volume: v });
-                  mesa.current?.volume((v / 100) * 2.5);
-                }}
-              />
-              <Regulador
-                id="eco-voz"
-                nome="Eco de salão"
-                valor={prefs.eco}
-                onMudar={(v) => {
-                  mudar({ eco: v });
-                  mesa.current?.eco(v / 100);
-                }}
-              />
-              {saida === "voz_na_tv" && (
-                <p role="status" className="text-sm">
-                  {vozNaTv === "ligada"
-                    ? "Ligado na TV. A sua voz sai no som dela."
-                    : vozNaTv === "ligando"
-                      ? "Ligando com a TV…"
-                      : "A TV não recebeu a voz. Confira se ela está com a página do karaokê aberta e no mesmo Wi-Fi. Vou tentar de novo."}
+            <Regulador
+              id="volume-voz"
+              nome="Volume da voz"
+              valor={prefs.volume}
+              onMudar={(v) => {
+                mudar({ volume: v });
+                mesa.current?.volume((v / 100) * 2.5);
+              }}
+            />
+            <Regulador
+              id="eco-voz"
+              nome="Eco de salão"
+              valor={prefs.eco}
+              onMudar={(v) => {
+                mudar({ eco: v });
+                mesa.current?.eco(v / 100);
+              }}
+            />
+            {aberto && saida !== "voz_na_tv" && (
+              <div className="flex flex-col gap-2">
+                <p className="text-sm">
+                  <b>Atraso do som: </b>
+                  {atraso == null
+                    ? "a caixa apita, o celular escuta e o ritmo se ajusta sozinho. Basta uma vez por caixa."
+                    : `${atraso} ms. ${avaliarAtraso(atraso).texto}`}
                 </p>
-              )}
-            </>
-          )}
-
-          <p role="alert" className="min-h-5 text-sm font-semibold text-alert">
-            {erro}
-          </p>
-          {noite && !aberto && (
-            <Button size="lg" disabled={abrindo} onClick={() => abrir()}>
-              <Mic aria-hidden /> {abrindo ? "Abrindo…" : "Abrir o microfone"}
-            </Button>
-          )}
-          {aberto && (
-            <Button size="lg" variant="outline" onClick={desligar}>
-              <Square aria-hidden /> Fechar o microfone
-            </Button>
-          )}
-          <Button asChild variant="ghost">
-            <a href="/karaoke">Voltar ao karaokê{aberto ? " (fecha o microfone)" : ""}</a>
-          </Button>
-        </CardContent>
-      </Card>
-
-      {aberto && saida !== "voz_na_tv" && (
-        <Card>
-          <CardHeader>
-            <CardTitle className="flex items-center gap-2">
-              <Timer className="text-gold" aria-hidden /> Ritmo · atraso do som
-            </CardTitle>
-            <CardDescription>
-              {atraso == null
-                ? "Meça uma vez, com a caixa ligada: ela apita, o celular escuta e o ritmo se ajusta sozinho."
-                : `${atraso} ms. ${avaliarAtraso(atraso).texto}`}
-            </CardDescription>
-          </CardHeader>
-          <CardContent className="flex flex-col gap-4">
-            <Button variant="outline" size="lg" disabled={medida === "medindo"} onClick={medir}>
-              {medida === "medindo" ? "Ouvindo os apitos…" : atraso == null ? "Medir o atraso" : "Medir de novo"}
-            </Button>
-            {medida === "falhou" && (
-              <p role="alert" className="text-sm font-semibold text-alert">
-                Não ouvi os apitos. Aumente o volume da caixa, chegue o celular mais perto dela e tente de novo.
-              </p>
+                <Button variant="outline" disabled={medida === "medindo"} onClick={medir}>
+                  {medida === "medindo" ? "Ouvindo os apitos…" : atraso == null ? "Medir o atraso" : "Medir de novo"}
+                </Button>
+                {medida === "falhou" && (
+                  <p role="alert" className="text-sm font-semibold text-alert">
+                    Não ouvi os apitos. Aumente o volume da caixa, chegue o celular mais perto dela e tente de novo.
+                  </p>
+                )}
+              </div>
             )}
-            {saida === "tudo_na_caixa" && (
+            {aberto && saida === "tudo_na_caixa" && (
               <>
                 <label className="flex cursor-pointer items-start gap-3">
-                  <input type="checkbox" className="mt-1 size-4 shrink-0 accent-gold" checked={guia} onChange={(e) => setGuia(e.target.checked)} />
+                  <input
+                    type="checkbox"
+                    className="mt-1 size-5 shrink-0 accent-gold"
+                    checked={guia}
+                    onChange={(e) => mudar({ guia: e.target.checked })}
+                  />
                   <span>
                     <b className="block">TV baixinha, de guia</b>
-                    <span className="text-sm text-muted-foreground">
-                      Para bluetooth: cante com o som da TV. Na caixa, música e voz saem juntas. Sem isto, a TV fica muda.
-                    </span>
+                    <span className="text-sm text-muted-foreground">Para bluetooth: cante com o som da TV. Sem isto, a TV fica muda.</span>
                   </span>
                 </label>
                 <div className="flex flex-col gap-2">
                   <p className="text-sm font-bold">Ajuste fino da música: {ajuste > 0 ? `+${ajuste}` : ajuste} ms</p>
                   <div className="grid grid-cols-2 gap-2">
-                    <Button variant="outline" className="h-auto min-h-11 whitespace-normal" onClick={() => setAjuste((a) => Math.max(-600, a - 50))}>
-                      Música mais tarde
+                    <Button
+                      variant="outline"
+                      className="h-auto min-h-11 whitespace-normal"
+                      onClick={() => mudar({ ajuste: Math.max(-600, ajuste - 50) })}
+                    >
+                      Mais tarde
                     </Button>
-                    <Button variant="outline" className="h-auto min-h-11 whitespace-normal" onClick={() => setAjuste((a) => Math.min(600, a + 50))}>
-                      Música mais cedo
+                    <Button
+                      variant="outline"
+                      className="h-auto min-h-11 whitespace-normal"
+                      onClick={() => mudar({ ajuste: Math.min(600, ajuste + 50) })}
+                    >
+                      Mais cedo
                     </Button>
                   </div>
                 </div>
-                <MusicaDoCelular
-                  musica={cantando && { pedido: cantando.id, video_id: cantando.video_id }}
-                  receber={receber}
-                  diferenca={diferenca}
-                  desvio={desvioDaMusica(guia, doMicrofone, ajuste)}
-                  onTocando={setMusicaAqui}
-                />
               </>
             )}
-          </CardContent>
-        </Card>
-      )}
-
-      {aberto && (
-        <Card>
-          <CardHeader>
-            <CardTitle>Dicas de palco</CardTitle>
-          </CardHeader>
-          <CardContent className="flex flex-col gap-4 text-sm">
-            {aparelhos.length > 1 && (
+            {aberto && aparelhos.length > 1 && (
               <div className="flex flex-col gap-1.5">
                 <Label htmlFor="qual-microfone">Qual microfone usar</Label>
                 <select
@@ -455,16 +460,31 @@ export function MicrofoneCelular({ noiteInicial, nome }: { noiteInicial: Noite |
                 </select>
               </div>
             )}
-            <ul className="flex list-disc flex-col gap-1 pl-5">
-              <li>Fale perto da base do celular, a um palmo, e fique atrás da caixa ou longe dela. É o que evita o apito.</li>
+            <ul className="flex list-disc flex-col gap-1 pl-5 text-sm">
+              <li>Fique atrás da caixa ou longe dela: é o que evita o apito.</li>
               <li>Com cabo, a voz sai quase na hora. No bluetooth ela atrasa, e nenhum site consegue tirar isso.</li>
-              <li>Não troque de aplicativo nem apague a tela. Para dueto, outro celular pode abrir esta página.</li>
               <li>{robo ? `Sem nota por este celular: ${robo}` : "O robô ouve por aqui e dá a nota."} Nada é gravado.</li>
             </ul>
-          </CardContent>
-        </Card>
-      )}
-    </div>
+            <div className="flex flex-wrap gap-2">
+              {aberto && (
+                <Button variant="outline" onClick={desligar}>
+                  <Square aria-hidden /> Fechar o microfone
+                </Button>
+              )}
+              <Button
+                variant="outline"
+                onClick={async () => {
+                  if (aberto) await desligar();
+                  onOutro();
+                }}
+              >
+                Usar outro microfone
+              </Button>
+            </div>
+          </div>
+        </details>
+      </CardContent>
+    </Card>
   );
 }
 

@@ -26,11 +26,24 @@ async function permissao(): Promise<PermissionState> {
  * Robô sempre ativo (decisão 153): em cada música, o celular de quem canta (ou de quem pediu) começa a ouvir
  * sozinho e solta no fim, para o próximo cantor. Se ele não puder, outro celular que já liberou o microfone assume.
  */
-export function RoboAtento({ noite, euId, onMudou }: { noite: Noite; euId: string; onMudou: () => void }) {
+export function RoboAtento({
+  noite,
+  euId,
+  quieto,
+  onMudou,
+}: {
+  noite: Noite;
+  euId: string;
+  /** Este celular está de microfone (ou a pessoa está escolhendo): quem ouve é ele, por lá. */
+  quieto: boolean;
+  onMudou: () => void;
+}) {
   const [supabase] = useState(createClient);
   const noiteRef = useRef<Noite | null>(noite);
   const mudou = useRef(onMudou);
+  const quietoRef = useRef(quieto);
   useEffect(() => {
+    quietoRef.current = quieto;
     noiteRef.current = noite;
     mudou.current = onMudou;
   });
@@ -64,7 +77,7 @@ export function RoboAtento({ noite, euId, onMudou }: { noite: Noite; euId: strin
   const livre = !noite.ouvido;
 
   useEffect(() => {
-    if (!musica || !livre || ligado || dispensada === musica) return;
+    if (quieto || !musica || !livre || ligado || dispensada === musica) return;
     let vivo = true;
     const tentar = async () => {
       if (!vivo || abrindo.current || desligarSom.current || document.visibilityState !== "visible") return;
@@ -93,7 +106,7 @@ export function RoboAtento({ noite, euId, onMudou }: { noite: Noite; euId: strin
           contexto.close().catch(() => {});
         };
         // A pessoa pode ter saído da página ou a música ter acabado enquanto o navegador perguntava.
-        const aindaVale = () => montado.current && noiteRef.current?.atual?.id === musica;
+        const aindaVale = () => montado.current && !quietoRef.current && noiteRef.current?.atual?.id === musica;
         const recusa = aindaVale() ? await iniciar(contexto, contexto.createMediaStreamSource(som)) : "acabou";
         if (recusa || !aindaVale()) {
           parar();
@@ -119,12 +132,12 @@ export function RoboAtento({ noite, euId, onMudou }: { noite: Noite; euId: strin
       clearTimeout(primeira);
       clearInterval(t);
     };
-  }, [musica, vez, livre, ligado, dispensada, iniciar, parar, fecharSom, supabase]);
+  }, [quieto, musica, vez, livre, ligado, dispensada, iniciar, parar, fecharSom, supabase]);
 
   // Fim da música: solta, para o celular do próximo cantor assumir.
   useEffect(() => {
-    if (ligado && !musica) void soltar();
-  }, [ligado, musica, soltar]);
+    if (ligado && (!musica || quieto)) void soltar();
+  }, [ligado, musica, quieto, soltar]);
   // Uma música emendou na outra: solta também, se a nova não é deste celular.
   const dona = useRef<string | null>(null);
   useEffect(() => {
@@ -148,6 +161,7 @@ export function RoboAtento({ noite, euId, onMudou }: { noite: Noite; euId: strin
   const enviar = useCanalDoPalco(ligado ? noite.canal : null, {});
   useMandarSom(enviar, ligado, volume);
 
+  if (quieto) return null;
   // Sem música no palco, basta um lembrete curto.
   if (!ligado && !atual && !bloqueado) {
     return (

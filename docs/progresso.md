@@ -106,3 +106,4 @@ Legenda: [ ] a fazer · [~] em andamento · [x] pronto (lint + typecheck + teste
 - 21/12/2026: karaokê, busca inteligente: opções enquanto digita e preferência por karaokê e só letra (decisão 150). Etapa 3 publicada. Chave do YouTube criada pelo dono. Fontes guardadas no repositório (decisão 151).
 - 22/12/2026: karaokê: celular como microfone (decisão 152) e robô sempre ativo, sem histórico, com miniaturas e link da TV clicável (decisão 153). Lint, typecheck, Vitest e Playwright passando; celular e TV testados juntos só com som simulado. Falta o dono testar com caixa de som, bluetooth e TV de verdade.
 - 22/12/2026: karaokê: medidor de som no celular e no palco da TV, sem mostrar nota durante a música (decisão 154). Lint, typecheck, Vitest e Playwright passando.
+- 22/12/2026: karaokê: pedir música em três passos (música, cantor, microfone), com o microfone do celular abrindo na mesma tela (decisão 155). Lint, typecheck, Vitest e Playwright passando.

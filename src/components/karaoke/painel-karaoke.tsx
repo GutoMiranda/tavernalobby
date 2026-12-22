@@ -1,6 +1,6 @@
 "use client";
 
-import { ArrowDown, ArrowUp, Mic, Music, Pause, Play, Plus, SkipForward, Trash2, Tv, Users } from "lucide-react";
+import { ArrowDown, ArrowUp, Mic, Music, Pause, Play, Plus, SkipForward, Smartphone, Trash2, Tv, Users } from "lucide-react";
 import { useRouter } from "next/navigation";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 
@@ -28,7 +28,9 @@ import { createClient } from "@/lib/supabase/client";
 
 import { useCanalDaNoite } from "./canal";
 import { EscolherCantores, EscolherMusica } from "./escolhas";
-import { ConviteMicrofone, PlateiaNoCelular, RankingNoCelular } from "./plateia";
+import { EscolherMicrofone, Passos, type QualMicrofone, useQualMicrofone } from "./escolher-microfone";
+import { MicrofoneCelular } from "./microfone-celular";
+import { PlateiaNoCelular, RankingNoCelular } from "./plateia";
 import { RoboAtento } from "./robo-atento";
 
 export type PessoaCantora = {
@@ -52,7 +54,8 @@ type Props = {
 type Aberto =
   | { tipo: "pedir" }
   | { tipo: "musica"; pedido: Pedido }
-  | { tipo: "cantores"; pedido?: Pedido; musica?: Musica };
+  | { tipo: "cantores"; pedido?: Pedido; musica?: Musica }
+  | { tipo: "microfone"; pedido: string; titulo: string; novo?: boolean };
 
 export function PainelKaraoke({ euId, mestre, pessoas, noiteInicial, codigoTv, indisponivel }: Props) {
   const supabase = useMemo(() => createClient(), []);
@@ -63,6 +66,13 @@ export function PainelKaraoke({ euId, mestre, pessoas, noiteInicial, codigoTv, i
   const [ocupado, setOcupado] = useState(false);
   const [aviso, setAviso] = useState<{ texto: string; erro?: boolean } | null>(null);
   const consulta = useRef(0);
+  const noiteRef = useRef(noite);
+  useEffect(() => {
+    noiteRef.current = noite;
+  });
+  const { escolhas, escolher } = useQualMicrofone();
+  const [micAberto, setMicAberto] = useState(false);
+  const abrirMic = useRef<(() => void) | null>(null);
   // Abrir algo novo limpa o recado anterior; fechar mantém o "Na fila!".
   const setAberto = (novo: Aberto | null) => {
     if (novo) setAviso(null);
@@ -87,11 +97,11 @@ export function PainelKaraoke({ euId, mestre, pessoas, noiteInicial, codigoTv, i
   }, [atualizar, noite]);
 
   /** Chama uma função do banco, conta para a TV e os outros celulares e mostra o resultado. */
-  const fazer = useCallback(
+  const chamar = useCallback(
     async (funcao: string, parametros: object, ok?: string) => {
       setOcupado(true);
       setAviso(null);
-      const { error } = await supabase.rpc(funcao, parametros);
+      const { data, error } = await supabase.rpc(funcao, parametros);
       if (error) setAviso({ texto: mensagemErro(error), erro: true });
       else {
         avisarTodos();
@@ -100,10 +110,11 @@ export function PainelKaraoke({ euId, mestre, pessoas, noiteInicial, codigoTv, i
       }
       await atualizar();
       setOcupado(false);
-      return !error;
+      return { certo: !error, data: data as unknown };
     },
     [supabase, avisarTodos, atualizar],
   );
+  const fazer: Fazer = useCallback(async (...pedido) => (await chamar(...pedido)).certo, [chamar]);
 
   const ouvidoMudou = useCallback(() => {
     avisarTodos();
@@ -116,6 +127,9 @@ export function PainelKaraoke({ euId, mestre, pessoas, noiteInicial, codigoTv, i
 
   // Vibra quando chega a vez e quando falta uma música.
   const atual = noite?.atual ?? null;
+  // Este celular é o microfone da música do palco?
+  const minhaMusica = !!atual && atual.status !== "veredito" && (canto(atual) || atual.pedido_por === euId);
+  const souMicrofone = minhaMusica && escolhas[atual.id] === "celular";
   const proxima = noite?.fila.find((p) => !p.problema);
   const minhaVez = !!atual && atual.status === "chamando" && (canto(atual) || atual.pedido_por === euId);
   const souProximo = !!atual && !!proxima && (canto(proxima) || proxima.pedido_por === euId);
@@ -136,20 +150,19 @@ export function PainelKaraoke({ euId, mestre, pessoas, noiteInicial, codigoTv, i
   async function confirmarCantores(cantores: Pick<Cantor, "pessoa_id" | "nome">[]) {
     if (aberto?.tipo !== "cantores") return;
     const { pedido, musica } = aberto;
-    const certo = pedido
-      ? await fazer("karaoke_trocar_cantores", { p_entry: pedido.id, p_singers: cantores }, "Cantor trocado.")
-      : await fazer(
-          "karaoke_pedir",
-          {
-            p_video_id: musica!.video_id,
-            p_title: musica!.titulo,
-            p_video_channel: musica!.canal_video,
-            p_duration: musica!.duracao,
-            p_singers: cantores,
-          },
-          "Na fila! Fique de olho no celular.",
-        );
-    if (certo) setAberto(null);
+    if (pedido) {
+      if (await fazer("karaoke_trocar_cantores", { p_entry: pedido.id, p_singers: cantores }, "Cantor trocado.")) setAberto(null);
+      return;
+    }
+    const { certo, data } = await chamar("karaoke_pedir", {
+      p_video_id: musica!.video_id,
+      p_title: musica!.titulo,
+      p_video_channel: musica!.canal_video,
+      p_duration: musica!.duracao,
+      p_singers: cantores,
+    });
+    // A música já está na fila: fechar a pergunta do microfone não perde o pedido.
+    if (certo) setAberto(typeof data === "string" ? { tipo: "microfone", pedido: data, titulo: musica!.titulo, novo: true } : null);
   }
 
   async function musicaEscolhida(m: Musica) {
@@ -252,9 +265,30 @@ export function PainelKaraoke({ euId, mestre, pessoas, noiteInicial, codigoTv, i
             ocupado={ocupado}
             temProximo={!!proxima}
             fazer={fazer}
+            microfone={
+              !minhaMusica
+                ? null
+                : {
+                    celular: souMicrofone,
+                    aberto: micAberto,
+                    abrir: () => abrirMic.current?.(),
+                    escolher: () => setAberto({ tipo: "microfone", pedido: atual.id, titulo: atual.titulo }),
+                  }
+            }
           />
 
-          <RoboAtento noite={noite} euId={euId} onMudou={ouvidoMudou} />
+          {souMicrofone && (
+            <MicrofoneCelular
+              viva={{ supabase, noite, noiteRef, atualizar, avisarTodos }}
+              nome={pessoas.find((p) => p.id === euId)?.nome ?? "celular"}
+              comBotao={atual.status === "cantando" || atual.inicio_restante != null}
+              abrirPor={abrirMic}
+              onAberto={setMicAberto}
+              onOutro={() => escolher(atual.id, "outro")}
+            />
+          )}
+
+          <RoboAtento noite={noite} euId={euId} quieto={souMicrofone || (minhaMusica && aberto?.tipo === "microfone")} onMudou={ouvidoMudou} />
 
           {atual && (atual.status === "cantando" || atual.status === "veredito") && !canto(atual) && (
             <PlateiaNoCelular key={atual.id} noite={noite} pedido={atual} onVotou={atualizar} />
@@ -292,6 +326,8 @@ export function PainelKaraoke({ euId, mestre, pessoas, noiteInicial, codigoTv, i
                       ocupado={ocupado}
                       fazer={fazer}
                       onMusica={() => setAberto({ tipo: "musica", pedido: p })}
+                      microfone={escolhas[p.id]}
+                      onMicrofone={() => setAberto({ tipo: "microfone", pedido: p.id, titulo: p.titulo })}
                       onCantores={() => setAberto({ tipo: "cantores", pedido: p })}
                     />
                   ))}
@@ -300,7 +336,6 @@ export function PainelKaraoke({ euId, mestre, pessoas, noiteInicial, codigoTv, i
             )}
           </Card>
 
-          <ConviteMicrofone />
           <RankingNoCelular colocados={ranking(noite)} />
 
           {mando ? (
@@ -316,13 +351,25 @@ export function PainelKaraoke({ euId, mestre, pessoas, noiteInicial, codigoTv, i
       <Gaveta
         id="gaveta-karaoke"
         titulo={
-          aberto?.tipo === "cantores" ? "Quem vai cantar?" : aberto?.tipo === "musica" ? "Trocar a música" : "Escolher a música"
+          aberto?.tipo === "microfone" ? "Qual microfone?" : aberto?.tipo === "cantores" ? "Quem vai cantar?" : aberto?.tipo === "musica" ? "Trocar a música" : "Escolher a música"
         }
         aberta={!!aberto}
         onFechar={() => setAberto(null)}
       >
         <div className="flex flex-col gap-4 p-4">
-          {aberto && mensagem}
+          {aberto?.tipo === "pedir" && <Passos atual={1} />}
+          {aberto?.tipo === "cantores" && aberto.musica && <Passos atual={2} />}
+          {aberto?.tipo === "microfone" && aberto.novo && <Passos atual={3} />}
+          {aberto && aviso && mensagem}
+          {aberto?.tipo === "microfone" && (
+            <EscolherMicrofone
+              key={aberto.pedido}
+              titulo={aberto.novo ? `Na fila: ${aberto.titulo}` : aberto.titulo}
+              naVez={atual?.id === aberto.pedido}
+              onEscolher={(qual) => escolher(aberto.pedido, qual)}
+              onFechar={() => setAberto(null)}
+            />
+          )}
           {(aberto?.tipo === "pedir" || aberto?.tipo === "musica") && (
             <EscolherMusica ocupado={ocupado} onEscolher={musicaEscolhida} />
           )}
@@ -332,7 +379,7 @@ export function PainelKaraoke({ euId, mestre, pessoas, noiteInicial, codigoTv, i
               titulo={aberto.pedido?.titulo ?? aberto.musica?.titulo ?? ""}
               pessoas={pessoas}
               iniciais={aberto.pedido?.cantores ?? pessoas.filter((p) => p.id === euId).map((p) => ({ pessoa_id: p.id, nome: p.nome }))}
-              textoBotao={aberto.pedido ? "Salvar" : "Quero cantar"}
+              textoBotao={aberto.pedido ? "Salvar" : "Confirmar e entrar na fila"}
               ocupado={ocupado}
               onConfirmar={confirmarCantores}
               onVoltar={aberto.pedido ? undefined : () => setAberto({ tipo: "pedir" })}
@@ -430,6 +477,7 @@ function Palco({
   ocupado,
   temProximo,
   fazer,
+  microfone,
 }: {
   atual: Pedido | null;
   pausada: boolean;
@@ -439,6 +487,8 @@ function Palco({
   ocupado: boolean;
   temProximo: boolean;
   fazer: Fazer;
+  /** Só para quem canta ou pediu a música do palco. */
+  microfone: { celular: boolean; aberto: boolean; abrir: () => void; escolher: () => void } | null;
 }) {
   if (!atual) return null;
   const chamando = atual.status === "chamando";
@@ -462,9 +512,24 @@ function Palco({
         </div>
         {chamando && respondo && atual.inicio_restante == null && (
           <div className="flex flex-wrap gap-3">
-            <Button size="lg" disabled={ocupado} onClick={() => responder("indo", "Corre, que a música já vai começar!")}>
-              Estou indo
-            </Button>
+            {microfone?.celular && !microfone.aberto ? (
+              <Button
+                size="lg"
+                className="h-auto min-h-14 w-full py-3 text-lg leading-tight whitespace-normal"
+                disabled={ocupado}
+                onClick={() => {
+                  // Primeiro o microfone: ele precisa abrir dentro do toque.
+                  microfone.abrir();
+                  void responder("indo", "A música já vai começar!");
+                }}
+              >
+                <Mic aria-hidden /> Abrir o microfone e cantar
+              </Button>
+            ) : (
+              <Button size="lg" disabled={ocupado} onClick={() => responder("indo", "Corre, que a música já vai começar!")}>
+                Estou indo
+              </Button>
+            )}
             <Button size="lg" variant="outline" disabled={ocupado} onClick={() => responder("mais_tempo", "Mais 30 segundos.")}>
               Mais 30 segundos
             </Button>
@@ -474,6 +539,11 @@ function Palco({
               </Button>
             )}
           </div>
+        )}
+        {microfone && !microfone.celular && (
+          <Button variant="outline" className="h-auto min-h-11 self-start whitespace-normal" onClick={microfone.escolher}>
+            <Smartphone aria-hidden /> Cantar com este celular
+          </Button>
         )}
         {veredito && (
           <p>
@@ -530,6 +600,8 @@ function ItemDaFila({
   mando,
   ocupado,
   fazer,
+  microfone,
+  onMicrofone,
   onMusica,
   onCantores,
 }: {
@@ -542,6 +614,8 @@ function ItemDaFila({
   mando: boolean;
   ocupado: boolean;
   fazer: Fazer;
+  microfone?: QualMicrofone;
+  onMicrofone: () => void;
   onMusica: () => void;
   onCantores: () => void;
 }) {
@@ -569,6 +643,11 @@ function ItemDaFila({
         </div>
       </div>
       {(posso || destaque) && <ModoTimido pedido={pedido} ocupado={ocupado} fazer={fazer} />}
+      {destaque && (
+        <Button size="sm" variant="outline" className="self-start" onClick={onMicrofone}>
+          <Mic aria-hidden /> Microfone: {microfone === "celular" ? "este celular" : microfone === "outro" ? "outro" : "escolher"}
+        </Button>
+      )}
       {posso && (
         <div className="flex flex-wrap gap-2">
           <Button size="sm" variant="outline" disabled={ocupado} onClick={onMusica}>
