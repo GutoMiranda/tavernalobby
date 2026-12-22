@@ -1,6 +1,7 @@
 /**
- * Ouvido do bardo da taverna (decisão 148). É um jurado de brincadeira: mede se a pessoa cantou, a firmeza
- * da voz e a empolgação. Não sabe se a melodia está certa. Roda no celular e o áudio não sai dele.
+ * Ouvido do bardo da taverna (decisão 148). Mede quanto a pessoa cantou, a afinação, a firmeza e a
+ * expressão (decisão 158). Não conhece a música: não sabe se a melodia, a letra ou o ritmo estão certos. Roda no
+ * celular e o áudio não sai dele.
  */
 
 /** Um instante ouvido: volume (0 a 1) e altura da voz em Hz (null = não parece voz). */
@@ -41,7 +42,10 @@ export function alturaDe(som: Float32Array, taxa: number): number | null {
   // O primeiro pico quase tão bom quanto o melhor: evita ouvir uma oitava abaixo.
   for (let d = menor + 1; d < maior; d++) {
     if (semelhanca[d] >= melhor * 0.92 && semelhanca[d] >= semelhanca[d - 1] && semelhanca[d] >= semelhanca[d + 1]) {
-      return taxa / d;
+      // Ajuste fino entre duas amostras: sem ele, notas agudas sairiam até um terço de semitom fora.
+      const [a, b, c] = [semelhanca[d - 1], semelhanca[d], semelhanca[d + 1]];
+      const curva = a - 2 * b + c;
+      return taxa / (d + (curva ? (a - c) / (2 * curva) : 0));
     }
   }
   return null;
@@ -62,7 +66,7 @@ export function captacaoDe(nivel: number): Captacao {
   return nivel >= nivelDoSom(SOM_FRACO) ? "captando" : nivel >= 0.05 ? "baixo" : "nada";
 }
 
-/** Nota mínima de quem foi ouvido: som fraco ou distante não pode zerar ninguém (decisão 153). */
+/** Nota mínima quando o som chega fraco ou misturado ao fundo. Bem ouvido, a nota pode ir de 0 a 100 (decisão 158). */
 export const PISO = 35;
 
 /**
@@ -78,35 +82,91 @@ export function ouvidoDaVez(
   return atual.status === "cantando" ? "reserva" : null;
 }
 
-/** Nota de PISO a 100. Com menos de 10 segundos ouvidos, null: não dá para julgar. */
+/** Nota sustentada: altura média em semitons e quantos instantes durou. */
+type Sustentada = { altura: number; duracao: number };
+
+const semitons = (hz: number) => 69 + 12 * Math.log2(hz / 440);
+
+/** Junta instantes seguidos na mesma altura. Até quase um semitom de folga, para caber o vibrato. */
+function sustentadas(alturas: (number | null)[]): Sustentada[] {
+  const notas: Sustentada[] = [];
+  let soma = 0;
+  let duracao = 0;
+  const fechar = () => {
+    if (duracao >= 3) notas.push({ altura: soma / duracao, duracao });
+    soma = duracao = 0;
+  };
+  for (const a of alturas) {
+    if (a == null || (duracao && Math.abs(a - soma / duracao) > 0.8)) fechar();
+    if (a == null) continue;
+    soma += a;
+    duracao++;
+  }
+  fechar();
+  return notas;
+}
+
+const DO_MAIOR = [0, 2, 4, 5, 7, 9, 11];
+
+/**
+ * Afinação sem conhecer a música (0 a 1). Quem canta afinado para sempre nos mesmos degraus, de um em um semitom, e
+ * usa as sete notas de uma escala; quem desafina para no meio dos degraus e passeia por todas.
+ */
+function afinacaoDe(notas: Sustentada[]): number {
+  if (notas.length < 4) return 0;
+  // Nota muito longa não pode valer pela música inteira.
+  const peso = (n: Sustentada) => Math.min(n.duracao, 10);
+  let x = 0;
+  let y = 0;
+  let total = 0;
+  let quadrados = 0;
+  for (const n of notas) {
+    const p = peso(n);
+    x += p * Math.cos(2 * Math.PI * n.altura);
+    y += p * Math.sin(2 * Math.PI * n.altura);
+    total += p;
+    quadrados += p * p;
+  }
+  // Desconta o acerto por acaso, que é grande quando há poucas notas.
+  const acaso = quadrados / total ** 2;
+  const degraus = Math.sqrt(entre01(((x * x + y * y) / total ** 2 - acaso) / (1 - acaso || 1)));
+
+  const desvio = Math.atan2(y, x) / (2 * Math.PI);
+  const usadas = new Array<number>(12).fill(0);
+  for (const n of notas) usadas[((Math.round(n.altura - desvio) % 12) + 12) % 12] += peso(n);
+  const escala = Math.max(...usadas.map((_, tom) => DO_MAIOR.reduce((s, g) => s + usadas[(tom + g) % 12], 0))) / total;
+
+  return 0.6 * entre01(degraus / 0.75) + 0.4 * entre01((escala - 0.68) / 0.27);
+}
+
+const naPosicao = (ordenados: number[], parte: number) => ordenados[Math.floor((ordenados.length - 1) * parte)] ?? 0;
+
+/** Nota de 0 a 100. Com menos de 10 segundos ouvidos, null: não dá para julgar. */
 export function notaDoRobo(ouvido: Instante[]): number | null {
   if (ouvido.length < MINIMO) return null;
-  const volumes = ouvido.map((i) => i.volume).sort((a, b) => a - b);
   // O fundo é a música da TV e a conversa: a voz perto do celular fica bem acima dele.
-  const fundo = Math.max(volumes[Math.floor(volumes.length * 0.15)], 0.002);
-  const cantou = ouvido.map((i) => i.altura != null && i.volume > fundo * 2);
-  const total = cantou.filter(Boolean).length;
+  const fundo = Math.max(naPosicao(ouvido.map((i) => i.volume).sort((a, b) => a - b), 0.15), 0.002);
+  const alturas = ouvido.map((i) => (i.altura != null && i.volume > fundo * 2 ? semitons(i.altura) : null));
+  const fortes = ouvido.filter((_, i) => alturas[i] != null).map((i) => i.volume).sort((a, b) => a - b);
+  const pico = naPosicao(fortes, 0.9);
+  // Quantos decibéis a voz fica acima do fundo.
+  const destaque = pico ? 20 * Math.log10(pico / fundo) : 0;
 
   // Quase metade da música costuma ter voz; o resto é introdução, solo e respiro.
-  const presenca = entre01(total / ouvido.length / 0.45);
+  const presenca = entre01(fortes.length / ouvido.length / 0.45);
+  const notas = sustentadas(alturas);
+  const firmeza = fortes.length ? entre01((notas.reduce((s, n) => s + n.duracao, 0) / fortes.length - 0.3) / 0.5) : 0;
+  const centros = notas.map((n) => n.altura).sort((a, b) => a - b);
+  // Da nota grave à aguda: uma nota só não é melodia.
+  const melodia = entre01((naPosicao(centros, 0.9) - naPosicao(centros, 0.1) - 1) / 5);
+  const empolgacao = entre01((destaque - 6) / 14);
 
-  let pares = 0;
-  let firmes = 0;
-  const fortes: number[] = [];
-  for (let i = 0; i < ouvido.length; i++) {
-    if (!cantou[i]) continue;
-    fortes.push(ouvido[i].volume);
-    if (i > 0 && cantou[i - 1]) {
-      pares++;
-      if (Math.abs(12 * Math.log2(ouvido[i].altura! / ouvido[i - 1].altura!)) < 1) firmes++;
-    }
-  }
-  const firmeza = pares ? entre01((firmes / pares - 0.3) / 0.6) : 0;
-  fortes.sort((a, b) => a - b);
-  const pico = fortes.length ? fortes[Math.floor(fortes.length * 0.9)] : 0;
-  const empolgacao = pico ? entre01((20 * Math.log10(pico / fundo) - 6) / 18) : 0;
+  // Repetir a mesma nota sempre soa afinado; por isso a afinação só vale inteira com melodia.
+  const canto = 0.5 * afinacaoDe(notas) * (0.4 + 0.6 * melodia) + 0.25 * firmeza + 0.15 * melodia + 0.1 * empolgacao;
+  // Como nas máquinas, trecho não cantado não pontua. A potência alivia quem pulou só um pouco.
+  const nota = 100 * canto * presenca ** 0.6;
 
-  // Quem quase não cantou não ganha pontos por firmeza nem por empolgação.
-  const valeu = entre01(presenca / 0.3);
-  return Math.round(PISO + (100 - PISO) * (0.5 * presenca + valeu * (0.3 * firmeza + 0.2 * empolgacao)));
+  // Som fraco ou misturado ao fundo: a culpa pode ser do celular, então o piso segura a nota.
+  const bemOuvido = Math.min(entre01(pico / SOM_FRACO - 1), entre01((destaque - 6) / 6));
+  return Math.round(Math.max(nota, PISO * (1 - bemOuvido)));
 }

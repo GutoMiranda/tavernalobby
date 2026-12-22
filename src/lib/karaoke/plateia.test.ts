@@ -1,7 +1,6 @@
 import { describe, expect, it } from "vitest";
 
-import { fraseDoRobo,
-  FRASES_DO_VEREDITO, lerLeva, ranking, reacoesLiberadas } from "./plateia";
+import { fraseDoRobo, FRASES_DO_VEREDITO, lerLeva, ranking, reacoesLiberadas } from "./plateia";
 import type { Pedido } from "./regras";
 import { alturaDe, captacaoDe, type Instante, nivelDoSom, notaDoRobo, ouvidoDaVez, PISO, POR_SEGUNDO, SOM_FRACO, volumeDe } from "./robo";
 
@@ -28,30 +27,86 @@ describe("ouvido do bardo", () => {
 });
 
 describe("notaDoRobo", () => {
-  /** Um minuto: canta 6 de cada 10 segundos. */
-  const cantar = (voz: (i: number) => Instante) =>
-    Array.from({ length: 60 * POR_SEGUNDO }, (_, i): Instante => (i % 100 < 60 ? voz(i) : { volume: 0.02, altura: null }));
+  type Cantor = { canta: number; erro: number; treme: number; foraDaEscala: number; volume: number; fundo?: number; notaSo?: boolean };
+
+  /** Uns 3 minutos de um cantor inventado, com sorteio fixo: frases e pausas, melodia em escala maior. */
+  function apresentacao(c: Cantor, semente: number): Instante[] {
+    let z = semente;
+    const sorte = () => (z = (z * 16807) % 2147483647) / 2147483647;
+    const sino = () => Math.sqrt(-2 * Math.log(sorte())) * Math.cos(2 * Math.PI * sorte());
+    const fundo = (): Instante => ({
+      volume: (c.fundo ?? 0.02) * Math.exp(sino() * 0.2),
+      altura: sorte() < 0.25 ? 100 + sorte() * 500 : null,
+    });
+    const base = 50 + sorte();
+    const som: Instante[] = [];
+    let grau = 7;
+    while (som.length < 180 * POR_SEGUNDO) {
+      const fim = som.length + 25 + sorte() * 30;
+      const canta = sorte() < c.canta;
+      while (som.length < fim) {
+        grau = Math.max(0, Math.min(14, grau + Math.round(sino() * 2)));
+        const certa = base + 12 * Math.floor(grau / 7) + [0, 2, 4, 5, 7, 9, 11][grau % 7];
+        const nota = c.notaSo ? base : certa + sino() * c.erro + (sorte() < c.foraDaEscala ? 1 : 0);
+        for (let q = 2 + Math.floor(sorte() * sorte() * 14); q > 0; q--) {
+          const altura = 440 * 2 ** ((nota + sino() * c.treme - 69) / 12);
+          som.push(canta && sorte() > 0.08 ? { volume: c.volume * Math.exp(sino() * 0.4), altura } : fundo());
+        }
+      }
+      for (let k = 15 + sorte() * 25; k > 0; k--) som.push(fundo());
+    }
+    return som;
+  }
+  /** Nota do meio em 15 apresentações: uma só pode ter sorte ou azar. */
+  const tipica = (c: Cantor) =>
+    Array.from({ length: 15 }, (_, i) => notaDoRobo(apresentacao(c, 1000 + i * 77))!).sort((a, b) => a - b)[7];
+
+  const otimo: Cantor = { canta: 1, erro: 0.17, treme: 0.2, foraDaEscala: 0.02, volume: 0.25 };
+  const amigo: Cantor = { canta: 0.9, erro: 0.3, treme: 0.35, foraDaEscala: 0.1, volume: 0.15 };
+  const desafinado: Cantor = { canta: 0.8, erro: 0.6, treme: 0.7, foraDaEscala: 0.3, volume: 0.12 };
 
   it("menos de 10 segundos não dá para julgar", () => {
-    expect(notaDoRobo(cantar(() => ({ volume: 0.2, altura: 200 })).slice(0, 99))).toBeNull();
+    expect(notaDoRobo(apresentacao(otimo, 1).slice(0, 99))).toBeNull();
   });
 
-  it("voz firme e forte vai bem; voz tremida perde pontos; quem não canta, ou está longe, fica no piso", () => {
-    const firme = notaDoRobo(cantar(() => ({ volume: 0.3, altura: 220 })))!;
-    const tremida = notaDoRobo(cantar((i) => ({ volume: 0.3, altura: i % 2 ? 220 : 300 })))!;
-    const calado = notaDoRobo(cantar(() => ({ volume: 0.02, altura: 220 })))!;
-    expect(firme).toBeGreaterThanOrEqual(90);
-    expect(tremida).toBeLessThan(firme - 13);
-    expect(calado).toBeGreaterThanOrEqual(PISO);
-    expect(calado).toBeLessThan(PISO + 4);
+  it("as notas se espalham: quase perfeito, ótimo, mediano, desafinado e quem quase não cantou", () => {
+    expect(tipica({ ...otimo, erro: 0.08, treme: 0.12, foraDaEscala: 0 })).toBeGreaterThanOrEqual(97);
+    const [a, b, c] = [otimo, amigo, desafinado].map(tipica);
+    expect(a).toBeGreaterThanOrEqual(82);
+    expect(a).toBeLessThan(97);
+    expect(b).toBeGreaterThanOrEqual(50);
+    expect(b).toBeLessThan(72);
+    expect(c).toBeLessThan(PISO);
+    expect(tipica({ ...desafinado, canta: 0.12, volume: 0.2 })).toBeLessThan(20);
   });
 
-  it("cantar mais aumenta a nota e nunca sai de 0 a 100", () => {
-    const pouco = notaDoRobo(cantar((i) => (i % 100 < 12 ? { volume: 0.3, altura: 220 } : { volume: 0.02, altura: null })))!;
-    const muito = notaDoRobo(cantar(() => ({ volume: 1, altura: 220 })))!;
-    expect(pouco).toBeGreaterThan(PISO + 5);
-    expect(pouco).toBeLessThan(muito);
-    expect(muito).toBeLessThanOrEqual(100);
+  it("uma nota só, por mais firme que seja, não é cantar bem", () => {
+    expect(tipica({ ...otimo, notaSo: true, erro: 0 })).toBeLessThan(65);
+  });
+
+  it("celular longe ou voz perdida no fundo: ninguém fica abaixo do piso, e quem canta bem ainda vai bem", () => {
+    const longe = { volume: 0.007, fundo: 0.002 };
+    expect(tipica({ ...desafinado, ...longe })).toBeGreaterThanOrEqual(PISO - 3);
+    expect(tipica({ ...otimo, ...longe })).toBeGreaterThan(75);
+    expect(notaDoRobo(Array.from({ length: 600 }, () => ({ volume: 0.02, altura: 220 })))).toBe(PISO);
+  });
+
+  it("do som à nota: a mesma melodia com voz de verdade, afinada e desafinada", () => {
+    const cantar = (erro: (n: number) => number) => {
+      const ouvido: Instante[] = [];
+      for (let n = 0; n < 40; n++) {
+        const hz = 440 * 2 ** ((48 + [0, 4, 7, 9, 12, 11, 7, 5][n % 8] + erro(n) - 69) / 12);
+        const voz = Float32Array.from({ length: 2048 }, (_, i) => {
+          const f = (2 * Math.PI * hz * i) / TAXA;
+          return 0.2 * Math.sin(f) + 0.12 * Math.sin(2 * f) + 0.06 * Math.sin(3 * f) + 0.02 * Math.sin((2 * Math.PI * 97 * i) / TAXA);
+        });
+        const instante = { volume: volumeDe(voz), altura: alturaDe(voz, TAXA) };
+        ouvido.push(...Array<Instante>(5).fill(instante), ...Array<Instante>(4).fill({ volume: 0.014, altura: null }));
+      }
+      return notaDoRobo(ouvido)!;
+    };
+    expect(cantar(() => 0)).toBeGreaterThanOrEqual(95);
+    expect(cantar((n) => ((n * 7) % 10) / 10)).toBeLessThan(75);
   });
 });
 
