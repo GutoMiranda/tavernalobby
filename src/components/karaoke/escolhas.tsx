@@ -1,18 +1,26 @@
 "use client";
 
-import { ArrowLeft, Search } from "lucide-react";
-import { useState } from "react";
+import { ArrowLeft, Music, Search } from "lucide-react";
+import { useEffect, useRef, useState } from "react";
 
 import { Avatar } from "@/components/personagem/avatar";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { semAcento } from "@/lib/chat";
-import { type Cantor, type Musica, tempoCurto } from "@/lib/karaoke/regras";
+import { type Cantor, chaveDaBusca, idDoYoutube, type Musica, type NomeSugerido, tempoCurto, tipoDaVersao } from "@/lib/karaoke/regras";
 
 import type { PessoaCantora } from "./painel-karaoke";
 
-/** Busca por nome ou link do YouTube, com um trecho para ouvir antes de decidir. */
+type Sugestoes = { nomes: NomeSugerido[]; musicas: Musica[] };
+const SELO = {
+  karaoke: <b className="mr-1.5 text-gold">Karaokê</b>,
+  letra: <b className="mr-1.5 text-gold">Com letra</b>,
+  outra: null,
+};
+const SEM_SUGESTOES: Sugestoes = { nomes: [], musicas: [] };
+
+/** Busca por nome (com opções enquanto digita) ou link do YouTube, com um trecho para ouvir antes de decidir. */
 export function EscolherMusica({
   maisCantadas,
   ocupado,
@@ -25,35 +33,87 @@ export function EscolherMusica({
   const [texto, setTexto] = useState("");
   const [buscando, setBuscando] = useState(false);
   const [resultado, setResultado] = useState<{ musicas: Musica[]; aviso?: string } | null>(null);
+  const [sugestoes, setSugestoes] = useState(SEM_SUGESTOES);
   const [ouvindo, setOuvindo] = useState<string | null>(null);
+  /** Só a última busca vale: respostas atrasadas são descartadas. */
+  const vez = useRef(0);
 
-  async function buscar(e: React.FormEvent) {
-    e.preventDefault();
-    if (!texto.trim()) return;
+  async function buscar(termo: string) {
+    if (!termo.trim()) return;
+    const minha = ++vez.current;
     setBuscando(true);
     setOuvindo(null);
+    let novo: { musicas: Musica[]; aviso?: string };
     try {
-      const r = await fetch(`/api/karaoke/buscar?q=${encodeURIComponent(texto)}`);
+      const r = await fetch(`/api/karaoke/buscar?q=${encodeURIComponent(termo)}`);
       const d = await r.json();
-      setResultado(r.ok ? d : { musicas: [], aviso: d.erro });
+      novo = r.ok ? d : { musicas: [], aviso: d.erro };
     } catch {
-      setResultado({ musicas: [], aviso: "Sem internet. Tente de novo." });
+      novo = { musicas: [], aviso: "Sem internet. Tente de novo." };
     }
+    if (minha !== vez.current) return;
+    setResultado(novo);
     setBuscando(false);
   }
 
-  const lista = resultado?.musicas ?? maisCantadas;
+  function digitar(novo: string) {
+    vez.current++;
+    setTexto(novo);
+    setBuscando(false);
+    setResultado(null);
+    // Link colado não precisa do botão: já mostra a música.
+    if (idDoYoutube(novo)) void buscar(novo);
+  }
+
+  // Opções enquanto digita. Não usam a busca do YouTube, que é limitada a 100 por dia.
+  const digitado = texto.trim();
+  const completar = !resultado && !buscando && digitado.length >= 2 && !/youtu|https?:/i.test(digitado);
+  useEffect(() => {
+    if (!completar) return;
+    const controle = new AbortController();
+    const t = setTimeout(async () => {
+      try {
+        const r = await fetch(`/api/karaoke/sugestoes?q=${encodeURIComponent(digitado)}`, { signal: controle.signal });
+        if (r.ok) setSugestoes(await r.json());
+      } catch {
+        // Sem sugestões, a busca pelo botão continua funcionando.
+      }
+    }, 250);
+    return () => {
+      clearTimeout(t);
+      controle.abort();
+    };
+  }, [completar, digitado]);
+
+  const escolherNome = (n: NomeSugerido) => {
+    const termo = `${n.titulo} ${n.artista}`;
+    setTexto(termo);
+    void buscar(termo);
+  };
+
+  const palavras = chaveDaBusca(digitado).split(" ");
+  const doGrupo = maisCantadas.filter((m) => palavras.every((p) => chaveDaBusca(m.titulo).includes(p)));
+  const prontas = [...new Map([...doGrupo, ...sugestoes.musicas].map((m) => [m.video_id, m])).values()].slice(0, 4);
+  const lista = resultado?.musicas ?? (completar ? prontas : digitado ? [] : maisCantadas);
+  const nomes = completar ? sugestoes.nomes : [];
   return (
     <>
-      <form onSubmit={buscar} className="flex flex-col gap-1.5">
+      <form
+        onSubmit={(e) => {
+          e.preventDefault();
+          void buscar(texto);
+        }}
+        className="flex flex-col gap-1.5"
+      >
         <Label htmlFor="busca-musica">Nome da música ou link do YouTube</Label>
         <div className="flex gap-2">
           <Input
             id="busca-musica"
             type="search"
             enterKeyHint="search"
+            autoComplete="off"
             value={texto}
-            onChange={(e) => setTexto(e.target.value)}
+            onChange={(e) => digitar(e.target.value)}
             placeholder="Evidências, Chitãozinho"
             maxLength={300}
             className="min-w-0 flex-1"
@@ -63,11 +123,38 @@ export function EscolherMusica({
           </Button>
         </div>
       </form>
+      {nomes.length > 0 && (
+        <ul aria-label="Sugestões de músicas" className="flex flex-col overflow-hidden rounded-xl border border-border bg-surface">
+          {nomes.map((n) => (
+            <li key={`${n.titulo}|${n.artista}`} className="border-b border-border last:border-b-0">
+              <button
+                type="button"
+                onClick={() => escolherNome(n)}
+                className="flex min-h-12 w-full items-center gap-3 px-3 py-2 text-left hover:bg-gold/15 focus-visible:bg-gold/15"
+              >
+                <Music className="size-4 shrink-0 text-gold" aria-hidden />
+                <span className="min-w-0 break-words">
+                  <b>{n.titulo}</b> <span className="text-sm text-muted-foreground">{n.artista}</span>
+                </span>
+              </button>
+            </li>
+          ))}
+        </ul>
+      )}
       <p role="status" className="text-sm text-muted-foreground">
         {buscando
           ? "Procurando no baú de partituras…"
-          : (resultado?.aviso ??
-            (resultado ? "" : maisCantadas.length ? "As mais cantadas do grupo:" : "A busca já procura versões de karaokê, com a letra na tela."))}
+          : resultado
+            ? (resultado.aviso ?? "")
+            : completar
+              ? prontas.length
+                ? "Prontas para cantar, já achadas pelo grupo:"
+                : nomes.length
+                  ? "Toque numa música para ver as versões de karaokê."
+                  : "Toque na lupa para procurar versões de karaokê."
+              : !digitado && maisCantadas.length
+                ? "As mais cantadas do grupo:"
+                : "A busca mostra primeiro as versões de karaokê e as que têm só a letra."}
       </p>
       <ul className="flex flex-col gap-3">
         {lista.map((m) => (
@@ -75,6 +162,7 @@ export function EscolherMusica({
             <div>
               <p className="font-bold break-words">{m.titulo}</p>
               <p className="text-sm break-words text-muted-foreground">
+                {SELO[tipoDaVersao(m.titulo) ?? "outra"]}
                 {[m.canal_video, tempoCurto(m.duracao)].filter(Boolean).join(" · ")}
               </p>
             </div>

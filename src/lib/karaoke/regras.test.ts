@@ -6,10 +6,14 @@ import {
   codigoValido,
   esperaEmMinutos,
   idDoYoutube,
+  type Musica,
+  nomesSugeridos,
+  ordenarVersoes,
   type Pedido,
   segundosDaDuracao,
   semEntidades,
   tempoCurto,
+  tipoDaVersao,
 } from "./regras";
 
 const pedido = (p: Partial<Pedido> = {}) => ({ duracao: 210, problema: false, ...p }) as Pedido;
@@ -64,5 +68,51 @@ describe("espera", () => {
   });
   it("a cena da TV muda com o tempo parado", () => {
     expect([0, 59, 60, 1199, 1200].map(cenaDaEspera)).toEqual(["convite", "convite", "cenas", "cenas", "penumbra"]);
+  });
+});
+
+describe("busca inteligente", () => {
+  const v = (video_id: string, titulo: string, duracao: number | null = 240, canal_video = "Canal"): Musica => ({ video_id, titulo, canal_video, duracao });
+  const ordem = (l: Musica[], q: string) => ordenarVersoes(l, q).map((m) => m.video_id);
+
+  it("reconhece karaokê e letra no título", () => {
+    expect(tipoDaVersao("Evidências (KARAOKÊ)")).toBe("karaoke");
+    expect(tipoDaVersao("Evidências - Videokê")).toBe("karaoke");
+    expect(tipoDaVersao("Evidências | Apenas Letra")).toBe("letra");
+    expect(tipoDaVersao("Hello (Official Lyric Video)")).toBe("letra");
+    expect(tipoDaVersao("Evidências (Ao Vivo)")).toBeNull();
+  });
+
+  it("põe karaokê na frente, depois só letra, depois o clipe", () => {
+    const lista = [v("clipe", "Evidências (Ao Vivo)"), v("letra", "Evidências - Só a Letra"), v("kar", "Evidências - Karaokê")];
+    expect(ordem(lista, "evidencias")).toEqual(["kar", "letra", "clipe"]);
+  });
+
+  it("karaokê de outra música não passa na frente da pedida", () => {
+    expect(ordem([v("outra", "Boate Azul Karaokê"), v("certa", "Evidências com letra")], "evidências")).toEqual(["certa", "outra"]);
+  });
+
+  it("deixa coletânea, trecho e aula para o fim e mantém o empate na ordem do YouTube", () => {
+    const lista = [
+      v("hora", "Evidências karaokê e mais 20", 3600),
+      v("aula", "Aula: Evidências karaokê"),
+      v("a", "Evidências karaokê"),
+      v("b", "Evidências karaokê HD"),
+    ];
+    expect(ordem(lista, "evidencias")).toEqual(["a", "b", "aula", "hora"]);
+  });
+
+  it("sugere nomes limpos, sem repetir e sem covers de karaokê", () => {
+    expect(
+      nomesSugeridos([
+        { titulo: "Evidências (Ao Vivo)", artista: "Chitãozinho & Xororó" },
+        { titulo: "Evidências", artista: "Chitãozinho & Xororó" },
+        { titulo: "Evidências - Remaster", artista: "José Augusto" },
+        { titulo: "Evidências", artista: "Karaokê Brasil" },
+      ]),
+    ).toEqual([
+      { titulo: "Evidências", artista: "Chitãozinho & Xororó" },
+      { titulo: "Evidências", artista: "José Augusto" },
+    ]);
   });
 });

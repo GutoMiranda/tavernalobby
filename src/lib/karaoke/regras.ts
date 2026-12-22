@@ -117,6 +117,54 @@ export function chaveDaBusca(texto: string): string {
     .slice(0, 100);
 }
 
+const KARAOKE = /karaok|videok/;
+const LETRA = /\bletras?\b|\blyrics?\b|\blegendad[oa]\b/;
+const ATRAPALHA = /\breact|\breag|\baula\b|tutorial|\bcifra|como (cantar|tocar)|\bshorts\b/;
+
+/** O que o título promete: versão de karaokê, só com a letra, ou nenhum dos dois. */
+export function tipoDaVersao(titulo: string): "karaoke" | "letra" | null {
+  const t = chaveDaBusca(titulo);
+  return KARAOKE.test(t) ? "karaoke" : LETRA.test(t) ? "letra" : null;
+}
+
+/** Melhores versões para cantar primeiro: karaokê, depois só letra. Empate mantém a ordem do YouTube. */
+export function ordenarVersoes(musicas: Musica[], texto: string): Musica[] {
+  const palavras = (chaveDaBusca(texto).match(/[a-z0-9]+/g) ?? []).filter((p) => p.length > 1 && !KARAOKE.test(p) && !LETRA.test(p));
+  const pontos = (m: Musica) => {
+    const titulo = chaveDaBusca(m.titulo);
+    const tipo = tipoDaVersao(m.titulo);
+    let p = tipo === "karaoke" ? 100 : tipo === "letra" ? 60 : /playback|instrumental/.test(titulo) ? 20 : 0;
+    if (KARAOKE.test(chaveDaBusca(m.canal_video ?? ""))) p += 30;
+    // Karaokê de outra música não pode passar na frente da música pedida.
+    if (palavras.length) p += (120 * palavras.filter((w) => titulo.includes(w)).length) / palavras.length;
+    if (ATRAPALHA.test(titulo)) p -= 80;
+    // Coletâneas de uma hora e vídeos de segundos não servem para uma vez no palco.
+    if (m.duracao != null && (m.duracao > 600 || m.duracao < 60)) p -= 120;
+    return p;
+  };
+  return musicas
+    .map((m, i) => ({ m, i, p: pontos(m) }))
+    .sort((a, b) => b.p - a.p || a.i - b.i)
+    .map(({ m }) => m);
+}
+
+export type NomeSugerido = { titulo: string; artista: string };
+
+/** Nomes para completar o que a pessoa digita: sem "(Ao Vivo)" e afins, sem repetir e sem covers de karaokê. */
+export function nomesSugeridos(faixas: { titulo: string; artista: string }[], limite = 6): NomeSugerido[] {
+  const vistos = new Set<string>();
+  const nomes: NomeSugerido[] = [];
+  for (const f of faixas) {
+    const titulo = f.titulo.replace(/\s*[([].*$/, "").replace(/\s+-\s+.*$/, "").trim();
+    const chave = chaveDaBusca(`${titulo} ${f.artista}`);
+    if (!titulo || !f.artista || /karaok|tribute|playback/.test(chave) || vistos.has(chave)) continue;
+    vistos.add(chave);
+    nomes.push({ titulo, artista: f.artista });
+    if (nomes.length === limite) break;
+  }
+  return nomes;
+}
+
 /** O YouTube devolve títulos com entidades HTML ("Evid&#234;ncias", "&amp;"). */
 export function semEntidades(texto: string): string {
   const nomes: Record<string, string> = { amp: "&", lt: "<", gt: ">", quot: '"', apos: "'" };
