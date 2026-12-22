@@ -61,7 +61,7 @@ function guardar(p: Preferencias) {
 export const guardarSaida = (saida: Saida) => guardar({ ...lerPreferencias(), saida });
 
 /**
- * O celular no lugar do microfone (decisões 152 e 155): a voz sai na caixa ligada nele ou na TV, e o robô ouve por
+ * O celular no lugar do microfone (decisões 152 e 155): a voz sai na caixa ligada nele ou na TV, e o bardo ouve por
  * aqui. Aparece na página do karaokê só enquanto a música é de quem escolheu cantar pelo celular.
  */
 export function MicrofoneCelular({
@@ -153,7 +153,7 @@ export function MicrofoneCelular({
     abrirPor.current = () => void abrir();
   });
   useEffect(() => avisar.current(aberto), [aberto]);
-  // A música acabou: fecha tudo e solta o ouvido do robô para o próximo cantor.
+  // A música acabou: fecha tudo e solta o ouvido do bardo para o próximo cantor.
   useEffect(
     () => () => {
       abrirPor.current = null;
@@ -463,7 +463,7 @@ export function MicrofoneCelular({
             <ul className="flex list-disc flex-col gap-1 pl-5 text-sm">
               <li>Fique atrás da caixa ou longe dela: é o que evita o apito.</li>
               <li>Com cabo, a voz sai quase na hora. No bluetooth ela atrasa, e nenhum site consegue tirar isso.</li>
-              <li>{robo ? `Sem nota por este celular: ${robo}` : "O robô ouve por aqui e dá a nota."} Nada é gravado.</li>
+              <li>{robo ? `Sem nota por este celular: ${robo}` : "O bardo ouve por aqui e dá a nota."} Nada é gravado.</li>
             </ul>
             <div className="flex flex-wrap gap-2">
               {aberto && (

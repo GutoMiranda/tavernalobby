@@ -11,7 +11,7 @@ export type Cantor = {
 
 export type Musica = { video_id: string; titulo: string; canal_video: string | null; duracao: number | null };
 
-/** Nota da música: o robô dá, a galera ajusta. `final` null = o robô não ouviu. */
+/** Nota da música: o bardo dá, a galera ajusta. `final` null = o bardo não ouviu. */
 export type Nota = { robo: number | null; gostei: number; nao_gostei: number; ajuste: number; final: number | null };
 
 export type Pedido = Musica & {
@@ -41,7 +41,7 @@ export type Noite = {
   rodizio: boolean;
   /** Tomates e afins liberados pelo anfitrião. */
   zoeiras?: boolean;
-  /** Nome de quem está com o celular de ouvido do robô. */
+  /** Nome de quem está com o celular de ouvido do bardo. */
   ouvido?: string | null;
   /** Só no celular: o meu voto na música do palco. */
   meu_voto?: boolean | null;

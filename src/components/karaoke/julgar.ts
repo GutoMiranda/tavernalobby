@@ -33,7 +33,7 @@ export function useNoiteViva(noiteInicial: Noite | null) {
 export type NoiteViva = ReturnType<typeof useNoiteViva>;
 
 /**
- * Ouvido do robô: mede a voz da música do palco e manda só a nota. `iniciar` devolve null se deu certo, ou o
+ * Ouvido do bardo: mede a voz da música do palco e manda só a nota. `iniciar` devolve null se deu certo, ou o
  * motivo da recusa. `onRecusou` avisa se parou no meio (outro celular assumiu, palco fechado).
  */
 export function useJulgar(
@@ -63,7 +63,7 @@ export function useJulgar(
     const { data, error } = await supabase.rpc("karaoke_ouvir", { p_entry: nota == null ? null : pedido, p_nota: nota });
     // Queda rápida de internet não desliga o ouvido; palco fechado, sim.
     if (error) return error.code ? mensagemErro(error) : "";
-    return data === false ? "Outro celular já é o ouvido do robô." : null;
+    return data === false ? "Outro celular já é o ouvido do bardo." : null;
   }, [supabase, noiteRef]);
 
   const iniciar = useCallback(

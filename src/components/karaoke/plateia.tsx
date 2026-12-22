@@ -50,7 +50,7 @@ export function PlateiaNoCelular({ noite, pedido, onVotou }: { noite: Noite; ped
         <CardDescription>
           {fechada
             ? "O resultado está na TV."
-            : "O robô dá a nota; o seu voto aumenta ou diminui. Dá para mudar até o fim da música."}
+            : "O bardo dá a nota; o seu voto aumenta ou diminui. Dá para mudar até o fim da música."}
         </CardDescription>
       </CardHeader>
       <CardContent className="flex flex-col gap-4">

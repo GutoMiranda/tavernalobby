@@ -1,4 +1,4 @@
-/** Plateia do karaokê (decisão 148): reações, frases do robô e ranking. */
+/** Plateia do karaokê (decisão 148): reações, frases do bardo e ranking. */
 
 import { nomesDosCantores, type Noite, type Pedido } from "./regras";
 
@@ -163,7 +163,7 @@ export const FRASES_DO_VEREDITO = {
 };
 
 /**
- * Frase final do robô. `ordem` é a posição da música na noite: a lista anda uma casa por música, então a frase só
+ * Frase final do bardo. `ordem` é a posição da música na noite: a lista anda uma casa por música, então a frase só
  * repete depois de passar por todas, e continua a mesma se a TV recarregar.
  */
 export function fraseDoRobo(noiteId: string, ordem: number, final: number | null, tomates = 0): string {

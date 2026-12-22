@@ -3,7 +3,7 @@ import { acharApito, apito, atrasoMedido, pareceMicrofonia } from "./voz";
 /** Mesa de som no celular (decisão 152): microfone → limpeza → eco → caixa ligada no celular ou TV. */
 export type Mesa = {
   contexto: AudioContext;
-  /** Voz antes dos efeitos, para o robô ouvir. */
+  /** Voz antes dos efeitos, para o bardo ouvir. */
   voz: AudioNode;
   /** Voz pronta, para mandar à TV. */
   paraTv: MediaStream;

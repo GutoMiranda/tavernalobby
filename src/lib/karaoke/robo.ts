@@ -1,5 +1,5 @@
 /**
- * Ouvido do robô da taverna (decisão 148). É um jurado de brincadeira: mede se a pessoa cantou, a firmeza
+ * Ouvido do bardo da taverna (decisão 148). É um jurado de brincadeira: mede se a pessoa cantou, a firmeza
  * da voz e a empolgação. Não sabe se a melodia está certa. Roda no celular e o áudio não sai dele.
  */
 

@@ -21,7 +21,7 @@ test("a busca de músicas não responde a visitante", async ({ request }) => {
   }
 });
 
-test("o ouvido do robô exige login, e só o karaokê no celular libera o microfone", async ({ page, request }) => {
+test("o ouvido do bardo exige login, e só o karaokê no celular libera o microfone", async ({ page, request }) => {
   await page.goto("/karaoke/ouvido");
   await expect(page).toHaveURL(/\/entrar\?depois=%2Fkaraoke%2Fouvido/);
   for (const caminho of ["/karaoke", "/karaoke/ouvido"]) {

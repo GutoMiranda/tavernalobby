@@ -4,10 +4,10 @@ import { OuvidoRobo } from "@/components/karaoke/ouvido-robo";
 import { exigirMembro } from "@/lib/auth";
 import type { Noite } from "@/lib/karaoke/regras";
 
-export const metadata: Metadata = { title: "Ouvido do robô" };
+export const metadata: Metadata = { title: "Ouvido do bardo" };
 export const dynamic = "force-dynamic";
 
-/** Um celular perto do cantor vira o ouvido do robô. O microfone só é liberado nas páginas do karaokê. */
+/** Um celular perto do cantor vira o ouvido do bardo. O microfone só é liberado nas páginas do karaokê. */
 export default async function OuvidoPage() {
   const { supabase } = await exigirMembro();
   const { data, error } = await supabase.rpc("karaoke_estado");

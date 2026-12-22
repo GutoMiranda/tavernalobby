@@ -131,7 +131,7 @@ O dinheiro fica numa conta real (ex.: cofrinho de banco digital) de um membro. *
 | Tempo de viagem por origem (matriz de rotas) e "índice de justiça" (tempo médio e máximo do grupo por estalagem) | Fase 2 |
 | Links de busca e registro de preços de passagens | Fase 2 |
 | Caronas, mural de avisos, push no PWA, página "O Dia" | Fase 2 |
-| Karaokê na TV (sem login na TV), fila pelo celular, nota do robô da taverna e zoeiras; depois, outros jogos de galera (pedido do dono, 21/12/2026) | Fase 3 |
+| Karaokê na TV (sem login na TV), fila pelo celular, nota do bardo da taverna e zoeiras; depois, outros jogos de galera (pedido do dono, 21/12/2026) | Fase 3 |
 | Acerto final, fotos, duplicar aventura, exportar .ics | Fase 3 |
 
 **MVP pronto quando**: uma aventura real é organizada do zero no site, sem planilha paralela.

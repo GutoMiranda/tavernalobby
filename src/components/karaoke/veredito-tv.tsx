@@ -31,7 +31,7 @@ type Props = {
   onSeguir: () => void;
 };
 
-/** Depois da música: tambores com a votação aberta, nota do robô, ajuste da galera e frase de impacto. */
+/** Depois da música: tambores com a votação aberta, nota do bardo, ajuste da galera e frase de impacto. */
 export function Veredito({ pedido, noite, restante, tomates, rosto, onVirou, onSeguir }: Props) {
   const nota = pedido.nota;
   // Fim do suspense ou do veredito: pergunta na hora, sem esperar a próxima consulta.
@@ -67,12 +67,12 @@ export function Veredito({ pedido, noite, restante, tomates, rosto, onVirou, onS
             <div className="tv-veredito-quem">
               {rosto}
               <div>
-                <p className="tv-olho">Veredito do robô da taverna</p>
+                <p className="tv-olho">Veredito do bardo da taverna</p>
                 <p className="tv-nome">{nomesDosCantores(pedido.cantores)}</p>
               </div>
             </div>
             {nota.final == null ? (
-              <p className="tv-texto">{votos ? `Sem nota do robô. A galera: ${galera}.` : "Sem nota do robô nesta música."}</p>
+              <p className="tv-texto">{votos ? `Sem nota do bardo. A galera: ${galera}.` : "Sem nota do bardo nesta música."}</p>
             ) : (
               <>
                 <p className="tv-nota">
@@ -80,7 +80,7 @@ export function Veredito({ pedido, noite, restante, tomates, rosto, onVirou, onS
                   <span>/100</span>
                 </p>
                 <p className="tv-texto">
-                  Robô {nota.robo}
+                  Bardo {nota.robo}
                   {votos ? ` · galera ${nota.ajuste > 0 ? "+" : ""}${nota.ajuste} (${galera})` : " · a galera não votou"}
                 </p>
               </>
