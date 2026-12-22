@@ -150,19 +150,25 @@ export function ordenarVersoes(musicas: Musica[], texto: string): Musica[] {
 
 export type NomeSugerido = { titulo: string; artista: string };
 
-/** Nomes para completar o que a pessoa digita: sem "(Ao Vivo)" e afins, sem repetir e sem covers de karaokê. */
-export function nomesSugeridos(faixas: { titulo: string; artista: string }[], limite = 6): NomeSugerido[] {
+/**
+ * Nomes para completar o que a pessoa digita: sem "(Ao Vivo)" e afins, sem repetir, sem pot-pourri ("A / B") e
+ * sem covers de karaokê. Se a pessoa digita com acento, quem tem os mesmos acentos vem antes ("evidên" → Evidências, não Evidence).
+ */
+export function nomesSugeridos(faixas: NomeSugerido[], texto: string, limite = 6): NomeSugerido[] {
   const vistos = new Set<string>();
   const nomes: NomeSugerido[] = [];
   for (const f of faixas) {
     const titulo = f.titulo.replace(/\s*[([].*$/, "").replace(/\s+-\s+.*$/, "").trim();
     const chave = chaveDaBusca(`${titulo} ${f.artista}`);
-    if (!titulo || !f.artista || /karaok|tribute|playback/.test(chave) || vistos.has(chave)) continue;
+    if (!titulo || !f.artista || titulo.includes(" / ") || /karaok|tribute|playback/.test(chave) || vistos.has(chave)) continue;
     vistos.add(chave);
     nomes.push({ titulo, artista: f.artista });
-    if (nomes.length === limite) break;
   }
-  return nomes;
+  const digitado = texto.trim().toLowerCase();
+  // Sem acento digitado não dá para saber a preferência: vale a ordem do catálogo.
+  if (digitado === chaveDaBusca(digitado)) return nomes.slice(0, limite);
+  const igual = (n: NomeSugerido) => Number(`${n.titulo} ${n.artista}`.toLowerCase().includes(digitado));
+  return nomes.sort((a, b) => igual(b) - igual(a)).slice(0, limite);
 }
 
 /** O YouTube devolve títulos com entidades HTML ("Evid&#234;ncias", "&amp;"). */

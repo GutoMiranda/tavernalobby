@@ -104,15 +104,29 @@ describe("busca inteligente", () => {
 
   it("sugere nomes limpos, sem repetir e sem covers de karaokê", () => {
     expect(
-      nomesSugeridos([
-        { titulo: "Evidências (Ao Vivo)", artista: "Chitãozinho & Xororó" },
-        { titulo: "Evidências", artista: "Chitãozinho & Xororó" },
-        { titulo: "Evidências - Remaster", artista: "José Augusto" },
-        { titulo: "Evidências", artista: "Karaokê Brasil" },
-      ]),
+      nomesSugeridos(
+        [
+          { titulo: "Evidence", artista: "Faith No More" },
+          { titulo: "Evidências (Ao Vivo)", artista: "Chitãozinho & Xororó" },
+          { titulo: "Evidências", artista: "Chitãozinho & Xororó" },
+          { titulo: "Boate Azul / Evidências", artista: "Rafael Quadros" },
+          { titulo: "Evidências - Remaster", artista: "José Augusto" },
+          { titulo: "Evidências", artista: "Karaokê Brasil" },
+        ],
+        "evidên",
+      ),
     ).toEqual([
       { titulo: "Evidências", artista: "Chitãozinho & Xororó" },
       { titulo: "Evidências", artista: "José Augusto" },
+      { titulo: "Evidence", artista: "Faith No More" },
     ]);
+  });
+
+  it("sem acento digitado, mantém a ordem do catálogo", () => {
+    const faixas = [
+      { titulo: "Evidências", artista: "Chitãozinho & Xororó" },
+      { titulo: "Evidence", artista: "Faith No More" },
+    ];
+    expect(nomesSugeridos(faixas, "evidenc")).toEqual(faixas);
   });
 });

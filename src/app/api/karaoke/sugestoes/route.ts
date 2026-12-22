@@ -14,11 +14,12 @@ export async function GET(request: Request) {
   if (sessao?.pessoa?.status !== "approved") {
     return NextResponse.json({ erro: "Entre no site para buscar músicas." }, { status: 401 });
   }
-  const busca = chaveDaBusca(new URL(request.url).searchParams.get("q") ?? "");
+  const texto = (new URL(request.url).searchParams.get("q") ?? "").trim().slice(0, 100);
+  const busca = chaveDaBusca(texto);
   if (busca.length < 2) return NextResponse.json({ nomes: [], musicas: [] });
   const admin = createAdminClient();
   const [nomes, musicas] = await Promise.all([
-    sugerirNomes(busca),
+    sugerirNomes(texto),
     admin ? jaEncontradas(busca, admin).catch(() => []) : [],
   ]);
   return NextResponse.json({ nomes, musicas });
