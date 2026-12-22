@@ -13,7 +13,7 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { vibrar } from "@/lib/efeitos";
 import { mensagemErro } from "@/lib/erros";
-import { ranking } from "@/lib/karaoke/plateia";
+import { bardoNoCelular, ranking } from "@/lib/karaoke/plateia";
 import {
   type Cantor,
   codigoValido,
@@ -30,6 +30,7 @@ import { useCanalDaNoite } from "./canal";
 import { EscolherCantores, EscolherMusica } from "./escolhas";
 import { EscolherMicrofone, Passos, type QualMicrofone, useQualMicrofone } from "./escolher-microfone";
 import { MicrofoneCelular } from "./microfone-celular";
+import { Jurado } from "./jurado-tv";
 import { PlateiaNoCelular, RankingNoCelular } from "./plateia";
 import { RoboAtento } from "./robo-atento";
 
@@ -121,6 +122,7 @@ export function PainelKaraoke({ euId, mestre, pessoas, noiteInicial, codigoTv, i
     void atualizar();
   }, [avisarTodos, atualizar]);
 
+  const bardo = bardoNoCelular(noite);
   const mando = !!noite && (mestre || noite.anfitriao_id === euId);
   const meu = (p: Pedido) => mando || p.pedido_por === euId;
   const canto = (p: Pedido) => p.cantores.some((c) => c.pessoa_id === euId);
@@ -192,16 +194,26 @@ export function PainelKaraoke({ euId, mestre, pessoas, noiteInicial, codigoTv, i
 
   return (
     <div className="mx-auto flex w-full max-w-5xl flex-col gap-6">
-      <header>
-        <p className="text-sm font-extrabold tracking-[0.2em] text-gold uppercase">Karaokê · palco na TV</p>
-        <h1 className="font-display text-4xl leading-none font-bold text-wood sm:text-5xl">Noite de karaokê</h1>
-        <p className="mt-2 max-w-2xl text-muted-foreground">
-          A TV vira o palco e o seu celular, o controle.
-          <Dica>
-            A TV não usa conta nenhuma: ela mostra um código e um membro libera por aqui. O acesso vale só para a noite
-            e pode ser cortado a qualquer momento.
-          </Dica>
-        </p>
+      <header className="flex items-end gap-3">
+        <div className="min-w-0 flex-1">
+          <p className="text-sm font-extrabold tracking-[0.2em] text-gold uppercase">Karaokê · palco na TV</p>
+          <h1 className="font-display text-4xl leading-none font-bold text-wood sm:text-5xl">Noite de karaokê</h1>
+          <p className="mt-2 max-w-2xl text-muted-foreground">
+            A TV vira o palco e o seu celular, o controle.
+            <Dica>
+              A TV não usa conta nenhuma: ela mostra um código e um membro libera por aqui. O acesso vale só para a noite
+              e pode ser cortado a qualquer momento.
+            </Dica>
+          </p>
+          {!indisponivel && (
+            <p aria-live="polite" className="mt-3 w-fit rounded-2xl rounded-br-none border border-border bg-surface/80 px-4 py-2 font-bold">
+              {bardo.fala}
+            </p>
+          )}
+        </div>
+        <div className="shrink-0 [--u:5.5px] sm:[--u:8px]">
+          <Jurado humor={bardo.humor} grande={false} />
+        </div>
       </header>
 
       {!aberto && mensagem}
@@ -336,7 +348,7 @@ export function PainelKaraoke({ euId, mestre, pessoas, noiteInicial, codigoTv, i
             )}
           </Card>
 
-          <RankingNoCelular colocados={ranking(noite)} />
+          <RankingNoCelular colocados={ranking(noite)} canal={mando && noite.tv_ligada ? noite.canal : null} />
 
           {mando ? (
             <Comando noite={noite} ocupado={ocupado} fazer={fazer} />

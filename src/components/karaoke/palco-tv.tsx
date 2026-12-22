@@ -16,13 +16,17 @@ import {
 } from "@/lib/karaoke/regras";
 import { volumeDaTv } from "@/lib/karaoke/voz";
 
-import { useCanalDaNoite } from "./canal";
+import { useCanalDaNoite, useOuvirRanking } from "./canal";
 import { MedidorNaTv } from "./medidor";
 import { useMicrofonesTv } from "./microfones-tv";
 import { Qr } from "./qr";
 import { Manchas, type Plateia, useReacoes, Voando } from "./reacoes-tv";
+import { RankingAnimado } from "./ranking-tv";
 import { ListaRanking, Veredito } from "./veredito-tv";
 import { VideoYoutube } from "./video-youtube";
+
+/** Quanto tempo o ranking animado fica na TV. */
+const RANKING_NA_TELA = 25_000;
 
 /** Fotos têm endereço temporário que muda a cada consulta: guarda o primeiro para a imagem não piscar. */
 const fotos = new Map<string, string>();
@@ -128,6 +132,20 @@ export function PalcoTv() {
 
   const plateia = useReacoes(aberta && atual ? noite : null);
 
+  // Ranking pedido pelo celular. Com música ou nota no palco, espera a vez; quando alguém começa a cantar, sai.
+  const [rankingPedido, setRankingPedido] = useState(false);
+  useOuvirRanking(aberta ? noite?.canal : null, () => setRankingPedido(true));
+  const comecando = atual?.status === "chamando" && atual.inicio_restante != null;
+  const mostraRanking = rankingPedido && estado?.fase === "palco" && (!atual || (atual.status === "chamando" && !comecando));
+  useEffect(() => {
+    if (comecando) setRankingPedido(false);
+  }, [comecando]);
+  useEffect(() => {
+    if (!mostraRanking) return;
+    const t = setTimeout(() => setRankingPedido(false), RANKING_NA_TELA);
+    return () => clearTimeout(t);
+  }, [mostraRanking]);
+
   // Consulta periódica: é ela que faz o palco andar. Mais rápida quando há uma contagem correndo.
   const intervalo = estado?.fase === "aguardando" || (atual && atual.status !== "cantando") ? 2000 : 5000;
   useEffect(() => {
@@ -195,6 +213,8 @@ export function PalcoTv() {
         <Senha codigo={estado.codigo} endereco={endereco} />
       ) : estado.fase === "encerrada" ? (
         <Despedida noite={estado.noite} />
+      ) : mostraRanking ? (
+        <RankingAnimado colocados={ranking(estado.noite)} onFechar={() => setRankingPedido(false)} />
       ) : !atual ? (
         <Espera noite={estado.noite} endereco={endereco} />
       ) : atual.status === "chamando" ? (

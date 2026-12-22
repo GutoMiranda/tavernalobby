@@ -174,6 +174,36 @@ export function fraseDoRobo(noiteId: string, ordem: number, final: number | null
   return frases[(soma + ordem) % frases.length];
 }
 
+/** O que o bardo diz ao apresentar o ranking na TV. */
+export const FRASES_DO_RANKING = [
+  "Aplausos! Os goblins já contaram as carteiras.",
+  "Ouro para o primeiro. Para os outros, sopa.",
+  "O pódio é de madeira. A glória, também.",
+  "Quem reclamar do lugar canta de novo.",
+  "Fama eterna, ou até a próxima música.",
+  "O rei mandou parabéns. E a conta da taverna.",
+  "Não chore, quarto lugar. O dragão torcia por você.",
+  "Contagem conferida por três anões e um mímico.",
+  "Suborno não muda a ordem. Eu tentei.",
+  "O trono está quente. Alguém vem tomar?",
+];
+export const FRASE_RANKING_VAZIO = "Ninguém tem nota ainda. O pódio está criando teia.";
+
+/** O que o bardo faz na página do karaokê no celular, conforme a noite. */
+export function bardoNoCelular(noite: Pick<Noite, "atual"> | null): { humor: "tambores" | "lenda" | "bom" | "medio" | "ruim" | "surdo"; fala: string } {
+  if (!noite) return { humor: "surdo", fala: "Zzz… Ligue a TV para me acordar." };
+  const { atual } = noite;
+  if (atual?.status === "cantando") return { humor: "bom", fala: "Silêncio! Estou ouvindo. Ou tentando." };
+  if (atual?.status === "chamando") return { humor: "tambores", fala: `Ao palco: ${nomesDosCantores(atual.cantores)}!` };
+  if (atual && !atual.nota) return { humor: "tambores", fala: "Estou decidindo a nota. Olhe para a TV!" };
+  const final = atual?.nota?.final;
+  if (final == null) return { humor: "bom", fala: "O palco é seu. Peça uma música!" };
+  if (final >= 90) return { humor: "lenda", fala: "Que noite! Vou precisar de cordas novas." };
+  if (final >= 70) return { humor: "bom", fala: "Bonito! Quem é o próximo?" };
+  if (final >= 40) return { humor: "medio", fala: "Já ouvi piores. Quem é o próximo?" };
+  return { humor: "ruim", fala: "Minhas cordas pediram folga. Próximo!" };
+}
+
 export type Colocado = { chave: string; nome: string; nota: number; titulo: string; pedido: Pedido };
 
 /** Ranking da noite: a melhor nota de cada cantor ou dupla. Música sem nota fica de fora. */

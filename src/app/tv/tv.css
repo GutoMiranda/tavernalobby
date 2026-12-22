@@ -504,251 +504,6 @@
   line-height: 1;
 }
 
-/* Bardo jurado. Origens em medidas da arte: pescoço, encaixe da pena e pulso. */
-.bardo {
-  display: block;
-  flex-shrink: 0;
-  width: calc(var(--u) * 20);
-  height: calc(var(--u) * 26);
-  overflow: visible;
-}
-.bardo-tambores {
-  width: calc(var(--u) * 24);
-  height: calc(var(--u) * 31.2);
-}
-.bardo-todo {
-  transform-origin: 475px 930px;
-  animation: bardo-respira 3s ease-in-out infinite;
-}
-.bardo-cabeca {
-  transform-origin: 505px 322px;
-  animation: bardo-olha 4s ease-in-out infinite;
-}
-.bardo-pena {
-  transform-origin: 422px 165px;
-  animation: bardo-pena 1.8s ease-in-out infinite;
-}
-.bardo-mao {
-  transform-origin: 446px 512px;
-  animation: bardo-dedilha 0.7s ease-in-out infinite;
-}
-.bardo-olho {
-  animation: bardo-pisca 3.4s linear infinite;
-}
-.bardo-nota1,
-.bardo-nota2,
-.bardo-nota3 {
-  animation: bardo-nota 2.4s ease-out infinite;
-}
-.bardo-nota2 {
-  animation-delay: -0.8s;
-}
-.bardo-nota3 {
-  animation-delay: -1.6s;
-}
-@keyframes bardo-respira {
-  50% {
-    transform: scale(1.005, 1.012);
-  }
-}
-@keyframes bardo-olha {
-  0%,
-  100% {
-    transform: rotate(-1.5deg);
-  }
-  50% {
-    transform: rotate(2.5deg);
-  }
-}
-@keyframes bardo-pena {
-  0%,
-  100% {
-    transform: rotate(-4deg);
-  }
-  50% {
-    transform: rotate(5deg);
-  }
-}
-@keyframes bardo-dedilha {
-  0%,
-  100% {
-    transform: rotate(-3deg);
-  }
-  50% {
-    transform: rotate(4deg);
-  }
-}
-@keyframes bardo-pisca {
-  0%,
-  93%,
-  100% {
-    transform: scaleY(1);
-  }
-  96% {
-    transform: scaleY(0.12);
-  }
-}
-@keyframes bardo-nota {
-  0% {
-    opacity: 0;
-    transform: translate(-30px, 40px);
-  }
-  25%,
-  60% {
-    opacity: 1;
-  }
-  100% {
-    opacity: 0;
-    transform: translate(40px, -110px);
-  }
-}
-
-/* Suspense: toca cada vez mais rápido e balança a cabeça no ritmo. */
-.bardo-tambores .bardo-mao {
-  animation-duration: 0.18s;
-}
-.bardo-tambores .bardo-cabeca {
-  animation: bardo-ritmo 0.36s ease-in-out infinite;
-}
-@keyframes bardo-ritmo {
-  50% {
-    transform: translateY(4px) rotate(3deg);
-  }
-}
-
-/* Nota boa: gingado de um lado para o outro. */
-.bardo-bom .bardo-todo {
-  animation: bardo-ginga 1.4s ease-in-out infinite;
-}
-@keyframes bardo-ginga {
-  0%,
-  100% {
-    transform: rotate(-2.5deg);
-  }
-  50% {
-    transform: rotate(2.5deg);
-  }
-}
-
-/* Lenda: pula, a sombra encolhe junto e tudo brilha. */
-.bardo-lenda .bardo-todo {
-  animation: bardo-pula 0.6s cubic-bezier(0.3, 0, 0.5, 1) infinite alternate;
-}
-.bardo-lenda .bardo-sombra {
-  transform-origin: 475px 932px;
-  animation: bardo-sombra 0.6s cubic-bezier(0.3, 0, 0.5, 1) infinite alternate;
-}
-.bardo-lenda .bardo-mao {
-  animation-duration: 0.3s;
-}
-.bardo-lenda .bardo-cabeca {
-  animation-duration: 1.2s;
-}
-.bardo-faiscas {
-  animation: bardo-brilha 0.7s ease-in-out infinite;
-}
-@keyframes bardo-pula {
-  from {
-    transform: scale(1.03, 0.96);
-  }
-  30% {
-    transform: scale(1);
-  }
-  to {
-    transform: translateY(-46px) rotate(2deg);
-  }
-}
-@keyframes bardo-sombra {
-  to {
-    opacity: 0.18;
-    transform: scale(0.75);
-  }
-}
-@keyframes bardo-brilha {
-  50% {
-    opacity: 0.35;
-  }
-}
-
-/* Nota média: cabeça de um lado para o outro, dedilhado sem vontade. */
-.bardo-medio .bardo-mao {
-  animation-duration: 1.6s;
-}
-.bardo-medio .bardo-cabeca {
-  animation: bardo-duvida 2.4s ease-in-out infinite;
-}
-@keyframes bardo-duvida {
-  0%,
-  100% {
-    transform: rotate(-4deg);
-  }
-  50% {
-    transform: rotate(5deg);
-  }
-}
-
-/* Nota ruim: a corda arrebentou, a cabeça nega e a gota escorre. */
-.bardo-ruim .bardo-mao {
-  animation: none;
-}
-.bardo-ruim .bardo-cabeca {
-  animation: bardo-nega 0.5s ease-in-out infinite;
-}
-.bardo-cordas {
-  transform-origin: 600px 440px;
-  animation: bardo-dedilha 0.4s ease-in-out infinite;
-}
-.bardo-gota {
-  animation: bardo-gota 1.6s ease-in infinite;
-}
-@keyframes bardo-nega {
-  0%,
-  100% {
-    transform: translate(-4px, 3px) rotate(-3deg);
-  }
-  50% {
-    transform: translate(4px, 3px) rotate(3deg);
-  }
-}
-@keyframes bardo-gota {
-  0% {
-    opacity: 0;
-    transform: translateY(-8px);
-  }
-  30% {
-    opacity: 1;
-  }
-  100% {
-    opacity: 0;
-    transform: translateY(70px);
-  }
-}
-
-/* Sem ouvido: cochila em pé. */
-.bardo-surdo .bardo-mao {
-  animation: none;
-}
-.bardo-surdo .bardo-cabeca {
-  animation: bardo-cochila 3.6s ease-in-out infinite;
-}
-.bardo-sono text {
-  animation: bardo-brilha 2.4s ease-in-out infinite;
-}
-.bardo-sono text:nth-child(2) {
-  animation-delay: 0.4s;
-}
-.bardo-sono text:nth-child(3) {
-  animation-delay: 0.8s;
-}
-@keyframes bardo-cochila {
-  0%,
-  100% {
-    transform: rotate(3deg);
-  }
-  65% {
-    transform: translateY(5px) rotate(8deg);
-  }
-}
 .tv-tambores {
   animation: tv-treme 0.16s linear infinite;
 }
@@ -851,10 +606,180 @@
   color: #f6c879;
 }
 
+/* Ranking animado: o bardo apresenta e o pódio sobe do terceiro ao primeiro lugar. */
+.tv-podio-cena {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: space-between;
+  height: 100%;
+  text-align: center;
+}
+/* As moedas caem por trás de tudo, para não tapar nomes e notas. */
+.tv-podio-cena > :not(.tv-podio-moedas) {
+  position: relative;
+}
+.tv-podio-corpo {
+  display: flex;
+  align-items: flex-end;
+  justify-content: center;
+}
+.tv-podio-corpo > * + * {
+  margin-left: calc(var(--u) * 2);
+}
+.tv-podio-cena .tv-titulo {
+  max-width: none;
+  font-size: calc(var(--u) * 3.6);
+}
+.tv-podio-frase {
+  min-height: calc(var(--u) * 3);
+  color: #f6c879;
+  font-size: calc(var(--u) * 2);
+  font-weight: 700;
+}
+.tv-podio {
+  display: flex;
+  align-items: flex-end;
+}
+.tv-podio > div {
+  width: calc(var(--u) * 13.6);
+  margin: 0 calc(var(--u) * 0.4);
+}
+.tv-podio-quem {
+  opacity: 0;
+  animation: tv-podio-chega 0.6s cubic-bezier(0.2, 1.6, 0.4, 1) both;
+}
+.tv-podio-nome {
+  overflow: hidden;
+  padding: calc(var(--u) * 0.5) 0;
+  font-size: calc(var(--u) * 1.8);
+  font-weight: 800;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.tv-podio-degrau {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  border: calc(var(--u) * 0.2) solid #5d3516;
+  border-bottom: 0;
+  border-radius: calc(var(--u) * 0.6) calc(var(--u) * 0.6) 0 0;
+  background: linear-gradient(#a8672f, #6b3d1a);
+  color: #fff3d6;
+  transform-origin: bottom;
+  animation: tv-podio-sobe 0.7s cubic-bezier(0.2, 1.3, 0.4, 1) both;
+}
+.tv-podio-degrau b {
+  font-family: var(--font-titulo), Georgia, serif;
+  font-size: calc(var(--u) * 4.4);
+  line-height: 1;
+}
+.tv-podio-degrau span {
+  font-size: calc(var(--u) * 1.5);
+  font-weight: 700;
+}
+.tv-podio-1 .tv-podio-degrau {
+  height: calc(var(--u) * 17);
+  background: linear-gradient(#f2b94f, #a8671d);
+  color: #2a1608;
+}
+.tv-podio-2 .tv-podio-degrau {
+  height: calc(var(--u) * 12.5);
+  background: linear-gradient(#cfc8bb, #7d756a);
+  color: #231d17;
+}
+.tv-podio-3 .tv-podio-degrau {
+  height: calc(var(--u) * 9);
+}
+.tv-podio-3 .tv-podio-degrau {
+  animation-delay: 0.8s;
+}
+.tv-podio-3 .tv-podio-quem {
+  animation-delay: 1.4s;
+}
+.tv-podio-2 .tv-podio-degrau {
+  animation-delay: 2.2s;
+}
+.tv-podio-2 .tv-podio-quem {
+  animation-delay: 2.8s;
+}
+.tv-podio-1 .tv-podio-degrau {
+  animation-delay: 3.8s;
+}
+.tv-podio-1 .tv-podio-quem {
+  animation-delay: 4.4s;
+}
+.tv-podio-coroa {
+  display: block;
+  font-size: calc(var(--u) * 3.4);
+  line-height: 1;
+  animation: tv-podio-coroa 1.2s ease-in-out infinite;
+}
+.tv-podio-resto {
+  width: calc(var(--u) * 22);
+  min-width: 0;
+  padding: calc(var(--u) * 1.2);
+  opacity: 0;
+  animation: tv-podio-chega 0.6s ease-out 5.2s both;
+}
+.tv-podio-moedas {
+  position: absolute;
+  top: 0;
+  right: 0;
+  bottom: 0;
+  left: 0;
+  overflow: hidden;
+  pointer-events: none;
+}
+.tv-podio-moedas span {
+  position: absolute;
+  top: calc(var(--u) * -5);
+  font-size: calc(var(--u) * 2.4);
+  animation: tv-podio-cai 3.4s linear infinite both;
+}
+@keyframes tv-podio-sobe {
+  from {
+    transform: scaleY(0);
+  }
+}
+@keyframes tv-podio-chega {
+  from {
+    opacity: 0;
+    transform: translateY(calc(var(--u) * -5));
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+@keyframes tv-podio-coroa {
+  0%,
+  100% {
+    transform: rotate(-10deg);
+  }
+  50% {
+    transform: translateY(calc(var(--u) * -0.6)) rotate(10deg);
+  }
+}
+@keyframes tv-podio-cai {
+  to {
+    transform: translateY(calc(var(--u) * 66)) rotate(540deg);
+  }
+}
+
 @media (prefers-reduced-motion: reduce) {
   .tv-raiz *,
   .tv-raiz *::before {
     animation: none !important;
+  }
+  .tv-podio-quem,
+  .tv-podio-resto {
+    opacity: 1;
+  }
+  .tv-podio-moedas {
+    display: none;
   }
   /* Sem movimento, a reação aparece parada na cortina. */
   .tv-voo {

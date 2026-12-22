@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 
-import { fraseDoRobo, FRASES_DO_VEREDITO, lerLeva, ranking, reacoesLiberadas } from "./plateia";
+import { bardoNoCelular, fraseDoRobo, FRASES_DO_VEREDITO, lerLeva, ranking, reacoesLiberadas } from "./plateia";
 import type { Pedido } from "./regras";
 import { alturaDe, captacaoDe, type Instante, nivelDoSom, notaDoRobo, ouvidoDaVez, PISO, POR_SEGUNDO, SOM_FRACO, volumeDe } from "./robo";
 
@@ -163,6 +163,16 @@ describe("plateia", () => {
     const todas = Object.values(FRASES_DO_VEREDITO).flat();
     expect(new Set(todas).size).toBe(todas.length);
     expect(todas.filter((f) => f.length > 64)).toEqual([]);
+  });
+
+  it("o bardo do celular dorme sem noite, faz suspense antes da nota e reage a ela", () => {
+    const noite = (status: string, final?: number) =>
+      ({ atual: { status, cantores: [{ nome: "Bia" }], nota: final == null ? null : { final } } }) as unknown as Parameters<typeof bardoNoCelular>[0];
+    expect(bardoNoCelular(null).humor).toBe("surdo");
+    expect(bardoNoCelular({ atual: null }).humor).toBe("bom");
+    expect(bardoNoCelular(noite("chamando")).fala).toContain("Bia");
+    expect(bardoNoCelular(noite("veredito")).humor).toBe("tambores");
+    expect([95, 75, 50, 10].map((n) => bardoNoCelular(noite("veredito", n)).humor)).toEqual(["lenda", "bom", "medio", "ruim"]);
   });
 
   it("ranking guarda a melhor nota de cada um e ignora música sem nota", () => {

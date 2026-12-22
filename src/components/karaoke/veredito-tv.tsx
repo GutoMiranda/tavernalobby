@@ -7,12 +7,15 @@ import { type Noite, nomesDosCantores, type Pedido } from "@/lib/karaoke/regras"
 
 import { humorDaNota, Jurado } from "./jurado-tv";
 
-export function ListaRanking({ colocados, destaque }: { colocados: Colocado[]; destaque?: string }) {
+/** Segundos que a nota fica na tela. O banco usa o mesmo valor (migração 41). */
+const NOTA_NA_TELA = 15;
+
+export function ListaRanking({ colocados, destaque, inicio = 1 }: { colocados: Colocado[]; destaque?: string; inicio?: number }) {
   return (
     <ol className="tv-ranking">
       {colocados.map((c, i) => (
         <li key={c.chave} className={c.pedido.id === destaque ? "tv-ranking-novo" : ""}>
-          <span>{i + 1}º</span>
+          <span>{i + inicio}º</span>
           <b>{c.nome}</b>
           <span className="tv-ranking-nota">{c.nota}</span>
         </li>
@@ -35,7 +38,7 @@ type Props = {
 export function Veredito({ pedido, noite, restante, tomates, rosto, onVirou, onSeguir }: Props) {
   const nota = pedido.nota;
   // Fim do suspense ou do veredito: pergunta na hora, sem esperar a próxima consulta.
-  const virou = restante != null && (restante === 0 || (!nota && restante <= 10));
+  const virou = restante != null && (restante === 0 || (!nota && restante <= NOTA_NA_TELA));
   useEffect(() => {
     if (!virou) return;
     const t = setTimeout(onVirou, 250);
@@ -50,7 +53,7 @@ export function Veredito({ pedido, noite, restante, tomates, rosto, onVirou, onS
         <p className="tv-texto">
           Última chance: <b>gostei</b> ou <b>não gostei</b>, no celular.
         </p>
-        <p className="tv-contagem">{Math.max(0, (restante ?? 10) - 10) || "…"}</p>
+        <p className="tv-contagem">{Math.max(0, (restante ?? 0) - NOTA_NA_TELA) || "…"}</p>
       </section>
     );
   }

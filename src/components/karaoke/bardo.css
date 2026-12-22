@@ -1,0 +1,254 @@
+/*
+ * Bardo do karaokê, na TV e no celular. Fora do Tailwind, para navegadores de TV antigos. O tamanho vem de --u,
+ * e as origens são medidas da arte: pescoço, encaixe da pena e pulso.
+ */
+.bardo {
+  display: block;
+  flex-shrink: 0;
+  width: calc(var(--u) * 20);
+  height: calc(var(--u) * 26);
+  overflow: visible;
+}
+.bardo-grande {
+  width: calc(var(--u) * 24);
+  height: calc(var(--u) * 31.2);
+}
+.bardo-todo {
+  transform-origin: 475px 930px;
+  animation: bardo-respira 3s ease-in-out infinite;
+}
+.bardo-cabeca {
+  transform-origin: 505px 322px;
+  animation: bardo-olha 4s ease-in-out infinite;
+}
+.bardo-pena {
+  transform-origin: 422px 165px;
+  animation: bardo-pena 1.8s ease-in-out infinite;
+}
+.bardo-mao {
+  transform-origin: 446px 512px;
+  animation: bardo-dedilha 0.7s ease-in-out infinite;
+}
+.bardo-olho {
+  animation: bardo-pisca 3.4s linear infinite;
+}
+.bardo-nota1,
+.bardo-nota2,
+.bardo-nota3 {
+  animation: bardo-nota 2.4s ease-out infinite;
+}
+.bardo-nota2 {
+  animation-delay: -0.8s;
+}
+.bardo-nota3 {
+  animation-delay: -1.6s;
+}
+@keyframes bardo-respira {
+  50% {
+    transform: scale(1.005, 1.012);
+  }
+}
+@keyframes bardo-olha {
+  0%,
+  100% {
+    transform: rotate(-1.5deg);
+  }
+  50% {
+    transform: rotate(2.5deg);
+  }
+}
+@keyframes bardo-pena {
+  0%,
+  100% {
+    transform: rotate(-4deg);
+  }
+  50% {
+    transform: rotate(5deg);
+  }
+}
+@keyframes bardo-dedilha {
+  0%,
+  100% {
+    transform: rotate(-3deg);
+  }
+  50% {
+    transform: rotate(4deg);
+  }
+}
+@keyframes bardo-pisca {
+  0%,
+  93%,
+  100% {
+    transform: scaleY(1);
+  }
+  96% {
+    transform: scaleY(0.12);
+  }
+}
+@keyframes bardo-nota {
+  0% {
+    opacity: 0;
+    transform: translate(-30px, 40px);
+  }
+  25%,
+  60% {
+    opacity: 1;
+  }
+  100% {
+    opacity: 0;
+    transform: translate(40px, -110px);
+  }
+}
+
+/* Suspense: toca cada vez mais rápido e balança a cabeça no ritmo. */
+.bardo-tambores .bardo-mao {
+  animation-duration: 0.18s;
+}
+.bardo-tambores .bardo-cabeca {
+  animation: bardo-ritmo 0.36s ease-in-out infinite;
+}
+@keyframes bardo-ritmo {
+  50% {
+    transform: translateY(4px) rotate(3deg);
+  }
+}
+
+/* Nota boa: gingado de um lado para o outro. */
+.bardo-bom .bardo-todo {
+  animation: bardo-ginga 1.4s ease-in-out infinite;
+}
+@keyframes bardo-ginga {
+  0%,
+  100% {
+    transform: rotate(-2.5deg);
+  }
+  50% {
+    transform: rotate(2.5deg);
+  }
+}
+
+/* Lenda: pula, a sombra encolhe junto e tudo brilha. */
+.bardo-lenda .bardo-todo {
+  animation: bardo-pula 0.6s cubic-bezier(0.3, 0, 0.5, 1) infinite alternate;
+}
+.bardo-lenda .bardo-sombra {
+  transform-origin: 475px 932px;
+  animation: bardo-sombra 0.6s cubic-bezier(0.3, 0, 0.5, 1) infinite alternate;
+}
+.bardo-lenda .bardo-mao {
+  animation-duration: 0.3s;
+}
+.bardo-lenda .bardo-cabeca {
+  animation-duration: 1.2s;
+}
+.bardo-faiscas {
+  animation: bardo-brilha 0.7s ease-in-out infinite;
+}
+@keyframes bardo-pula {
+  from {
+    transform: scale(1.03, 0.96);
+  }
+  30% {
+    transform: scale(1);
+  }
+  to {
+    transform: translateY(-46px) rotate(2deg);
+  }
+}
+@keyframes bardo-sombra {
+  to {
+    opacity: 0.18;
+    transform: scale(0.75);
+  }
+}
+@keyframes bardo-brilha {
+  50% {
+    opacity: 0.35;
+  }
+}
+
+/* Nota média: cabeça de um lado para o outro, dedilhado sem vontade. */
+.bardo-medio .bardo-mao {
+  animation-duration: 1.6s;
+}
+.bardo-medio .bardo-cabeca {
+  animation: bardo-duvida 2.4s ease-in-out infinite;
+}
+@keyframes bardo-duvida {
+  0%,
+  100% {
+    transform: rotate(-4deg);
+  }
+  50% {
+    transform: rotate(5deg);
+  }
+}
+
+/* Nota ruim: a corda arrebentou, a cabeça nega e a gota escorre. */
+.bardo-ruim .bardo-mao {
+  animation: none;
+}
+.bardo-ruim .bardo-cabeca {
+  animation: bardo-nega 0.5s ease-in-out infinite;
+}
+.bardo-cordas {
+  transform-origin: 600px 440px;
+  animation: bardo-dedilha 0.4s ease-in-out infinite;
+}
+.bardo-gota {
+  animation: bardo-gota 1.6s ease-in infinite;
+}
+@keyframes bardo-nega {
+  0%,
+  100% {
+    transform: translate(-4px, 3px) rotate(-3deg);
+  }
+  50% {
+    transform: translate(4px, 3px) rotate(3deg);
+  }
+}
+@keyframes bardo-gota {
+  0% {
+    opacity: 0;
+    transform: translateY(-8px);
+  }
+  30% {
+    opacity: 1;
+  }
+  100% {
+    opacity: 0;
+    transform: translateY(70px);
+  }
+}
+
+/* Sem ouvido: cochila em pé. */
+.bardo-surdo .bardo-mao {
+  animation: none;
+}
+.bardo-surdo .bardo-cabeca {
+  animation: bardo-cochila 3.6s ease-in-out infinite;
+}
+.bardo-sono text {
+  animation: bardo-brilha 2.4s ease-in-out infinite;
+}
+.bardo-sono text:nth-child(2) {
+  animation-delay: 0.4s;
+}
+.bardo-sono text:nth-child(3) {
+  animation-delay: 0.8s;
+}
+@keyframes bardo-cochila {
+  0%,
+  100% {
+    transform: rotate(3deg);
+  }
+  65% {
+    transform: translateY(5px) rotate(8deg);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .bardo * {
+    animation: none !important;
+  }
+}
