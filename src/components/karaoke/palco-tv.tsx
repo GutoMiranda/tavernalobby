@@ -16,6 +16,7 @@ import {
 import { volumeDaTv } from "@/lib/karaoke/voz";
 
 import { useCanalDaNoite } from "./canal";
+import { MedidorNaTv } from "./medidor";
 import { useMicrofonesTv } from "./microfones-tv";
 import { Qr } from "./qr";
 import { Manchas, type Plateia, useReacoes, Voando } from "./reacoes-tv";
@@ -175,7 +176,8 @@ export function PalcoTv() {
   const aviso = situacao === "terminou" || situacao === "problema" ? situacao : null;
   const cantandoId = cantando?.id;
   const posicao = useRef<(() => number | null) | null>(null);
-  const microfones = useMicrofonesTv(aberta ? noite?.canal : null, cantandoId ?? null, posicao);
+  const som = useRef<((corpo: unknown) => void) | null>(null);
+  const microfones = useMicrofonesTv(aberta ? noite?.canal : null, cantandoId ?? null, posicao, som);
   useEffect(() => {
     if (!aviso || !cantandoId) return;
     avisar(aviso, cantandoId);
@@ -200,6 +202,7 @@ export function PalcoTv() {
           pedido={atual}
           proximo={estado.noite.fila.find((p) => !p.problema)}
           ouvido={estado.noite.ouvido ?? null}
+          som={som}
           onComecar={() => avisar("comecar", atual.id)}
           onVirou={atualizar}
         />
@@ -221,6 +224,7 @@ export function PalcoTv() {
           plateia={plateia}
           situacao={situacao}
           microfones={microfones.map((m) => m.nome)}
+          som={som}
           onEmpurrar={() => setEmpurrao((n) => n + 1)}
         />
       )}
@@ -307,16 +311,21 @@ function Rosto({ pedido, tamanho, plateia }: { pedido: Pedido; tamanho: number; 
   );
 }
 
+/** Por onde o medidor recebe o som captado pelos celulares. */
+type SomDaTv = React.RefObject<((corpo: unknown) => void) | null>;
+
 function Convocacao({
   pedido,
   proximo,
   ouvido,
+  som,
   onComecar,
   onVirou,
 }: {
   pedido: Pedido;
   proximo?: Pedido;
   ouvido: string | null;
+  som: SomDaTv;
   onComecar: () => void;
   onVirou: () => void;
 }) {
@@ -355,11 +364,10 @@ function Convocacao({
           </p>
         </>
       )}
-      <p className="tv-miudo">
-        {ouvido
-          ? `O robô ouve pelo celular de ${ouvido}. Deixe-o perto de quem canta.`
-          : "O robô vai ouvir pelo celular de quem canta. Se ele pedir o microfone, toque em Permitir."}
-      </p>
+      <MedidorNaTv som={som} />
+      {!ouvido && (
+        <p className="tv-miudo">O robô vai ouvir pelo celular de quem canta. Se ele pedir o microfone, toque em Permitir.</p>
+      )}
       {proximo && (
         <p className="tv-miudo">
           Depois: {nomesDosCantores(proximo.cantores)} · {proximo.titulo}
@@ -407,6 +415,7 @@ function Cantando({
   plateia,
   situacao,
   microfones,
+  som,
   onEmpurrar,
 }: {
   pedido: Pedido;
@@ -415,6 +424,7 @@ function Cantando({
   plateia: Plateia;
   situacao: EstadoVideo["situacao"];
   microfones: string[];
+  som: SomDaTv;
   onEmpurrar: () => void;
 }) {
   const proximo = noite.fila.find((p) => !p.problema);
@@ -469,6 +479,7 @@ function Cantando({
             Tocar
           </button>
         )}
+        {!segurou && !noite.pausada && <MedidorNaTv som={som} />}
       </div>
       <div className="tv-placa">
         <div>

@@ -7,7 +7,9 @@ import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { type Noite, nomesDosCantores } from "@/lib/karaoke/regras";
 
+import { useCanalDoPalco } from "./canal";
 import { manterAcordado, useJulgar, useNoiteViva } from "./julgar";
+import { MedidorDeSom, useMandarSom } from "./medidor";
 
 /** O microfone deste celular vira o ouvido do robô. A análise é feita aqui: só a nota vai para o banco. */
 export function OuvidoRobo({ noiteInicial }: { noiteInicial: Noite | null }) {
@@ -26,6 +28,8 @@ export function OuvidoRobo({ noiteInicial }: { noiteInicial: Noite | null }) {
   }, []);
   const { volume, iniciar, parar } = useJulgar(viva, fecharSom);
   useEffect(() => () => desligarSom.current?.(), []);
+  const enviar = useCanalDoPalco(ligado ? noite?.canal : null, {});
+  useMandarSom(enviar, ligado && !!noite?.atual, volume);
 
   async function ligar() {
     setErro("");
@@ -90,18 +94,7 @@ export function OuvidoRobo({ noiteInicial }: { noiteInicial: Noite | null }) {
           </CardDescription>
         </CardHeader>
         <CardContent className="flex flex-col gap-4">
-          {ligado && (
-            <div
-              role="meter"
-              aria-label="Volume ouvido"
-              aria-valuemin={0}
-              aria-valuemax={100}
-              aria-valuenow={Math.round(Math.min(1, volume * 4) * 100)}
-              className="h-6 overflow-hidden rounded-full border border-border bg-surface"
-            >
-              <div className="h-full bg-gold transition-[width] duration-150" style={{ width: `${Math.min(1, volume * 4) * 100}%` }} />
-            </div>
-          )}
+          {ligado && <MedidorDeSom volume={volume} />}
           <ul className="flex list-disc flex-col gap-1 pl-5 text-sm">
             <li>Ponha o celular a um ou dois palmos de quem canta e longe da caixa de som.</li>
             <li>Não troque de aplicativo nem apague a tela.</li>

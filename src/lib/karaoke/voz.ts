@@ -174,3 +174,13 @@ export function volumeDaTv(microfones: Pick<Ola, "saida" | "tocando" | "guia">[]
   if (!comMusica.length) return 100;
   return comMusica.some((m) => m.guia) ? VOLUME_GUIA : 0;
 }
+
+/** Altura do som captado por um celular, para o medidor da TV. */
+export type Som = { id: string; nivel: number };
+
+export function lerSom(corpo: unknown): Som | null {
+  const c = corpo as Partial<Som> | null;
+  if (typeof c?.id !== "string" || !c.id || c.id.length > 40) return null;
+  if (typeof c.nivel !== "number" || !(c.nivel >= 0 && c.nivel <= 1)) return null;
+  return { id: c.id, nivel: c.nivel };
+}

@@ -21,6 +21,7 @@ import {
 
 import { useCanalDoPalco } from "./canal";
 import { manterAcordado, useJulgar, useNoiteViva } from "./julgar";
+import { MedidorDeSom, useMandarSom } from "./medidor";
 import { MusicaDoCelular } from "./musica-do-celular";
 import { oferecerVoz } from "./voz-pela-rede";
 
@@ -114,6 +115,8 @@ export function MicrofoneCelular({ noiteInicial, nome }: { noiteInicial: Noite |
       if (c?.id === eu.current) responder.current?.(c);
     },
   });
+
+  useMandarSom(enviar, aberto && !!noite?.atual, volume);
 
   const fechar = useCallback(() => {
     parar();
@@ -251,7 +254,6 @@ export function MicrofoneCelular({ noiteInicial, nome }: { noiteInicial: Noite |
   // A saída do aparelho vem do navegador; o que sobra do atraso medido é do microfone.
   const doMicrofone =
     atraso == null ? ATRASO_MICROFONE : Math.min(150, Math.max(20, atraso - (mesa.current?.contexto.outputLatency ?? 0) * 1000));
-  const nivel = Math.round(Math.min(1, volume * 4) * 100);
 
   return (
     <div className="mx-auto flex w-full max-w-xl flex-col gap-6">
@@ -307,16 +309,7 @@ export function MicrofoneCelular({ noiteInicial, nome }: { noiteInicial: Noite |
 
           {aberto && (
             <>
-              <div
-                role="meter"
-                aria-label="Volume da sua voz"
-                aria-valuemin={0}
-                aria-valuemax={100}
-                aria-valuenow={nivel}
-                className="h-5 overflow-hidden rounded-full border border-border bg-surface"
-              >
-                <div className="h-full bg-gold transition-[width] duration-150" style={{ width: `${nivel}%` }} />
-              </div>
+              {!mudo && <MedidorDeSom volume={volume} />}
               <Button
                 size="lg"
                 className="min-h-16 text-lg"
