@@ -6,10 +6,12 @@ import { useCallback, useEffect, useRef, useState } from "react";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import type { Noite } from "@/lib/karaoke/regras";
-import { ouvidoDaVez, SOM_FRACO } from "@/lib/karaoke/robo";
+import { ouvidoDaVez } from "@/lib/karaoke/robo";
 import { createClient } from "@/lib/supabase/client";
 
+import { useCanalDoPalco } from "./canal";
 import { manterAcordado, useJulgar } from "./julgar";
+import { MedidorDeSom, useMandarSom } from "./medidor";
 
 /** O navegador já deixou este site usar o microfone? Se ele não souber dizer, considera que vai perguntar. */
 async function permissao(): Promise<PermissionState> {
@@ -35,7 +37,6 @@ export function RoboAtento({ noite, euId, onMudou }: { noite: Noite; euId: strin
 
   const [ligado, setLigado] = useState(false);
   const [bloqueado, setBloqueado] = useState(false);
-  const [fraco, setFraco] = useState(false);
   /** Música em que a pessoa mandou parar: não liga de novo até a próxima. */
   const [dispensada, setDispensada] = useState<string | null>(null);
   const abrindo = useRef(false);
@@ -46,7 +47,6 @@ export function RoboAtento({ noite, euId, onMudou }: { noite: Noite; euId: strin
     desligarSom.current?.();
     desligarSom.current = null;
     setLigado(false);
-    setFraco(false);
   }, []);
   const { volume, iniciar, parar } = useJulgar({ supabase, noiteRef }, fecharSom);
 
@@ -144,23 +144,26 @@ export function RoboAtento({ noite, euId, onMudou }: { noite: Noite; euId: strin
     };
   }, [supabase]);
 
-  // Pouco som por alguns segundos seguidos: avisa, mas continua julgando.
-  const cantando = atual?.status === "cantando" && !noite.pausada;
-  const pico = useRef(0);
-  useEffect(() => {
-    pico.current = Math.max(pico.current, volume);
-  }, [volume]);
-  useEffect(() => {
-    if (!ligado || !cantando) return setFraco(false);
-    pico.current = 0;
-    const t = setInterval(() => {
-      setFraco(pico.current < SOM_FRACO);
-      pico.current = 0;
-    }, 8000);
-    return () => clearInterval(t);
-  }, [ligado, cantando]);
+  const cantando = atual?.status === "cantando";
+  const enviar = useCanalDoPalco(ligado ? noite.canal : null, {});
+  useMandarSom(enviar, ligado, volume);
 
-  const nivel = Math.round(Math.min(1, volume * 4) * 100);
+  // Sem música no palco, basta um lembrete curto.
+  if (!ligado && !atual && !bloqueado) {
+    return (
+      <p className="flex items-start gap-2 text-sm text-muted-foreground">
+        <Ear className="mt-0.5 size-4 shrink-0 text-gold" aria-hidden />
+        <span>
+          <b className="text-gold">Robô da taverna · jurado</b> sempre ativo: toda música vale nota, ouvida pelo celular de quem canta.{" "}
+          {!noite.ouvido && (
+            <a href="/karaoke/ouvido" className="font-bold text-gold underline underline-offset-4">
+              Deixar este celular fixo perto do palco
+            </a>
+          )}
+        </span>
+      </p>
+    );
+  }
   return (
     <Card className="gap-3" moldura={ligado ? "verde" : undefined}>
       <CardHeader>
@@ -169,29 +172,16 @@ export function RoboAtento({ noite, euId, onMudou }: { noite: Noite; euId: strin
         </CardTitle>
         <CardDescription role="status">
           {ligado
-            ? fraco
-              ? "Está chegando pouco som. A nota sai assim mesmo; mais perto de quem canta, ela fica mais justa."
-              : "Deixe esta tela aberta até o fim da música. O áudio não é gravado nem enviado, só a nota."
+            ? "Deixe esta tela aberta até o fim da música. O áudio não é gravado nem enviado. A nota só aparece no final."
             : noite.ouvido
               ? `Ouvindo pelo celular de ${noite.ouvido}. Toda música vale nota.`
-              : cantando
+              : cantando && !noite.pausada
                 ? "Procurando um celular para ouvir. Vale o de quem canta, com esta página aberta."
                 : "Sempre ativo: toda música vale nota, ouvida pelo celular de quem canta. Mesmo longe ou com pouco som, ele julga."}
         </CardDescription>
       </CardHeader>
       <CardContent className="flex flex-col gap-3">
-        {ligado && (
-          <div
-            role="meter"
-            aria-label="Volume ouvido"
-            aria-valuemin={0}
-            aria-valuemax={100}
-            aria-valuenow={nivel}
-            className="h-3 overflow-hidden rounded-full border border-border bg-surface"
-          >
-            <div className="h-full bg-gold transition-[width] duration-150" style={{ width: `${nivel}%` }} />
-          </div>
-        )}
+        {ligado && <MedidorDeSom volume={volume} />}
         {bloqueado && !ligado && (
           <p role="alert" className="text-sm font-semibold text-alert">
             O microfone está bloqueado neste celular. Toque no cadeado ao lado do endereço do site, libere o microfone e recarregue a página.

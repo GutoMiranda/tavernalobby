@@ -9,6 +9,7 @@ import {
   diferencaDoRelogio,
   lerOla,
   lerPosicao,
+  lerSom,
   pareceMicrofonia,
   Ritmo,
   segundoDaTv,
@@ -105,5 +106,13 @@ describe("mensagens e volume da TV", () => {
     expect(volumeDaTv([{ ...m, saida: "voz_na_caixa" }])).toBe(100);
     expect(volumeDaTv([m])).toBe(0);
     expect(volumeDaTv([{ ...m, guia: true }])).toBe(18);
+  });
+});
+
+describe("lerSom", () => {
+  it("aceita só um número de 0 a 1 com identificação curta", () => {
+    expect(lerSom({ id: "a", nivel: 0.4, extra: 1 })).toEqual({ id: "a", nivel: 0.4 });
+    for (const ruim of [null, {}, { id: "", nivel: 0 }, { id: "a", nivel: 2 }, { id: "a", nivel: NaN }, { id: "x".repeat(41), nivel: 0 }])
+      expect(lerSom(ruim)).toBeNull();
   });
 });

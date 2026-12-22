@@ -2,7 +2,7 @@ import { describe, expect, it } from "vitest";
 
 import { fraseDoRobo, lerLeva, ranking, reacoesLiberadas } from "./plateia";
 import type { Pedido } from "./regras";
-import { alturaDe, type Instante, notaDoRobo, ouvidoDaVez, PISO, POR_SEGUNDO, volumeDe } from "./robo";
+import { alturaDe, captacaoDe, type Instante, nivelDoSom, notaDoRobo, ouvidoDaVez, PISO, POR_SEGUNDO, SOM_FRACO, volumeDe } from "./robo";
 
 const TAXA = 48000;
 const tom = (hz: number, forca = 0.3) => Float32Array.from({ length: 2048 }, (_, i) => forca * Math.sin((2 * Math.PI * hz * i) / TAXA));
@@ -51,6 +51,15 @@ describe("notaDoRobo", () => {
     expect(pouco).toBeGreaterThan(PISO + 5);
     expect(pouco).toBeLessThan(muito);
     expect(muito).toBeLessThanOrEqual(100);
+  });
+});
+
+describe("medidor de som", () => {
+  it("a régua vai de 0 a 1 e separa captando, baixo e nada", () => {
+    expect(nivelDoSom(0)).toBe(0);
+    expect(nivelDoSom(1)).toBe(1);
+    expect(nivelDoSom(0.05)).toBeLessThan(nivelDoSom(0.2));
+    expect([0.2, SOM_FRACO, 0.006, 0.001, 0].map((v) => captacaoDe(nivelDoSom(v)))).toEqual(["captando", "captando", "baixo", "nada", "nada"]);
   });
 });
 

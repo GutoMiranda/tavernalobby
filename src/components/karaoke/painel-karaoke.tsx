@@ -254,6 +254,8 @@ export function PainelKaraoke({ euId, mestre, pessoas, noiteInicial, codigoTv, i
             fazer={fazer}
           />
 
+          <RoboAtento noite={noite} euId={euId} onMudou={ouvidoMudou} />
+
           {atual && (atual.status === "cantando" || atual.status === "veredito") && !canto(atual) && (
             <PlateiaNoCelular key={atual.id} noite={noite} pedido={atual} onVotou={atualizar} />
           )}
@@ -261,8 +263,6 @@ export function PainelKaraoke({ euId, mestre, pessoas, noiteInicial, codigoTv, i
           <Button size="lg" className="h-14 text-lg" data-acao-principal onClick={() => setAberto({ tipo: "pedir" })}>
             <Plus className="size-6" aria-hidden /> Pedir uma música
           </Button>
-
-          <RoboAtento noite={noite} euId={euId} onMudou={ouvidoMudou} />
 
           <Card>
             <CardHeader>

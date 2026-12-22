@@ -52,6 +52,16 @@ const entre01 = (v: number) => Math.min(1, Math.max(0, v));
 /** Abaixo deste volume, o celular está longe demais ou abafado. */
 export const SOM_FRACO = 0.012;
 
+/** Volume (0 a 1) numa régua de 0 a 1 parecida com o ouvido: som baixo também aparece na tela. */
+export const nivelDoSom = (volume: number) => (volume > 0 ? entre01((20 * Math.log10(volume) + 50) / 40) : 0);
+
+export type Captacao = "captando" | "baixo" | "nada";
+
+/** O que dizer na tela sobre o som mais alto dos últimos segundos. Não fala da nota: ela é surpresa. */
+export function captacaoDe(nivel: number): Captacao {
+  return nivel >= nivelDoSom(SOM_FRACO) ? "captando" : nivel >= 0.05 ? "baixo" : "nada";
+}
+
 /** Nota mínima de quem foi ouvido: som fraco ou distante não pode zerar ninguém (decisão 153). */
 export const PISO = 35;
 

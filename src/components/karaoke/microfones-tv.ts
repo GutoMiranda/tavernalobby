@@ -16,6 +16,7 @@ export function useMicrofonesTv(
   canal: string | null | undefined,
   pedido: string | null,
   posicao: RefObject<(() => number | null) | null>,
+  som: RefObject<((corpo: unknown) => void) | null>,
 ): Ola[] {
   const [lista, setLista] = useState<(Ola & { visto: number })[]>([]);
   const vozes = useRef(new Map<string, () => void>());
@@ -34,6 +35,7 @@ export function useMicrofonesTv(
         return outros.length >= MAXIMO ? l : [...outros, { ...o, visto: Date.now() }];
       });
     },
+    som: (corpo) => som.current?.(corpo),
     tchau: (corpo) => {
       const id = (corpo as { id?: unknown } | null)?.id;
       if (typeof id !== "string") return;

@@ -353,7 +353,7 @@
   border-radius: calc(var(--u) * 0.8);
   background: rgba(29, 22, 17, 0.92);
 }
-.tv-placa > div:not(.tv-qr) {
+.tv-placa > div:not(.tv-qr):not(.tv-som) {
   flex: 1;
   min-width: 0;
 }
@@ -394,6 +394,46 @@
   font-size: calc(var(--u) * 1.4);
 }
 
+/* Som captado pelo celular. As barras mudam duas vezes por segundo; a transição preenche o intervalo. */
+.tv-som {
+  display: inline-flex;
+  flex-shrink: 0;
+  align-items: center;
+  color: #a8dba0;
+  font-size: calc(var(--u) * 1.5);
+  font-weight: 800;
+  line-height: 1.2;
+}
+.tv-som-barras {
+  display: inline-flex;
+  align-items: center;
+  height: calc(var(--u) * 4);
+  margin-right: calc(var(--u) * 1);
+}
+.tv-som-barras i {
+  width: calc(var(--u) * 0.55);
+  height: 100%;
+  margin-right: calc(var(--u) * 0.3);
+  border-radius: calc(var(--u) * 0.3);
+  background: currentColor;
+  transition: transform 0.45s ease-out;
+}
+.tv-som-baixo {
+  color: #f6c879;
+}
+.tv-som-nada {
+  color: #ff9d85;
+}
+.tv-cantor .tv-som {
+  flex-direction: column;
+  width: calc(var(--u) * 13);
+  margin-left: calc(var(--u) * 1);
+  font-size: calc(var(--u) * 1.15);
+  text-align: center;
+}
+.tv-cantor .tv-som-barras {
+  margin: 0 0 calc(var(--u) * 0.5);
+}
 .tv-relogio {
   color: #cdb999;
   font-family: var(--font-titulo), Georgia, serif;
