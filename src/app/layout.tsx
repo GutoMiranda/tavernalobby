@@ -1,6 +1,6 @@
 import type { Metadata, Viewport } from "next";
 import Link from "next/link";
-import { Grenze, Nunito } from "next/font/google";
+import localFont from "next/font/local";
 
 import { DefsBrasoes } from "@/components/conquistas/brasao";
 import { FundoTaverna } from "@/components/fundo-taverna";
@@ -13,17 +13,22 @@ import { atributosEfeitos, EFEITOS_PADRAO } from "@/lib/efeitos";
 import "./globals.css";
 
 // Direção visual A · "Taverna à luz de vela": Grenze (letreiro de taverna) nos títulos, Nunito no texto.
-const grenze = Grenze({
+// Arquivos em src/fontes: baixá-las do Google a cada publicação derrubava a montagem de vez em quando (decisão 151).
+const grenze = localFont({
   variable: "--font-titulo",
-  subsets: ["latin"],
-  weight: ["500", "600", "700"],
+  src: [
+    { path: "../fontes/grenze-latin-500-normal.woff2", weight: "500" },
+    { path: "../fontes/grenze-latin-600-normal.woff2", weight: "600" },
+    { path: "../fontes/grenze-latin-700-normal.woff2", weight: "700" },
+  ],
   display: "swap",
+  adjustFontFallback: "Times New Roman",
 });
 
-const nunito = Nunito({
+const nunito = localFont({
   variable: "--font-texto",
-  subsets: ["latin"],
-  weight: ["400", "600", "700", "800"],
+  src: "../fontes/nunito-latin-wght-normal.woff2",
+  weight: "200 1000",
   display: "swap",
 });
 

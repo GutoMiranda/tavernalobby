@@ -15,8 +15,10 @@ test("o controle no celular exige login e guarda o código da TV para depois", a
 });
 
 test("a busca de músicas não responde a visitante", async ({ request }) => {
-  const r = await request.get("/api/karaoke/buscar?q=evidencias", { maxRedirects: 0 });
-  expect([307, 401]).toContain(r.status());
+  for (const rota of ["buscar", "sugestoes"]) {
+    const r = await request.get(`/api/karaoke/${rota}?q=evidencias`, { maxRedirects: 0 });
+    expect([307, 401]).toContain(r.status());
+  }
 });
 
 test("o ouvido do robô exige login, e só a página dele libera o microfone", async ({ page, request }) => {

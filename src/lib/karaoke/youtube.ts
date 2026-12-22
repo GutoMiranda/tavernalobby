@@ -2,10 +2,11 @@ import "server-only";
 
 import type { SupabaseClient } from "@supabase/supabase-js";
 
-import { chaveDaBusca, idDoYoutube, type Musica, segundosDaDuracao, semEntidades } from "./regras";
+import { chaveDaBusca, idDoYoutube, type Musica, ordenarVersoes, segundosDaDuracao, semEntidades, tipoDaVersao } from "./regras";
 
 const API = "https://www.googleapis.com/youtube/v3";
 const TRINTA_DIAS = 30 * 86_400_000;
+const MOSTRAR = 12;
 
 export type ResultadoBusca = { musicas: Musica[]; aviso?: string };
 
@@ -73,7 +74,7 @@ export async function buscarMusicas(texto: string, admin: SupabaseClient | null)
       .eq("query", busca)
       .gt("fetched_at", new Date(Date.now() - TRINTA_DIAS).toISOString())
       .maybeSingle<{ results: Musica[] }>();
-    if (data) return { musicas: data.results };
+    if (data) return { musicas: ordenarVersoes(data.results, busca).slice(0, MOSTRAR) };
   }
   if (!chave) return { musicas: [], aviso: SEM_CHAVE };
 
@@ -84,10 +85,10 @@ export async function buscarMusicas(texto: string, admin: SupabaseClient | null)
       type: "video",
       videoEmbeddable: "true",
       videoSyndicated: "true",
-      maxResults: "15",
+      maxResults: "25",
       relevanceLanguage: "pt",
       regionCode: "BR",
-      q: /karaok/.test(busca) ? busca : `${busca} karaoke`,
+      q: tipoDaVersao(busca) ? busca : `${busca} karaoke`,
     },
     chave,
   );
@@ -103,5 +104,22 @@ export async function buscarMusicas(texto: string, admin: SupabaseClient | null)
       .from("karaoke_searches")
       .upsert({ query: busca, results: musicas, fetched_at: new Date().toISOString() });
   }
-  return { musicas };
+  return { musicas: ordenarVersoes(musicas, busca).slice(0, MOSTRAR) };
+}
+
+/** Versões que alguém do grupo já achou e que combinam com o que está sendo digitado. Não gasta a cota do YouTube. */
+export async function jaEncontradas(texto: string, admin: SupabaseClient): Promise<Musica[]> {
+  // Só letras, números e espaços: "%" e "_" têm significado próprio no ilike.
+  const busca = chaveDaBusca(texto).replace(/[^a-z0-9 ]/g, " ").trim();
+  if (busca.length < 3) return [];
+  const { data } = await admin
+    .from("karaoke_searches")
+    .select("results")
+    .ilike("query", `%${busca.replace(/ +/g, "%")}%`)
+    .gt("fetched_at", new Date(Date.now() - TRINTA_DIAS).toISOString())
+    .order("fetched_at", { ascending: false })
+    .limit(3)
+    .returns<{ results: Musica[] }[]>();
+  const unicas = new Map((data ?? []).flatMap((d) => d.results).map((m) => [m.video_id, m]));
+  return ordenarVersoes([...unicas.values()], busca).slice(0, 3);
 }
