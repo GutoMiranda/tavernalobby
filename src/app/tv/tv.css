@@ -394,17 +394,6 @@
   font-size: calc(var(--u) * 1.4);
 }
 
-.tv-lista {
-  padding: 0;
-  list-style: none;
-  font-size: calc(var(--u) * 1.8);
-}
-.tv-lista li + li {
-  margin-top: 0.35em;
-}
-.tv-lista b {
-  color: #f6c879;
-}
 .tv-relogio {
   color: #cdb999;
   font-family: var(--font-titulo), Georgia, serif;

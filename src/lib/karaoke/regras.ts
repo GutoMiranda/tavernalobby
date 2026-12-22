@@ -148,7 +148,8 @@ export function ordenarVersoes(musicas: Musica[], texto: string): Musica[] {
     .map(({ m }) => m);
 }
 
-export type NomeSugerido = { titulo: string; artista: string };
+/** `capa` é a miniatura do disco, do Deezer. */
+export type NomeSugerido = { titulo: string; artista: string; capa?: string };
 
 /**
  * Nomes para completar o que a pessoa digita: sem "(Ao Vivo)" e afins, sem repetir, sem pot-pourri ("A / B") e
@@ -162,7 +163,7 @@ export function nomesSugeridos(faixas: NomeSugerido[], texto: string, limite = 6
     const chave = chaveDaBusca(`${titulo} ${f.artista}`);
     if (!titulo || !f.artista || titulo.includes(" / ") || /karaok|tribute|playback/.test(chave) || vistos.has(chave)) continue;
     vistos.add(chave);
-    nomes.push({ titulo, artista: f.artista });
+    nomes.push({ ...f, titulo });
   }
   const digitado = texto.trim().toLowerCase();
   // Sem acento digitado não dá para saber a preferência: vale a ordem do catálogo.

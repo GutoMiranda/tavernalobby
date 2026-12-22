@@ -88,3 +88,32 @@ export function useReagir(canal: string, pedido: string) {
     [canal, pedido],
   );
 }
+
+/**
+ * Canal do palco: só a TV e os celulares que estão de microfone. Leva "estou aqui", a posição da música, o acerto
+ * de relógio e o começo da ligação de voz. Nenhum áudio passa por ele, e nada é guardado.
+ */
+export function useCanalDoPalco(canal: string | null | undefined, ouvintes: Record<string, (corpo: unknown) => void>) {
+  const ref = useRef<RealtimeChannel | null>(null);
+  const atuais = useRef(ouvintes);
+  useEffect(() => {
+    atuais.current = ouvintes;
+  });
+  useEffect(() => {
+    if (!canal) return;
+    const supabase = createClient();
+    const ch = supabase
+      .channel(`karaoke-${canal}-palco`)
+      .on("broadcast", { event: "*" }, (m) => atuais.current[m.event]?.(m.payload))
+      .subscribe((situacao) => {
+        ref.current = situacao === "SUBSCRIBED" ? ch : null;
+      });
+    return () => {
+      ref.current = null;
+      supabase.removeChannel(ch);
+    };
+  }, [canal]);
+  return useCallback((evento: string, corpo: object) => {
+    ref.current?.send({ type: "broadcast", event: evento, payload: corpo })?.catch(() => {});
+  }, []);
+}

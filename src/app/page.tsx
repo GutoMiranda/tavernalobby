@@ -228,8 +228,10 @@ function Atalho({
   comum: string;
   texto: string;
 }) {
+  // O karaokê precisa carregar inteiro: a permissão do microfone vem com a página.
+  const Ligacao = href === "/karaoke" ? "a" : Link;
   return (
-    <Link
+    <Ligacao
       href={href}
       className="atalho-ambiente group relative flex items-center gap-4 overflow-hidden rounded-2xl border border-gold/45 p-4 focus-visible:ring-2 focus-visible:ring-gold focus-visible:outline-none sm:p-5"
     >
@@ -247,6 +249,6 @@ function Atalho({
         className="relative size-5 shrink-0 text-gold transition-[translate] group-hover:translate-x-1"
         aria-hidden
       />
-    </Link>
+    </Ligacao>
   );
 }

@@ -28,7 +28,8 @@ import { createClient } from "@/lib/supabase/client";
 
 import { useCanalDaNoite } from "./canal";
 import { EscolherCantores, EscolherMusica } from "./escolhas";
-import { ConviteOuvido, PlateiaNoCelular, RankingNoCelular } from "./plateia";
+import { ConviteMicrofone, PlateiaNoCelular, RankingNoCelular } from "./plateia";
+import { RoboAtento } from "./robo-atento";
 
 export type PessoaCantora = {
   id: string;
@@ -43,7 +44,6 @@ type Props = {
   mestre: boolean;
   pessoas: PessoaCantora[];
   noiteInicial: Noite | null;
-  maisCantadas: Musica[];
   codigoTv: string | null;
   indisponivel: boolean;
 };
@@ -54,7 +54,7 @@ type Aberto =
   | { tipo: "musica"; pedido: Pedido }
   | { tipo: "cantores"; pedido?: Pedido; musica?: Musica };
 
-export function PainelKaraoke({ euId, mestre, pessoas, noiteInicial, maisCantadas, codigoTv, indisponivel }: Props) {
+export function PainelKaraoke({ euId, mestre, pessoas, noiteInicial, codigoTv, indisponivel }: Props) {
   const supabase = useMemo(() => createClient(), []);
   const router = useRouter();
   const [noite, setNoite] = useState(noiteInicial);
@@ -104,6 +104,11 @@ export function PainelKaraoke({ euId, mestre, pessoas, noiteInicial, maisCantada
     },
     [supabase, avisarTodos, atualizar],
   );
+
+  const ouvidoMudou = useCallback(() => {
+    avisarTodos();
+    void atualizar();
+  }, [avisarTodos, atualizar]);
 
   const mando = !!noite && (mestre || noite.anfitriao_id === euId);
   const meu = (p: Pedido) => mando || p.pedido_por === euId;
@@ -229,7 +234,7 @@ export function PainelKaraoke({ euId, mestre, pessoas, noiteInicial, maisCantada
               <CardHeader>
                 <CardTitle>A TV está desligada</CardTitle>
                 <CardDescription>
-                  A fila continua guardada. Abra <b>/tv</b> no navegador da TV e leia o QR code para continuar.
+                  A fila continua guardada. Abra <LinkDaTv /> no navegador da TV e leia o QR code para continuar.
                 </CardDescription>
               </CardHeader>
               <CardContent>
@@ -256,6 +261,8 @@ export function PainelKaraoke({ euId, mestre, pessoas, noiteInicial, maisCantada
           <Button size="lg" className="h-14 text-lg" data-acao-principal onClick={() => setAberto({ tipo: "pedir" })}>
             <Plus className="size-6" aria-hidden /> Pedir uma música
           </Button>
+
+          <RoboAtento noite={noite} euId={euId} onMudou={ouvidoMudou} />
 
           <Card>
             <CardHeader>
@@ -293,26 +300,8 @@ export function PainelKaraoke({ euId, mestre, pessoas, noiteInicial, maisCantada
             )}
           </Card>
 
-          <ConviteOuvido ouvido={noite.ouvido ?? null} />
+          <ConviteMicrofone />
           <RankingNoCelular colocados={ranking(noite)} />
-
-          {noite.cantadas.length > 0 && (
-            <Card>
-              <CardHeader>
-                <CardTitle>Já subiram ao palco</CardTitle>
-              </CardHeader>
-              <CardContent>
-                <ul className="flex flex-col gap-2 text-sm">
-                  {noite.cantadas.map((p) => (
-                    <li key={p.id} className="break-words">
-                      <b>{nomesDosCantores(p.cantores)}</b> · {p.titulo}
-                      {p.nota?.final != null && <b className="text-wood"> · nota {p.nota.final}</b>}
-                    </li>
-                  ))}
-                </ul>
-              </CardContent>
-            </Card>
-          )}
 
           {mando ? (
             <Comando noite={noite} ocupado={ocupado} fazer={fazer} />
@@ -335,7 +324,7 @@ export function PainelKaraoke({ euId, mestre, pessoas, noiteInicial, maisCantada
         <div className="flex flex-col gap-4 p-4">
           {aberto && mensagem}
           {(aberto?.tipo === "pedir" || aberto?.tipo === "musica") && (
-            <EscolherMusica maisCantadas={maisCantadas} ocupado={ocupado} onEscolher={musicaEscolhida} />
+            <EscolherMusica ocupado={ocupado} onEscolher={musicaEscolhida} />
           )}
           {aberto?.tipo === "cantores" && (
             <EscolherCantores
@@ -357,9 +346,18 @@ export function PainelKaraoke({ euId, mestre, pessoas, noiteInicial, maisCantada
 
 type Fazer = (funcao: string, parametros: object, ok?: string) => Promise<boolean>;
 
-function LigarTv({ ocupado, onCodigo }: { ocupado: boolean; onCodigo: (c: string) => void }) {
+/** Endereço da TV por extenso, para copiar no controle, e clicável para quem já está no aparelho ligado na TV. */
+function LinkDaTv() {
   const [endereco, setEndereco] = useState("/tv");
   useEffect(() => setEndereco(`${window.location.host}/tv`), []);
+  return (
+    <a href="/tv" target="_blank" rel="noopener" className="font-bold break-all text-wood underline underline-offset-4">
+      {endereco}
+    </a>
+  );
+}
+
+function LigarTv({ ocupado, onCodigo }: { ocupado: boolean; onCodigo: (c: string) => void }) {
   return (
     <Card>
       <CardHeader>
@@ -371,7 +369,7 @@ function LigarTv({ ocupado, onCodigo }: { ocupado: boolean; onCodigo: (c: string
       <CardContent className="flex flex-col gap-5">
         <ol className="flex list-decimal flex-col gap-2 pl-5">
           <li>
-            No navegador da TV, abra <b className="break-all text-wood">{endereco}</b>.
+            No navegador da TV, abra <LinkDaTv />.
           </li>
           <li>Aperte OK em “Abrir as portas”.</li>
           <li>Leia o QR code com a câmera do celular, ou digite o código abaixo.</li>
@@ -482,7 +480,7 @@ function Palco({
             {!atual.nota
               ? "Rufam os tambores… olhe para a TV!"
               : atual.nota.final == null
-                ? "O robô não ouviu esta. Fica sem nota."
+                ? "Nenhum celular ouviu esta. Fica sem nota."
                 : `Nota ${atual.nota.final}!`}
           </p>
         )}

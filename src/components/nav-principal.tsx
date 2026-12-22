@@ -21,9 +21,11 @@ export function NavPrincipal({ salao }: { salao: boolean }) {
       <ul className="mx-auto flex w-full max-w-screen-2xl gap-1 overflow-x-auto px-2 py-1.5 text-sm sm:px-4 lg:px-6">
         {itens.map(({ href, rotulo }) => {
           const ativo = href === "/" ? caminho === "/" : caminho === href || caminho.startsWith(`${href}/`);
+          // O karaokê precisa carregar inteiro: a permissão do microfone vem com a página.
+          const Ligacao = href === "/karaoke" ? "a" : Link;
           return (
             <li key={href}>
-              <Link
+              <Ligacao
                 href={href}
                 aria-current={ativo ? "page" : undefined}
                 className={cn(
@@ -34,7 +36,7 @@ export function NavPrincipal({ salao }: { salao: boolean }) {
                 )}
               >
                 {rotulo}
-              </Link>
+              </Ligacao>
             </li>
           );
         })}

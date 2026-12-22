@@ -1,14 +1,17 @@
 "use client";
 
-import { useEffect, useRef } from "react";
+import { type RefObject, useEffect, useRef } from "react";
 
-type Player = {
+export type Player = {
   playVideo(): void;
   pauseVideo(): void;
   stopVideo(): void;
   loadVideoById(id: string): void;
   mute(): void;
   unMute(): void;
+  setVolume(v: number): void;
+  seekTo(segundos: number, podeCarregar: boolean): void;
+  getCurrentTime(): number;
   destroy(): void;
 };
 type ApiYoutube = {
@@ -37,7 +40,7 @@ declare global {
 let carregando: Promise<ApiYoutube> | null = null;
 
 /** Player oficial do YouTube, carregado uma vez só. */
-function carregarApi(): Promise<ApiYoutube> {
+export function carregarApi(): Promise<ApiYoutube> {
   if (window.YT?.Player) return Promise.resolve(window.YT);
   carregando ??= new Promise((resolver, recusar) => {
     window.onYouTubeIframeAPIReady = () => resolver(window.YT!);
@@ -65,6 +68,10 @@ type Props = {
   pausado: boolean;
   /** Muda a cada OK no controle: tenta tocar de novo se o navegador segurou o som. */
   empurrao: number;
+  /** 0 a 100: abaixa quando a música sai na caixa de um celular. */
+  volume: number;
+  /** Segundo em que a música está, ou null se não está tocando. */
+  posicao: RefObject<(() => number | null) | null>;
   onTocando: (pedido: string) => void;
   /** O navegador segurou o som: precisa de um OK no controle. */
   onSegurou: (pedido: string) => void;
@@ -79,18 +86,19 @@ type Props = {
  * O player é um só durante a noite toda: navegadores seguram som até alguém clicar, e essa permissão fica
  * com o player. Recriado a cada música, ele pediria um clique em todas.
  */
-export function VideoYoutube({ musica, pausado, empurrao, ...eventos }: Props) {
+export function VideoYoutube({ musica, pausado, empurrao, volume, posicao, ...eventos }: Props) {
   const caixa = useRef<HTMLDivElement>(null);
   const player = useRef<Player | null>(null);
   const pronto = useRef(false);
   const avisos = useRef(eventos);
-  const agora = useRef({ musica, pausado });
+  const agora = useRef({ musica, pausado, volume });
+  const tocandoAgora = useRef(false);
   /** A música que o player está tocando ou tentando tocar. */
   const carregada = useRef<{ pedido: string; tocou: boolean; muda: boolean } | null>(null);
   const relogio = useRef<ReturnType<typeof setTimeout> | null>(null);
   useEffect(() => {
     avisos.current = eventos;
-    agora.current = { musica, pausado };
+    agora.current = { musica, pausado, volume };
   });
 
   /** Manda tocar. Se o som for segurado, começa sem som (sempre permitido) e devolve o som em seguida. */
@@ -143,10 +151,12 @@ export function VideoYoutube({ musica, pausado, empurrao, ...eventos }: Props) {
                 tocar.current();
               },
               onStateChange: (e) => {
+                tocandoAgora.current = e.data === TOCANDO;
                 const c = carregada.current;
                 if (!c) return;
                 if (e.data === TOCANDO) {
                   c.tocou = true;
+                  player.current?.setVolume(agora.current.volume);
                   if (c.muda) player.current?.unMute();
                   avisos.current.onTocando(c.pedido);
                 } else if (e.data === PAUSADO && c.muda && !agora.current.pausado) {
@@ -168,6 +178,17 @@ export function VideoYoutube({ musica, pausado, empurrao, ...eventos }: Props) {
       if (pronto.current) player.current?.stopVideo();
     };
   }, [pedido, videoId]);
+
+  useEffect(() => {
+    if (pronto.current) player.current?.setVolume(volume);
+  }, [volume]);
+
+  useEffect(() => {
+    posicao.current = () => (tocandoAgora.current && player.current ? player.current.getCurrentTime() : null);
+    return () => {
+      posicao.current = null;
+    };
+  }, [posicao]);
 
   useEffect(() => {
     if (!carregada.current || !pronto.current) return;

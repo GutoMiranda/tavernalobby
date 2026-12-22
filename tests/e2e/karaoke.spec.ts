@@ -21,11 +21,17 @@ test("a busca de músicas não responde a visitante", async ({ request }) => {
   }
 });
 
-test("o ouvido do robô exige login, e só a página dele libera o microfone", async ({ page, request }) => {
-  await page.goto("/karaoke/ouvido");
-  await expect(page).toHaveURL(/\/entrar\?depois=%2Fkaraoke%2Fouvido/);
-  const ouvido = await request.get("/karaoke/ouvido", { maxRedirects: 0 });
-  expect(ouvido.headers()["permissions-policy"]).toContain("microphone=(self)");
-  const tv = await request.get("/tv");
-  expect(tv.headers()["permissions-policy"]).toContain("microphone=()");
+test("as páginas de microfone exigem login, e só o karaokê no celular libera o microfone", async ({ page, request }) => {
+  for (const pagina of ["ouvido", "microfone"]) {
+    await page.goto(`/karaoke/${pagina}`);
+    await expect(page).toHaveURL(new RegExp(`/entrar\\?depois=%2Fkaraoke%2F${pagina}`));
+  }
+  for (const caminho of ["/karaoke", "/karaoke/ouvido", "/karaoke/microfone"]) {
+    const r = await request.get(caminho, { maxRedirects: 0 });
+    expect(r.headers()["permissions-policy"]).toContain("microphone=(self)");
+  }
+  for (const caminho of ["/tv", "/entrar"]) {
+    const r = await request.get(caminho);
+    expect(r.headers()["permissions-policy"]).toContain("microphone=()");
+  }
 });
