@@ -90,7 +90,7 @@ export function OuvidoRobo({ noiteInicial }: { noiteInicial: Noite | null }) {
                 ? cantando
                   ? `${nomesDosCantores(atual.cantores)} · ${atual.titulo}`
                   : "Deixe esta tela aberta. Vale para todas as músicas da noite."
-                : "O bardo mede se a pessoa cantou, a firmeza da voz e a empolgação. É um jurado de brincadeira: não sabe se a melodia está certa."}
+                : "O bardo mede quanto a pessoa cantou, a afinação, a firmeza e a expressão da voz. Ele não conhece a música: não sabe se a letra e a melodia estão certas."}
           </CardDescription>
         </CardHeader>
         <CardContent className="flex flex-col gap-4">

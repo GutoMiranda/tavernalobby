@@ -109,3 +109,4 @@ Legenda: [ ] a fazer · [~] em andamento · [x] pronto (lint + typecheck + teste
 - 22/12/2026: karaokê: pedir música em três passos (música, cantor, microfone), com o microfone do celular abrindo na mesma tela (decisão 155). Lint, typecheck, Vitest e Playwright passando.
 - 22/12/2026: karaokê: o bardo criado pelo dono virou o jurado, com seis expressões animadas; 104 frases no veredito e 60 na espera (decisão 156). Lint, typecheck, Vitest e Playwright passando.
 - 22/12/2026: karaokê: "robô da taverna" virou "bardo da taverna" em todos os textos (decisão 157).
+- 22/12/2026: karaokê: nota do bardo recalibrada com afinação e melodia, de 0 a 100 para quem é bem ouvido (decisão 158). Falta conferir com voz real.
