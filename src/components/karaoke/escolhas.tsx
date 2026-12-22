@@ -8,7 +8,7 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { semAcento } from "@/lib/chat";
-import { type Cantor, chaveDaBusca, idDoYoutube, type Musica, type NomeSugerido, tempoCurto, tipoDaVersao } from "@/lib/karaoke/regras";
+import { type Cantor, idDoYoutube, type Musica, type NomeSugerido, tempoCurto, tipoDaVersao } from "@/lib/karaoke/regras";
 
 import type { PessoaCantora } from "./painel-karaoke";
 
@@ -22,11 +22,9 @@ const SEM_SUGESTOES: Sugestoes = { nomes: [], musicas: [] };
 
 /** Busca por nome (com opções enquanto digita) ou link do YouTube, com um trecho para ouvir antes de decidir. */
 export function EscolherMusica({
-  maisCantadas,
   ocupado,
   onEscolher,
 }: {
-  maisCantadas: Musica[];
   ocupado: boolean;
   onEscolher: (m: Musica) => void;
 }) {
@@ -91,10 +89,8 @@ export function EscolherMusica({
     void buscar(termo);
   };
 
-  const palavras = chaveDaBusca(digitado).split(" ");
-  const doGrupo = maisCantadas.filter((m) => palavras.every((p) => chaveDaBusca(m.titulo).includes(p)));
-  const prontas = [...new Map([...doGrupo, ...sugestoes.musicas].map((m) => [m.video_id, m])).values()].slice(0, 4);
-  const lista = resultado?.musicas ?? (completar ? prontas : digitado ? [] : maisCantadas);
+  const prontas = sugestoes.musicas.slice(0, 4);
+  const lista = resultado?.musicas ?? (completar ? prontas : []);
   const nomes = completar ? sugestoes.nomes : [];
   return (
     <>
@@ -132,7 +128,14 @@ export function EscolherMusica({
                 onClick={() => escolherNome(n)}
                 className="flex min-h-12 w-full items-center gap-3 px-3 py-2 text-left hover:bg-gold/15 focus-visible:bg-gold/15"
               >
-                <Music className="size-4 shrink-0 text-gold" aria-hidden />
+                {n.capa ? (
+                  // eslint-disable-next-line @next/next/no-img-element -- miniatura pronta do Deezer
+                  <img src={n.capa} alt="" width={40} height={40} loading="lazy" referrerPolicy="no-referrer" className="size-10 shrink-0 rounded-md object-cover" />
+                ) : (
+                  <span className="grid size-10 shrink-0 place-items-center rounded-md bg-gold/15 text-gold">
+                    <Music className="size-4" aria-hidden />
+                  </span>
+                )}
                 <span className="min-w-0 break-words">
                   <b>{n.titulo}</b> <span className="text-sm text-muted-foreground">{n.artista}</span>
                 </span>
@@ -148,23 +151,42 @@ export function EscolherMusica({
             ? (resultado.aviso ?? "")
             : completar
               ? prontas.length
-                ? "Prontas para cantar, já achadas pelo grupo:"
+                ? "Prontas para cantar:"
                 : nomes.length
                   ? "Toque numa música para ver as versões de karaokê."
                   : "Toque na lupa para procurar versões de karaokê."
-              : !digitado && maisCantadas.length
-                ? "As mais cantadas do grupo:"
-                : "A busca mostra primeiro as versões de karaokê e as que têm só a letra."}
+              : "A busca mostra primeiro as versões de karaokê e as que têm só a letra."}
       </p>
       <ul className="flex flex-col gap-3">
         {lista.map((m) => (
           <li key={m.video_id} className="flex flex-col gap-3 rounded-xl border border-border bg-surface p-3">
-            <div>
-              <p className="font-bold break-words">{m.titulo}</p>
-              <p className="text-sm break-words text-muted-foreground">
-                {SELO[tipoDaVersao(m.titulo) ?? "outra"]}
-                {[m.canal_video, tempoCurto(m.duracao)].filter(Boolean).join(" · ")}
-              </p>
+            <div className="flex items-start gap-3">
+              <button
+                type="button"
+                aria-label={`Ouvir um trecho de ${m.titulo}`}
+                onClick={() => setOuvindo(ouvindo === m.video_id ? null : m.video_id)}
+                className="relative w-28 shrink-0 overflow-hidden rounded-lg border border-border bg-black"
+              >
+                {/* eslint-disable-next-line @next/next/no-img-element -- miniatura pronta do YouTube */}
+                <img
+                  src={`https://i.ytimg.com/vi/${m.video_id}/mqdefault.jpg`}
+                  alt=""
+                  width={320}
+                  height={180}
+                  loading="lazy"
+                  className="aspect-video w-full object-cover"
+                />
+                {m.duracao && (
+                  <span className="absolute right-1 bottom-1 rounded bg-black/80 px-1 text-xs font-bold text-white">{tempoCurto(m.duracao)}</span>
+                )}
+              </button>
+              <div className="min-w-0 flex-1">
+                <p className="font-bold break-words">{m.titulo}</p>
+                <p className="text-sm break-words text-muted-foreground">
+                  {SELO[tipoDaVersao(m.titulo) ?? "outra"]}
+                  {m.canal_video}
+                </p>
+              </div>
             </div>
             {ouvindo === m.video_id && (
               <iframe

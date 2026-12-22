@@ -15,9 +15,9 @@ const nextConfig: NextConfig = {
   async headers() {
     return [
       { source: "/:path*", headers: cabecalhos },
-      // Única página que usa o microfone: o ouvido do robô do karaokê. A última regra vale.
+      // Só o karaokê no celular usa o microfone (robô e celular de microfone). A TV, não. A última regra vale.
       {
-        source: "/karaoke/ouvido",
+        source: "/karaoke/:pagina(ouvido|microfone)?",
         headers: [{ key: "Permissions-Policy", value: "camera=(), microphone=(self), geolocation=(), payment=()" }],
       },
     ];

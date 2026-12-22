@@ -1,6 +1,6 @@
 "use client";
 
-import { Ear, ThumbsDown, ThumbsUp } from "lucide-react";
+import { Mic, ThumbsDown, ThumbsUp } from "lucide-react";
 import { useEffect, useMemo, useState } from "react";
 
 import { Button } from "@/components/ui/button";
@@ -106,27 +106,21 @@ export function PlateiaNoCelular({ noite, pedido, onVotou }: { noite: Noite; ped
   );
 }
 
-/** Convite para um celular virar o ouvido do robô. Link comum: a página do microfone precisa carregar inteira. */
-export function ConviteOuvido({ ouvido }: { ouvido: string | null }) {
+/** Convite para cantar sem microfone avulso. Link comum: a página do microfone precisa carregar inteira. */
+export function ConviteMicrofone() {
   return (
     <Card className="gap-3">
       <CardHeader>
         <CardTitle className="flex items-center gap-2">
-          <Ear className="text-gold" aria-hidden /> Robô da taverna · jurado
+          <Mic className="text-gold" aria-hidden /> Sem microfone? Use o celular
         </CardTitle>
-        <CardDescription>
-          {ouvido
-            ? `Ouvindo pelo celular de ${ouvido}. Deixe-o perto de quem canta.`
-            : "Sem um celular ouvindo, as músicas ficam sem nota. O áudio não é gravado nem enviado."}
-        </CardDescription>
+        <CardDescription>A sua voz sai na caixa de som ligada neste celular ou na TV. O robô já ouve por ele e dá a nota.</CardDescription>
       </CardHeader>
-      {!ouvido && (
-        <CardContent>
-          <Button asChild variant="outline" size="lg">
-            <a href="/karaoke/ouvido">Ser o ouvido do robô</a>
-          </Button>
-        </CardContent>
-      )}
+      <CardContent>
+        <Button asChild variant="outline" size="lg" className="h-auto min-h-11 max-w-full px-4 py-2 text-center whitespace-normal">
+          <a href="/karaoke/microfone">Usar o celular de microfone</a>
+        </Button>
+      </CardContent>
     </Card>
   );
 }

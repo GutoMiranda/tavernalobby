@@ -2,7 +2,7 @@ import type { Metadata } from "next";
 
 import { PainelKaraoke, type PessoaCantora } from "@/components/karaoke/painel-karaoke";
 import { exigirMembro } from "@/lib/auth";
-import { codigoValido, type Musica, type Noite } from "@/lib/karaoke/regras";
+import { codigoValido, type Noite } from "@/lib/karaoke/regras";
 import { carregarMembros } from "@/lib/membros-dados";
 
 export const metadata: Metadata = { title: "Karaokê" };
@@ -12,7 +12,7 @@ export const dynamic = "force-dynamic";
 export default async function KaraokePage({ searchParams }: { searchParams: Promise<{ tv?: string }> }) {
   const { supabase, pessoa } = await exigirMembro();
   const { tv } = await searchParams;
-  const [membros, { data: familia }, { data: noite, error }, { data: cantadas }] = await Promise.all([
+  const [membros, { data: familia }, { data: noite, error }] = await Promise.all([
     carregarMembros(supabase),
     supabase
       .from("people")
@@ -23,7 +23,6 @@ export default async function KaraokePage({ searchParams }: { searchParams: Prom
       .order("name")
       .returns<{ id: string; name: string; avatar: string | null; avatar_color: string | null }[]>(),
     supabase.rpc("karaoke_estado"),
-    supabase.rpc("karaoke_mais_cantadas"),
   ]);
   if (error) console.error(`[karaoke] estado: ${error.code} ${error.message}`);
 
@@ -40,7 +39,6 @@ export default async function KaraokePage({ searchParams }: { searchParams: Prom
       mestre={pessoa.is_admin}
       pessoas={pessoas}
       noiteInicial={(noite as Noite | null) ?? null}
-      maisCantadas={(cantadas as Musica[] | null) ?? []}
       codigoTv={codigoValido(tv)}
       indisponivel={!!error}
     />

@@ -122,6 +122,12 @@ describe("busca inteligente", () => {
     ]);
   });
 
+  it("leva a capa do disco junto", () => {
+    expect(nomesSugeridos([{ titulo: "Boate Azul (Ao Vivo)", artista: "Bruno & Marrone", capa: "https://c" }], "boate")).toEqual([
+      { titulo: "Boate Azul", artista: "Bruno & Marrone", capa: "https://c" },
+    ]);
+  });
+
   it("sem acento digitado, mantém a ordem do catálogo", () => {
     const faixas = [
       { titulo: "Evidências", artista: "Chitãozinho & Xororó" },

@@ -1,64 +1,31 @@
 "use client";
 
 import { Ear, Square } from "lucide-react";
-import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
-import { mensagemErro } from "@/lib/erros";
 import { type Noite, nomesDosCantores } from "@/lib/karaoke/regras";
-import { alturaDe, type Instante, notaDoRobo, POR_SEGUNDO, volumeDe } from "@/lib/karaoke/robo";
-import { createClient } from "@/lib/supabase/client";
 
-import { useCanalDaNoite } from "./canal";
-
-const SINAL = 8000;
+import { manterAcordado, useJulgar, useNoiteViva } from "./julgar";
 
 /** O microfone deste celular vira o ouvido do robô. A análise é feita aqui: só a nota vai para o banco. */
 export function OuvidoRobo({ noiteInicial }: { noiteInicial: Noite | null }) {
-  const supabase = useMemo(() => createClient(), []);
-  const [noite, setNoite] = useState(noiteInicial);
+  const viva = useNoiteViva(noiteInicial);
+  const { supabase, noite, atualizar, avisarTodos } = viva;
   const [ligado, setLigado] = useState(false);
   const [abrindo, setAbrindo] = useState(false);
   const [erro, setErro] = useState("");
-  const [volume, setVolume] = useState(0);
-  const noiteRef = useRef(noite);
   const desligarSom = useRef<(() => void) | null>(null);
-  const ouvido = useRef<{ pedido: string; instantes: Instante[] }>({ pedido: "", instantes: [] });
 
-  const atualizar = useCallback(async () => {
-    const { data, error } = await supabase.rpc("karaoke_estado");
-    if (error) return;
-    noiteRef.current = (data as Noite | null) ?? null;
-    setNoite(noiteRef.current);
-  }, [supabase]);
-  const avisarTodos = useCanalDaNoite(noite?.canal, atualizar);
-  useEffect(() => {
-    const t = setInterval(atualizar, 4000);
-    return () => clearInterval(t);
-  }, [atualizar]);
-
-  const parar = useCallback((motivo = "") => {
+  const fecharSom = useCallback((motivo = "") => {
     desligarSom.current?.();
     desligarSom.current = null;
     setLigado(false);
-    setVolume(0);
     setErro(motivo);
   }, []);
+  const { volume, iniciar, parar } = useJulgar(viva, fecharSom);
   useEffect(() => () => desligarSom.current?.(), []);
-
-  /** Conta que está ouvindo e manda a nota até aqui. */
-  const sinal = useCallback(async () => {
-    const atual = noiteRef.current?.atual;
-    const { pedido, instantes } = ouvido.current;
-    const nota = atual?.status === "cantando" && atual.id === pedido ? notaDoRobo(instantes) : null;
-    const { data, error } = await supabase.rpc("karaoke_ouvir", { p_entry: nota == null ? null : pedido, p_nota: nota });
-    if (error) {
-      // Queda rápida de internet não desliga o ouvido; palco fechado, sim.
-      if (error.code) parar(mensagemErro(error));
-    } else if (data === false) parar("Outro celular já é o ouvido do robô.");
-    return !error && data === true;
-  }, [supabase, parar]);
 
   async function ligar() {
     setErro("");
@@ -71,56 +38,28 @@ export function OuvidoRobo({ noiteInicial }: { noiteInicial: Noite | null }) {
       });
       const contexto = new AudioContext();
       await contexto.resume();
-      const analisador = contexto.createAnalyser();
-      analisador.fftSize = 2048;
-      contexto.createMediaStreamSource(fluxo).connect(analisador);
-      const som = new Float32Array(analisador.fftSize);
-      let voltas = 0;
-      const medir = setInterval(() => {
-        analisador.getFloatTimeDomainData(som);
-        const v = volumeDe(som);
-        if (++voltas % 2 === 0) setVolume(v);
-        const n = noiteRef.current;
-        if (n?.atual?.status !== "cantando" || n.pausada) return;
-        if (ouvido.current.pedido !== n.atual.id) ouvido.current = { pedido: n.atual.id, instantes: [] };
-        ouvido.current.instantes.push({ volume: v, altura: alturaDe(som, contexto.sampleRate) });
-      }, 1000 / POR_SEGUNDO);
-      const contar = setInterval(sinal, SINAL);
-      let trava: WakeLockSentinel | null = null;
-      const acordado = () => {
-        if (document.visibilityState !== "visible") return;
-        void contexto.resume();
-        navigator.wakeLock?.request("screen").then(
-          (t) => (trava = t),
-          () => {},
-        );
-      };
-      acordado();
-      document.addEventListener("visibilitychange", acordado);
+      const dormir = manterAcordado(contexto);
       desligarSom.current = () => {
-        clearInterval(medir);
-        clearInterval(contar);
-        document.removeEventListener("visibilitychange", acordado);
-        trava?.release().catch(() => {});
+        dormir();
         fluxo.getTracks().forEach((f) => f.stop());
         contexto.close().catch(() => {});
       };
-      if (await sinal()) {
+      const motivo = await iniciar(contexto, contexto.createMediaStreamSource(fluxo));
+      if (motivo) fecharSom(motivo);
+      else {
         setLigado(true);
         avisarTodos();
         await atualizar();
-      } else {
-        desligarSom.current?.();
-        desligarSom.current = null;
       }
     } catch {
-      setErro("Não consegui usar o microfone. Libere o microfone para este site no navegador e tente de novo.");
+      fecharSom("Não consegui usar o microfone. Libere o microfone para este site no navegador e tente de novo.");
     }
     setAbrindo(false);
   }
 
   async function desligar() {
     parar();
+    fecharSom();
     await supabase.rpc("karaoke_parar_de_ouvir");
     avisarTodos();
     await atualizar();

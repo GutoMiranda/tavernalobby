@@ -2,7 +2,7 @@ import { describe, expect, it } from "vitest";
 
 import { fraseDoRobo, lerLeva, ranking, reacoesLiberadas } from "./plateia";
 import type { Pedido } from "./regras";
-import { alturaDe, type Instante, notaDoRobo, POR_SEGUNDO, volumeDe } from "./robo";
+import { alturaDe, type Instante, notaDoRobo, ouvidoDaVez, PISO, POR_SEGUNDO, volumeDe } from "./robo";
 
 const TAXA = 48000;
 const tom = (hz: number, forca = 0.3) => Float32Array.from({ length: 2048 }, (_, i) => forca * Math.sin((2 * Math.PI * hz * i) / TAXA));
@@ -35,21 +35,39 @@ describe("notaDoRobo", () => {
     expect(notaDoRobo(cantar(() => ({ volume: 0.2, altura: 200 })).slice(0, 99))).toBeNull();
   });
 
-  it("voz firme e forte vai bem; voz tremida perde pontos; quem não canta quase zera", () => {
+  it("voz firme e forte vai bem; voz tremida perde pontos; quem não canta, ou está longe, fica no piso", () => {
     const firme = notaDoRobo(cantar(() => ({ volume: 0.3, altura: 220 })))!;
     const tremida = notaDoRobo(cantar((i) => ({ volume: 0.3, altura: i % 2 ? 220 : 300 })))!;
     const calado = notaDoRobo(cantar(() => ({ volume: 0.02, altura: 220 })))!;
     expect(firme).toBeGreaterThanOrEqual(90);
-    expect(tremida).toBeLessThan(firme - 20);
-    expect(calado).toBeLessThan(5);
+    expect(tremida).toBeLessThan(firme - 13);
+    expect(calado).toBeGreaterThanOrEqual(PISO);
+    expect(calado).toBeLessThan(PISO + 4);
   });
 
   it("cantar mais aumenta a nota e nunca sai de 0 a 100", () => {
     const pouco = notaDoRobo(cantar((i) => (i % 100 < 12 ? { volume: 0.3, altura: 220 } : { volume: 0.02, altura: null })))!;
     const muito = notaDoRobo(cantar(() => ({ volume: 1, altura: 220 })))!;
-    expect(pouco).toBeGreaterThan(10);
+    expect(pouco).toBeGreaterThan(PISO + 5);
     expect(pouco).toBeLessThan(muito);
     expect(muito).toBeLessThanOrEqual(100);
+  });
+});
+
+describe("ouvidoDaVez", () => {
+  const atual = (status: string) => ({ status, pedido_por: "ana", cantores: [{ pessoa_id: "beto" }, { pessoa_id: null }] });
+
+  it("quem canta ou pediu ouve desde a chamada; os outros são reserva durante a música", () => {
+    for (const eu of ["ana", "beto"]) {
+      expect(ouvidoDaVez(atual("chamando"), eu)).toBe("palco");
+      expect(ouvidoDaVez(atual("cantando"), eu)).toBe("palco");
+    }
+    expect(ouvidoDaVez(atual("chamando"), "caio")).toBeNull();
+    expect(ouvidoDaVez(atual("cantando"), "caio")).toBe("reserva");
+  });
+
+  it("no veredito, ninguém ouve", () => {
+    for (const eu of ["ana", "caio"]) expect(ouvidoDaVez(atual("veredito"), eu)).toBeNull();
   });
 });
 

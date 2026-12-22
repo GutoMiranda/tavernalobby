@@ -49,7 +49,26 @@ export function alturaDe(som: Float32Array, taxa: number): number | null {
 
 const entre01 = (v: number) => Math.min(1, Math.max(0, v));
 
-/** Nota de 0 a 100. Com menos de 10 segundos ouvidos, null: não dá para julgar. */
+/** Abaixo deste volume, o celular está longe demais ou abafado. */
+export const SOM_FRACO = 0.012;
+
+/** Nota mínima de quem foi ouvido: som fraco ou distante não pode zerar ninguém (decisão 153). */
+export const PISO = 35;
+
+/**
+ * Este celular deve ouvir a música do palco? "palco": é de quem canta ou de quem pediu, e já pode ligar na
+ * chamada. "reserva": qualquer outro, só durante a música.
+ */
+export function ouvidoDaVez(
+  atual: { status: string; pedido_por: string | null; cantores: { pessoa_id: string | null }[] },
+  euId: string,
+): "palco" | "reserva" | null {
+  if (atual.status !== "chamando" && atual.status !== "cantando") return null;
+  if (atual.pedido_por === euId || atual.cantores.some((c) => c.pessoa_id === euId)) return "palco";
+  return atual.status === "cantando" ? "reserva" : null;
+}
+
+/** Nota de PISO a 100. Com menos de 10 segundos ouvidos, null: não dá para julgar. */
 export function notaDoRobo(ouvido: Instante[]): number | null {
   if (ouvido.length < MINIMO) return null;
   const volumes = ouvido.map((i) => i.volume).sort((a, b) => a - b);
@@ -79,5 +98,5 @@ export function notaDoRobo(ouvido: Instante[]): number | null {
 
   // Quem quase não cantou não ganha pontos por firmeza nem por empolgação.
   const valeu = entre01(presenca / 0.3);
-  return Math.round(100 * (0.5 * presenca + valeu * (0.3 * firmeza + 0.2 * empolgacao)));
+  return Math.round(PISO + (100 - PISO) * (0.5 * presenca + valeu * (0.3 * firmeza + 0.2 * empolgacao)));
 }

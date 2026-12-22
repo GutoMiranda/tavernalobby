@@ -13,8 +13,10 @@ import {
   nomesDosCantores,
   type Pedido,
 } from "@/lib/karaoke/regras";
+import { volumeDaTv } from "@/lib/karaoke/voz";
 
 import { useCanalDaNoite } from "./canal";
+import { useMicrofonesTv } from "./microfones-tv";
 import { Qr } from "./qr";
 import { Manchas, type Plateia, useReacoes, Voando } from "./reacoes-tv";
 import { ListaRanking, Veredito } from "./veredito-tv";
@@ -172,6 +174,8 @@ export function PalcoTv() {
   // Repete o aviso até o palco andar: sem isso, uma queda de internet no fim da música travaria a fila.
   const aviso = situacao === "terminou" || situacao === "problema" ? situacao : null;
   const cantandoId = cantando?.id;
+  const posicao = useRef<(() => number | null) | null>(null);
+  const microfones = useMicrofonesTv(aberta ? noite?.canal : null, cantandoId ?? null, posicao);
   useEffect(() => {
     if (!aviso || !cantandoId) return;
     avisar(aviso, cantandoId);
@@ -216,6 +220,7 @@ export function PalcoTv() {
           endereco={endereco}
           plateia={plateia}
           situacao={situacao}
+          microfones={microfones.map((m) => m.nome)}
           onEmpurrar={() => setEmpurrao((n) => n + 1)}
         />
       )}
@@ -224,6 +229,8 @@ export function PalcoTv() {
           musica={cantando && { pedido: cantando.id, video_id: cantando.video_id }}
           pausado={!!noite?.pausada}
           empurrao={empurrao}
+          volume={volumeDaTv(microfones)}
+          posicao={posicao}
           onTocando={mudarVideo("tocando")}
           onSegurou={mudarVideo("segurou")}
           onFim={mudarVideo("terminou")}
@@ -351,7 +358,7 @@ function Convocacao({
       <p className="tv-miudo">
         {ouvido
           ? `O robô ouve pelo celular de ${ouvido}. Deixe-o perto de quem canta.`
-          : "Quer nota? No celular, toque em “Ser o ouvido do robô”."}
+          : "O robô vai ouvir pelo celular de quem canta. Se ele pedir o microfone, toque em Permitir."}
       </p>
       {proximo && (
         <p className="tv-miudo">
@@ -399,6 +406,7 @@ function Cantando({
   endereco,
   plateia,
   situacao,
+  microfones,
   onEmpurrar,
 }: {
   pedido: Pedido;
@@ -406,6 +414,7 @@ function Cantando({
   endereco: string;
   plateia: Plateia;
   situacao: EstadoVideo["situacao"];
+  microfones: string[];
   onEmpurrar: () => void;
 }) {
   const proximo = noite.fila.find((p) => !p.problema);
@@ -439,7 +448,13 @@ function Cantando({
       <div className="tv-placa tv-cantor">
         <Rosto pedido={pedido} tamanho={84} plateia={plateia} />
         <div>
-          <p className="tv-olho">{noite.pausada ? "Pausado" : noite.ouvido ? "No palco · robô ouvindo" : "No palco"}</p>
+          <p className="tv-olho">{noite.pausada
+              ? "Pausado"
+              : microfones.length
+                ? `No palco · microfone: ${microfones.join(" e ")}`
+                : noite.ouvido
+                  ? "No palco · robô ouvindo"
+                  : "No palco · robô à procura de um celular"}</p>
           <p className="tv-nome">{nomesDosCantores(pedido.cantores)}</p>
           <p className="tv-linha">
             {situacao === "sem_youtube"
@@ -480,7 +495,6 @@ function Espera({ noite, endereco }: { noite: Noite; endereco: string }) {
   }, []);
   const cena = cenaDaEspera(parada);
   const volta = Math.floor(parada / 12);
-  const mostrarCantadas = cena === "cenas" && volta % 3 === 2 && noite.cantadas.length > 0;
   const frase = FRASES_PALCO_VAZIO[(cena === "convite" ? 0 : volta) % FRASES_PALCO_VAZIO.length];
   const colocados = ranking(noite).slice(0, 5);
   const comProblema = noite.fila.find((p) => p.problema);
@@ -492,23 +506,12 @@ function Espera({ noite, endereco }: { noite: Noite; endereco: string }) {
         <p className="tv-olho">Taverna em espera{noite.anfitriao ? ` · anfitrião: ${noite.anfitriao}` : ""}</p>
         {cena === "penumbra" ? (
           <p className="tv-relogio">{hora}</p>
-        ) : mostrarCantadas ? (
-          <>
-            <h1 className="tv-titulo">Já subiram ao palco</h1>
-            <ul className="tv-lista">
-              {noite.cantadas.slice(0, 5).map((p) => (
-                <li key={p.id}>
-                  <b>{nomesDosCantores(p.cantores)}</b> · {p.titulo}
-                </li>
-              ))}
-            </ul>
-          </>
         ) : (
           <h1 className="tv-titulo tv-frase" key={frase}>
             {frase}
           </h1>
         )}
-        {cena !== "penumbra" && !mostrarCantadas && colocados.length > 0 && (
+        {cena !== "penumbra" && colocados.length > 0 && (
           <div className="tv-ranking-solto">
             <p className="tv-olho">Ranking da noite</p>
             <ListaRanking colocados={colocados.slice(0, 3)} />
@@ -543,13 +546,6 @@ function Despedida({ noite }: { noite: Noite }) {
           <ListaRanking colocados={podio} />
         </div>
       )}
-      <ul className="tv-lista">
-        {noite.cantadas.slice(0, podio.length ? 3 : 6).map((p) => (
-          <li key={p.id}>
-            <b>{nomesDosCantores(p.cantores)}</b> · {p.titulo}
-          </li>
-        ))}
-      </ul>
       <p className="tv-miudo">Esta TV já não tem acesso à noite.</p>
     </section>
   );
