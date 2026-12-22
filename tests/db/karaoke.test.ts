@@ -338,7 +338,7 @@ describe("Karaokê: palco", () => {
   });
 });
 
-describe("Karaokê: nota do robô e plateia", () => {
+describe("Karaokê: nota do bardo e plateia", () => {
   let musica: string;
   /** Caio no palco, cantando. */
   beforeEach(async () => {
@@ -350,7 +350,7 @@ describe("Karaokê: nota do robô e plateia", () => {
     await tv();
   });
 
-  it("robô dá a nota, a galera ajusta e o resultado só aparece depois do suspense", async () => {
+  it("bardo dá a nota, a galera ajusta e o resultado só aparece depois do suspense", async () => {
     expect(await ouvir(caio, musica, 72)).toBe(true);
     await votar(bia, musica, true);
     await votar(admin, musica, false);
@@ -368,7 +368,7 @@ describe("Karaokê: nota do robô e plateia", () => {
     expect(e.noite).toMatchObject({ atual: null, cantadas: [{ titulo: "A", nota: { final: 87 } }] });
   });
 
-  it("o ajuste segue a proporção: robô 72 com 6 gostei e 2 não gostei dá 80; nunca passa de 0 a 100", async () => {
+  it("o ajuste segue a proporção: bardo 72 com 6 gostei e 2 não gostei dá 80; nunca passa de 0 a 100", async () => {
     await ouvir(caio, musica, 72);
     await b.admin(
       `insert into public.karaoke_votes (entry_id, person_id, liked)

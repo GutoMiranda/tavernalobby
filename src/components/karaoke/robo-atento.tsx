@@ -23,7 +23,7 @@ async function permissao(): Promise<PermissionState> {
 }
 
 /**
- * Robô sempre ativo (decisão 153): em cada música, o celular de quem canta (ou de quem pediu) começa a ouvir
+ * Bardo sempre ativo (decisão 153): em cada música, o celular de quem canta (ou de quem pediu) começa a ouvir
  * sozinho e solta no fim, para o próximo cantor. Se ele não puder, outro celular que já liberou o microfone assume.
  */
 export function RoboAtento({
@@ -168,7 +168,7 @@ export function RoboAtento({
       <p className="flex items-start gap-2 text-sm text-muted-foreground">
         <Ear className="mt-0.5 size-4 shrink-0 text-gold" aria-hidden />
         <span>
-          <b className="text-gold">Robô da taverna · jurado</b> sempre ativo: toda música vale nota, ouvida pelo celular de quem canta.{" "}
+          <b className="text-gold">Bardo da taverna · jurado</b> sempre ativo: toda música vale nota, ouvida pelo celular de quem canta.{" "}
           {!noite.ouvido && (
             <a href="/karaoke/ouvido" className="font-bold text-gold underline underline-offset-4">
               Deixar este celular fixo perto do palco
@@ -182,7 +182,7 @@ export function RoboAtento({
     <Card className="gap-3" moldura={ligado ? "verde" : undefined}>
       <CardHeader>
         <CardTitle className="flex items-center gap-2">
-          <Ear className="text-gold" aria-hidden /> {ligado ? "O robô ouve por este celular" : "Robô da taverna · jurado"}
+          <Ear className="text-gold" aria-hidden /> {ligado ? "O bardo ouve por este celular" : "Bardo da taverna · jurado"}
         </CardTitle>
         <CardDescription role="status">
           {ligado

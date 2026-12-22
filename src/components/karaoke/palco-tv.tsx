@@ -367,7 +367,7 @@ function Convocacao({
       )}
       <MedidorNaTv som={som} />
       {!ouvido && (
-        <p className="tv-miudo">O robô vai ouvir pelo celular de quem canta. Se ele pedir o microfone, toque em Permitir.</p>
+        <p className="tv-miudo">O bardo vai ouvir pelo celular de quem canta. Se ele pedir o microfone, toque em Permitir.</p>
       )}
       {proximo && (
         <p className="tv-miudo">
@@ -464,8 +464,8 @@ function Cantando({
               : microfones.length
                 ? `No palco · microfone: ${microfones.join(" e ")}`
                 : noite.ouvido
-                  ? "No palco · robô ouvindo"
-                  : "No palco · robô à procura de um celular"}</p>
+                  ? "No palco · bardo ouvindo"
+                  : "No palco · bardo à procura de um celular"}</p>
           <p className="tv-nome">{nomesDosCantores(pedido.cantores)}</p>
           <p className="tv-linha">
             {situacao === "sem_youtube"

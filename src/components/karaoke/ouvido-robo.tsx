@@ -11,7 +11,7 @@ import { useCanalDoPalco } from "./canal";
 import { manterAcordado, useJulgar, useNoiteViva } from "./julgar";
 import { MedidorDeSom, useMandarSom } from "./medidor";
 
-/** O microfone deste celular vira o ouvido do robô. A análise é feita aqui: só a nota vai para o banco. */
+/** O microfone deste celular vira o ouvido do bardo. A análise é feita aqui: só a nota vai para o banco. */
 export function OuvidoRobo({ noiteInicial }: { noiteInicial: Noite | null }) {
   const viva = useNoiteViva(noiteInicial);
   const { supabase, noite, atualizar, avisarTodos } = viva;
@@ -74,8 +74,8 @@ export function OuvidoRobo({ noiteInicial }: { noiteInicial: Noite | null }) {
   return (
     <div className="mx-auto flex w-full max-w-xl flex-col gap-6">
       <header>
-        <p className="text-sm font-extrabold tracking-[0.2em] text-gold uppercase">Karaokê · robô da taverna</p>
-        <h1 className="font-display text-4xl leading-none font-bold text-wood">Ouvido do robô</h1>
+        <p className="text-sm font-extrabold tracking-[0.2em] text-gold uppercase">Karaokê · bardo da taverna</p>
+        <h1 className="font-display text-4xl leading-none font-bold text-wood">Ouvido do bardo</h1>
       </header>
       <Card moldura={ligado ? "verde" : undefined}>
         <CardHeader>
@@ -90,7 +90,7 @@ export function OuvidoRobo({ noiteInicial }: { noiteInicial: Noite | null }) {
                 ? cantando
                   ? `${nomesDosCantores(atual.cantores)} · ${atual.titulo}`
                   : "Deixe esta tela aberta. Vale para todas as músicas da noite."
-                : "O robô mede se a pessoa cantou, a firmeza da voz e a empolgação. É um jurado de brincadeira: não sabe se a melodia está certa."}
+                : "O bardo mede se a pessoa cantou, a firmeza da voz e a empolgação. É um jurado de brincadeira: não sabe se a melodia está certa."}
           </CardDescription>
         </CardHeader>
         <CardContent className="flex flex-col gap-4">

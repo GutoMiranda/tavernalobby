@@ -8,7 +8,7 @@ import { alturaDe, captacaoDe, type Instante, nivelDoSom, notaDoRobo, ouvidoDaVe
 const TAXA = 48000;
 const tom = (hz: number, forca = 0.3) => Float32Array.from({ length: 2048 }, (_, i) => forca * Math.sin((2 * Math.PI * hz * i) / TAXA));
 
-describe("ouvido do robô", () => {
+describe("ouvido do bardo", () => {
   it.each([110, 220, 440, 700])("reconhece a altura de %i Hz", (hz) => {
     expect(Math.abs(alturaDe(tom(hz), TAXA)! - hz) / hz).toBeLessThan(0.02);
   });
