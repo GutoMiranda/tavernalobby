@@ -2,7 +2,15 @@
 
 import { useEffect, useRef } from "react";
 
-type Player = { playVideo(): void; pauseVideo(): void; destroy(): void };
+type Player = {
+  playVideo(): void;
+  pauseVideo(): void;
+  stopVideo(): void;
+  loadVideoById(id: string): void;
+  mute(): void;
+  unMute(): void;
+  destroy(): void;
+};
 type ApiYoutube = {
   Player: new (
     alvo: HTMLElement,
@@ -47,76 +55,148 @@ function carregarApi(): Promise<ApiYoutube> {
 
 const TERMINOU = 0;
 const TOCANDO = 1;
+const PAUSADO = 2;
+/** Tempo para o vídeo começar sozinho antes de tentar pelo caminho sem som. */
+const ESPERA = 2500;
 
 type Props = {
-  videoId: string;
+  /** Música do palco. Sem música, o player fica parado e escondido, mas não é desmontado. */
+  musica: { pedido: string; video_id: string } | null;
   pausado: boolean;
   /** Muda a cada OK no controle: tenta tocar de novo se o navegador segurou o som. */
   empurrao: number;
-  onTocando: () => void;
-  onFim: () => void;
-  onProblema: () => void;
+  onTocando: (pedido: string) => void;
+  /** O navegador segurou o som: precisa de um OK no controle. */
+  onSegurou: (pedido: string) => void;
+  onFim: (pedido: string) => void;
+  onProblema: (pedido: string) => void;
   onSemYoutube: () => void;
 };
 
-/** Vídeo da música. Nada fica por cima dele (regra do YouTube): os efeitos vão em volta. */
-export function VideoYoutube({ videoId, pausado, empurrao, ...eventos }: Props) {
+/**
+ * Vídeo da música. Nada fica por cima dele (regra do YouTube): os efeitos vão em volta.
+ *
+ * O player é um só durante a noite toda: navegadores seguram som até alguém clicar, e essa permissão fica
+ * com o player. Recriado a cada música, ele pediria um clique em todas.
+ */
+export function VideoYoutube({ musica, pausado, empurrao, ...eventos }: Props) {
   const caixa = useRef<HTMLDivElement>(null);
   const player = useRef<Player | null>(null);
+  const pronto = useRef(false);
   const avisos = useRef(eventos);
-  const pausa = useRef(pausado);
+  const agora = useRef({ musica, pausado });
+  /** A música que o player está tocando ou tentando tocar. */
+  const carregada = useRef<{ pedido: string; tocou: boolean; muda: boolean } | null>(null);
+  const relogio = useRef<ReturnType<typeof setTimeout> | null>(null);
   useEffect(() => {
     avisos.current = eventos;
-    pausa.current = pausado;
+    agora.current = { musica, pausado };
   });
 
+  /** Manda tocar. Se o som for segurado, começa sem som (sempre permitido) e devolve o som em seguida. */
+  const tocar = useRef(() => {
+    const p = player.current;
+    if (!p || !pronto.current || agora.current.pausado) return;
+    p.playVideo();
+    if (relogio.current) clearTimeout(relogio.current);
+    relogio.current = setTimeout(() => {
+      const c = carregada.current;
+      if (!c || c.tocou || agora.current.pausado) return;
+      c.muda = true;
+      p.mute();
+      p.playVideo();
+      relogio.current = setTimeout(() => !c.tocou && avisos.current.onSegurou(c.pedido), ESPERA);
+    }, ESPERA);
+  });
+
+  const pedido = musica?.pedido ?? null;
+  const videoId = musica?.video_id ?? null;
   useEffect(() => {
+    if (!pedido || !videoId) return;
     let vivo = true;
-    let atual: Player | null = null;
-    const area = caixa.current!;
-    carregarApi()
-      .then((YT) => {
-        if (!vivo) return;
-        // O YouTube troca este elemento pelo iframe dele; fica fora do controle do React.
-        const alvo = document.createElement("div");
-        area.appendChild(alvo);
-        atual = new YT.Player(alvo, {
-          videoId,
-          width: "100%",
-          height: "100%",
-          playerVars: { autoplay: 1, playsinline: 1, rel: 0, iv_load_policy: 3, fs: 0, origin: window.location.origin },
-          events: {
-            onReady: (e) => {
-              if (!vivo) return;
-              player.current = e.target;
-              if (!pausa.current) e.target.playVideo();
+    carregada.current = { pedido, tocou: false, muda: false };
+    if (player.current && pronto.current) {
+      player.current.unMute();
+      player.current.loadVideoById(videoId);
+      tocar.current();
+    } else if (!player.current) {
+      carregarApi()
+        .then((YT) => {
+          if (!vivo || player.current || !caixa.current) return;
+          // O YouTube troca este elemento pelo iframe dele; fica fora do controle do React.
+          const alvo = document.createElement("div");
+          caixa.current.appendChild(alvo);
+          player.current = new YT.Player(alvo, {
+            videoId,
+            width: "100%",
+            height: "100%",
+            playerVars: { autoplay: 1, playsinline: 1, rel: 0, iv_load_policy: 3, fs: 0, origin: window.location.origin },
+            events: {
+              onReady: (e) => {
+                if (!caixa.current) return;
+                pronto.current = true;
+                player.current = e.target;
+                const m = agora.current.musica;
+                if (!m) return e.target.stopVideo();
+                // A música pode ter mudado enquanto o player carregava.
+                if (m.video_id !== videoId) e.target.loadVideoById(m.video_id);
+                tocar.current();
+              },
+              onStateChange: (e) => {
+                const c = carregada.current;
+                if (!c) return;
+                if (e.data === TOCANDO) {
+                  c.tocou = true;
+                  if (c.muda) player.current?.unMute();
+                  avisos.current.onTocando(c.pedido);
+                } else if (e.data === PAUSADO && c.muda && !agora.current.pausado) {
+                  // Devolver o som fez o navegador parar o vídeo.
+                  c.tocou = false;
+                  avisos.current.onSegurou(c.pedido);
+                } else if (e.data === TERMINOU && c.tocou) avisos.current.onFim(c.pedido);
+              },
+              onError: () => carregada.current && avisos.current.onProblema(carregada.current.pedido),
             },
-            onStateChange: (e) => {
-              if (!vivo) return;
-              if (e.data === TOCANDO) avisos.current.onTocando();
-              if (e.data === TERMINOU) avisos.current.onFim();
-            },
-            onError: () => vivo && avisos.current.onProblema(),
-          },
-        });
-      })
-      .catch(() => vivo && avisos.current.onSemYoutube());
+          });
+        })
+        .catch(() => vivo && avisos.current.onSemYoutube());
+    }
     return () => {
       vivo = false;
-      player.current = null;
+      carregada.current = null;
+      if (relogio.current) clearTimeout(relogio.current);
+      if (pronto.current) player.current?.stopVideo();
+    };
+  }, [pedido, videoId]);
+
+  useEffect(() => {
+    if (!carregada.current || !pronto.current) return;
+    if (pausado) player.current?.pauseVideo();
+    else {
+      // Depois de um OK, o som já pode sair direto.
+      if (carregada.current.muda) player.current?.unMute();
+      carregada.current.muda = false;
+      tocar.current();
+    }
+  }, [pausado, empurrao]);
+
+  useEffect(() => {
+    const area = caixa.current;
+    return () => {
       try {
-        atual?.destroy();
+        player.current?.destroy();
       } catch {
         // O player pode ainda não ter terminado de montar.
       }
-      area.replaceChildren();
+      player.current = null;
+      pronto.current = false;
+      area?.replaceChildren();
     };
-  }, [videoId]);
+  }, []);
 
-  useEffect(() => {
-    if (pausado) player.current?.pauseVideo();
-    else player.current?.playVideo();
-  }, [pausado, empurrao]);
-
-  return <div ref={caixa} className="tv-video-area" />;
+  return (
+    <div className={musica ? "tv-video tv-video-fixo" : "tv-video tv-video-fixo tv-video-guardado"}>
+      <div ref={caixa} className="tv-video-area" />
+    </div>
+  );
 }

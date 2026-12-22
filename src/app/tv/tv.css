@@ -277,6 +277,22 @@
     0 0 0 calc(var(--u) * 0.5) var(--ouro),
     0 0 calc(var(--u) * 5) rgba(242, 165, 65, 0.3);
 }
+/* O player fica sempre no mesmo lugar da página: mudar um iframe de lugar recarrega o vídeo. */
+.tv-video-fixo {
+  position: absolute;
+  top: calc(var(--u) * 2.2);
+  left: 50%;
+  margin-left: calc(var(--u) * -36.8);
+}
+.tv-video-guardado {
+  visibility: hidden;
+}
+.tv-botao-menor {
+  flex-shrink: 0;
+  margin-left: calc(var(--u) * 1);
+  padding: calc(var(--u) * 0.6) calc(var(--u) * 2.2);
+  font-size: calc(var(--u) * 1.6);
+}
 .tv-video-area,
 .tv-video-area iframe {
   display: block;
