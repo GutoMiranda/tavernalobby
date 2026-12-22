@@ -1,6 +1,6 @@
 "use client";
 
-import { ThumbsDown, ThumbsUp } from "lucide-react";
+import { ThumbsDown, ThumbsUp, Trophy } from "lucide-react";
 import { useEffect, useMemo, useState } from "react";
 
 import { Button } from "@/components/ui/button";
@@ -11,7 +11,7 @@ import { type Colocado, REACOES, reacoesLiberadas, type TipoReacao } from "@/lib
 import type { Noite, Pedido } from "@/lib/karaoke/regras";
 import { createClient } from "@/lib/supabase/client";
 
-import { useReagir } from "./canal";
+import { pedirRanking, useReagir } from "./canal";
 
 /** Durante a música: gostei ou não gostei, e o que jogar no palco. */
 export function PlateiaNoCelular({ noite, pedido, onVotou }: { noite: Noite; pedido: Pedido; onVotou: () => void }) {
@@ -106,7 +106,16 @@ export function PlateiaNoCelular({ noite, pedido, onVotou }: { noite: Noite; ped
   );
 }
 
-export function RankingNoCelular({ colocados }: { colocados: Colocado[] }) {
+export function RankingNoCelular({ colocados, canal }: { colocados: Colocado[]; canal: string | null }) {
+  const [recado, setRecado] = useState("");
+  const [enviando, setEnviando] = useState(false);
+  async function mostrar() {
+    if (!canal) return;
+    setEnviando(true);
+    const foi = await pedirRanking(canal);
+    setRecado(foi ? "Olhe para a TV! Se houver música no palco, o ranking aparece logo depois da nota." : "O pedido não saiu. Confira a internet e tente de novo.");
+    setEnviando(false);
+  }
   if (!colocados.length) return null;
   return (
     <Card>
@@ -125,6 +134,16 @@ export function RankingNoCelular({ colocados }: { colocados: Colocado[] }) {
             </li>
           ))}
         </ol>
+        {canal && (
+          <Button size="lg" variant="outline" className="mt-4 w-full" disabled={enviando} onClick={mostrar}>
+            <Trophy aria-hidden /> Mostrar o ranking na TV
+          </Button>
+        )}
+        {recado && (
+          <p role="status" className="mt-2 text-center text-sm text-muted-foreground">
+            {recado}
+          </p>
+        )}
       </CardContent>
     </Card>
   );

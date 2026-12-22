@@ -356,10 +356,10 @@ describe("Karaokê: nota do bardo e plateia", () => {
     await votar(admin, musica, false);
     expect((await estado(bia))!).toMatchObject({ meu_voto: true, ouvido: "Caio", atual: { nota: null } });
     let e = await evento("terminou", musica);
-    expect(e.noite?.atual).toMatchObject({ status: "veredito", veredito_restante: 16, nota: null });
+    expect(e.noite?.atual).toMatchObject({ status: "veredito", veredito_restante: 21, nota: null });
     // Ainda dá para mudar o voto enquanto rufam os tambores.
     await votar(admin, musica, true);
-    await suspense(9);
+    await suspense(14);
     e = await tv();
     expect(e.noite?.atual?.nota).toEqual({ robo: 72, gostei: 2, nao_gostei: 0, ajuste: 15, final: 87 });
     await expect(votar(admin, musica, false)).rejects.toThrow(/já fechou/);

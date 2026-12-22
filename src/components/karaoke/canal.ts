@@ -89,6 +89,41 @@ export function useReagir(canal: string, pedido: string) {
   );
 }
 
+/** Pedido para a TV mostrar o ranking animado: sai do celular do anfitrião e não é guardado. */
+const canalDoRanking = (canal: string) => `karaoke-${canal}-ranking`;
+
+/** TV: avisa quando alguém pede o ranking. */
+export function useOuvirRanking(canal: string | null | undefined, onPedido: () => void) {
+  const aviso = useRef(onPedido);
+  useEffect(() => {
+    aviso.current = onPedido;
+  });
+  useEffect(() => {
+    if (!canal) return;
+    const supabase = createClient();
+    const ch = supabase
+      .channel(canalDoRanking(canal))
+      .on("broadcast", { event: "mostrar" }, () => aviso.current())
+      .subscribe();
+    return () => {
+      supabase.removeChannel(ch);
+    };
+  }, [canal]);
+}
+
+/** Celular: pede o ranking na TV. Devolve se o pedido saiu. */
+export async function pedirRanking(canal: string): Promise<boolean> {
+  const supabase = createClient();
+  const ch = supabase.channel(canalDoRanking(canal));
+  try {
+    return (await ch.httpSend("mostrar", {})).success;
+  } catch {
+    return false;
+  } finally {
+    void supabase.removeChannel(ch);
+  }
+}
+
 /**
  * Canal do palco: só a TV e os celulares que estão de microfone. Leva "estou aqui", a posição da música, o acerto
  * de relógio e o começo da ligação de voz. Nenhum áudio passa por ele, e nada é guardado.

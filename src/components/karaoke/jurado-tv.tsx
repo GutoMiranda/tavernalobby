@@ -1,3 +1,5 @@
+import "./bardo.css";
+
 export type Humor = "tambores" | "lenda" | "bom" | "medio" | "ruim" | "surdo";
 
 /** As mesmas faixas das frases do veredito. */
@@ -111,9 +113,9 @@ const NOTAS = [
  * Jurado do karaokê: o bardo criado pelo dono (decisão 156). O desenho foi separado em partes (corpo, cabeça, pena,
  * mão e notas musicais) para o CSS animar cada uma. As medidas são as da arte original, de 1024 por 1024.
  */
-export function Jurado({ humor }: { humor: Humor }) {
+export function Jurado({ humor, grande = humor === "tambores" }: { humor: Humor; grande?: boolean }) {
   return (
-    <svg className={`bardo bardo-${humor}`} viewBox="170 50 700 910" role="img" aria-label={DESCRICAO[humor]}>
+    <svg className={`bardo bardo-${humor} ${grande ? "bardo-grande" : ""}`} viewBox="170 50 700 910" role="img" aria-label={DESCRICAO[humor]}>
       <ellipse className="bardo-sombra" cx="475" cy="932" rx="200" ry="16" fill="#000" opacity="0.35" />
       <g className="bardo-todo">
         <image href={`${IMAGEM}/corpo.webp`} x="180" y="290" width="680" height="670" />
