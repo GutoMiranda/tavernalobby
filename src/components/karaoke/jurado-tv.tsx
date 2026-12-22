@@ -1,175 +1,175 @@
 export type Humor = "tambores" | "lenda" | "bom" | "medio" | "ruim" | "surdo";
 
-/** Humor do jurado conforme a nota final. */
+/** As mesmas faixas das frases do veredito. */
 export function humorDaNota(final: number | null): Humor {
   if (final == null) return "surdo";
   return final >= 90 ? "lenda" : final >= 70 ? "bom" : final >= 40 ? "medio" : "ruim";
 }
 
-const TRACO = "#1b130d";
+const DESCRICAO: Record<Humor, string> = {
+  tambores: "O bardo toca rápido, de olho arregalado",
+  lenda: "O bardo pula e ri de alegria",
+  bom: "O bardo pisca e toca o alaúde",
+  medio: "O bardo torce a boca, em dúvida",
+  ruim: "O bardo faz careta, com a corda arrebentada",
+  surdo: "O bardo cochila em pé",
+};
 
-/** Braço de armadura, desenhado a partir do ombro (0,0) e pendurado para baixo. */
-function Braco() {
+const TRACO = "#24130c";
+const BRANCO = "#fbf6ea";
+const PELE = "#e9b48b";
+
+/** Olho aberto que olha para um lado e pisca. `palpebra` cobre a parte de cima (0 a 1). */
+function Olho({ x, y, rx, ry, olhar, palpebra = 0 }: { x: number; y: number; rx: number; ry: number; olhar: [number, number]; palpebra?: number }) {
+  const corte = y - ry + 2 * ry * palpebra;
+  const id = `bardo-olho-${x}`;
   return (
-    <g stroke={TRACO} strokeWidth="3" strokeLinejoin="round">
-      <path d="M-11 0 L-9 34 Q0 40 9 34 L11 0Z" fill="url(#jurado-aco)" />
-      <circle cx="0" cy="37" r="10" fill="url(#jurado-ouro)" />
-      <path d="M-9 41 L-8 68 L8 68 L9 41Z" fill="url(#jurado-aco)" />
-      <path d="M-12 66 L12 66 L10 76 L-10 76Z" fill="url(#jurado-ouro)" />
-      <path d="M-10 76 H10 V88 Q0 97 -10 88Z" fill="#8d8a86" />
-      <path d="M-4 80v9M3 80v9" strokeWidth="2" />
+    <g className="bardo-olho" style={{ transformOrigin: `${x}px ${y}px` }}>
+      <clipPath id={id}>
+        <ellipse cx={x} cy={y} rx={rx} ry={ry} />
+      </clipPath>
+      <ellipse cx={x} cy={y} rx={rx} ry={ry} fill={BRANCO} />
+      <g clipPath={`url(#${id})`}>
+        <circle cx={x + olhar[0]} cy={y + olhar[1]} r={ry * 0.52} fill="#3b2012" />
+        <circle cx={x + olhar[0] - 1.6} cy={y + olhar[1] - 2} r="1.5" fill={BRANCO} />
+        {palpebra > 0 && <rect x={x - rx} y={y - ry} width={rx * 2} height={corte - y + ry} fill={PELE} stroke={TRACO} strokeWidth="2.4" />}
+      </g>
+      <ellipse cx={x} cy={y} rx={rx} ry={ry} fill="none" stroke={TRACO} strokeWidth="2.2" />
     </g>
   );
 }
 
+/** Sobrancelhas, olhos e boca, desenhados sobre o rosto limpo. No humor "bom" vale o rosto original, piscando. */
+function Expressao({ humor }: { humor: Exclude<Humor, "bom"> }) {
+  const sobrancelhas: Record<typeof humor, [string, string]> = {
+    tambores: ["M463 207Q483 190 514 202", "M535 198Q547 184 560 190"],
+    lenda: ["M462 209Q484 191 515 203", "M534 199Q547 183 561 190"],
+    medio: ["M464 215Q487 209 516 213", "M534 197Q548 179 561 186"],
+    ruim: ["M463 219Q487 210 514 200", "M534 200Q548 200 560 209"],
+    surdo: ["M464 211Q488 201 514 209", "M535 205Q548 196 559 201"],
+  };
+  return (
+    <g fill="none" stroke={TRACO} strokeLinecap="round" strokeLinejoin="round">
+      {/* A linha do nariz que nascia junto do olho. */}
+      <path d="M532 215Q530 230 539 244" strokeWidth="2.2" />
+      {sobrancelhas[humor].map((d) => (
+        <g key={d}>
+          <path d={d} strokeWidth="8" />
+          <path d={d} stroke="#5a3520" strokeWidth="4" />
+        </g>
+      ))}
+      {humor === "tambores" && (
+        <>
+          <Olho x={491} y={228} rx={14} ry={12} olhar={[4, 0]} />
+          <Olho x={547} y={225} rx={10} ry={11.5} olhar={[2, 0]} />
+          <path d="M516 279Q525 272 535 278Q537 289 526 290Q515 290 516 279Z" fill="#5b1f1f" strokeWidth="2.6" />
+        </>
+      )}
+      {humor === "lenda" && (
+        <>
+          <path d="M476 234Q490 215 507 233M538 230Q547 213 557 229" strokeWidth="3.6" />
+          <path d="M478 241Q490 238 503 241" strokeWidth="1.4" opacity="0.6" />
+          <path d="M490 266Q521 281 553 265Q553 299 527 302Q498 301 490 266Z" fill="#5b1f1f" strokeWidth="3" />
+          <path d="M494 270Q521 283 550 269Q550 276 548 279Q521 288 497 279Z" fill={BRANCO} stroke="none" />
+          <path d="M508 295Q526 284 541 294Q527 303 508 295Z" fill="#c9605a" stroke="none" />
+          <path d="M483 262Q485 268 490 266M556 260Q556 265 553 265" strokeWidth="2.2" />
+        </>
+      )}
+      {humor === "medio" && (
+        <>
+          <Olho x={491} y={229} rx={14} ry={10} olhar={[6, 1]} palpebra={0.5} />
+          <Olho x={547} y={225} rx={10} ry={10.5} olhar={[4, 1]} palpebra={0.28} />
+          <path d="M498 286Q510 279 521 284Q534 290 548 276" strokeWidth="3.2" />
+          <path d="M517 295Q525 298 533 294" strokeWidth="1.6" opacity="0.7" />
+        </>
+      )}
+      {humor === "ruim" && (
+        <>
+          <path d="M477 221L503 230L478 239M558 218L540 227L557 235" strokeWidth="3.4" />
+          <path d="M495 276Q522 264 551 273L549 290Q523 283 498 295Z" fill={BRANCO} strokeWidth="3" />
+          <path d="M496 285Q522 274 550 282M509 272L511 290M523 269L524 286M537 270L538 286" strokeWidth="1.6" />
+        </>
+      )}
+      {humor === "surdo" && (
+        <>
+          <path d="M476 227Q490 240 506 229M538 225Q548 236 557 225" strokeWidth="3.4" />
+          <ellipse cx="526" cy="282" rx="9" ry="7.5" fill="#5b1f1f" strokeWidth="2.6" />
+        </>
+      )}
+    </g>
+  );
+}
+
+const IMAGEM = "/karaoke/bardo";
+const NOTAS = [
+  { arquivo: "nota1", x: 634, y: 312, w: 35, h: 46 },
+  { arquivo: "nota2", x: 684, y: 266, w: 27, h: 46 },
+  { arquivo: "nota3", x: 753, y: 387, w: 33, h: 40 },
+];
+
 /**
- * O jurado do karaokê: uma armadura encantada, vazia por dentro, com fogo no lugar dos olhos. As animações
- * ficam em tv.css (".jurado"), uma para cada humor. Para trocar por outra arte, basta mudar este componente.
+ * Jurado do karaokê: o bardo criado pelo dono (decisão 156). O desenho foi separado em partes (corpo, cabeça, pena,
+ * mão e notas musicais) para o CSS animar cada uma. As medidas são as da arte original, de 1024 por 1024.
  */
 export function Jurado({ humor }: { humor: Humor }) {
-  const tambor = humor === "tambores";
-  const brinda = humor === "lenda" || humor === "bom";
   return (
-    <svg className={`jurado jurado-${humor}`} viewBox="0 0 260 280" role="img" aria-label="Jurado da taverna, uma armadura encantada">
-      <defs>
-        <linearGradient id="jurado-aco" x1="0" x2="1" y1="0" y2="0.25">
-          <stop offset="0" stopColor="#5f6067" />
-          <stop offset="0.35" stopColor="#d9d6cf" />
-          <stop offset="0.6" stopColor="#a5a39f" />
-          <stop offset="1" stopColor="#4c4b50" />
-        </linearGradient>
-        <linearGradient id="jurado-ouro" x1="0" x2="1" y1="0" y2="1">
-          <stop offset="0" stopColor="#ffdf94" />
-          <stop offset="0.5" stopColor="#dd9632" />
-          <stop offset="1" stopColor="#8a4e16" />
-        </linearGradient>
-        <linearGradient id="jurado-capa" x1="0" x2="0" y1="0" y2="1">
-          <stop offset="0" stopColor="#a32f2a" />
-          <stop offset="1" stopColor="#4d1113" />
-        </linearGradient>
-        <radialGradient id="jurado-fogo">
-          <stop offset="0" stopColor="#fff6cf" />
-          <stop offset="0.45" stopColor="#ffb13d" />
-          <stop offset="1" stopColor="#d4501a" stopOpacity="0" />
-        </radialGradient>
-      </defs>
-
-      <g className="jurado-corpo">
-        <path
-          className="jurado-capa"
-          d="M78 132 Q34 190 40 270 L66 260 L88 272 L130 262 L172 272 L194 260 L220 270 Q226 190 182 132Z"
-          fill="url(#jurado-capa)"
-          stroke={TRACO}
-          strokeWidth="3"
-          strokeLinejoin="round"
-        />
-
-        {/* Peito, com a caneca da casa gravada */}
-        <g stroke={TRACO} strokeWidth="3" strokeLinejoin="round">
-          <path d="M94 206 L86 262 H128 V210 H132 V262 H174 L166 206Z" fill="#6b6a6d" />
-          <path d="M82 140 Q130 122 178 140 L180 186 Q160 220 130 222 Q100 220 80 186Z" fill="url(#jurado-aco)" />
-          <path d="M130 131 V221" stroke="#6d6b6b" strokeWidth="2" />
-          <path d="M84 200 Q130 226 176 200 L174 214 Q130 240 86 214Z" fill="#6e3b1a" />
-          <rect x="119" y="209" width="22" height="18" rx="3" fill="url(#jurado-ouro)" />
-        </g>
-        <g fill="url(#jurado-ouro)" stroke="#6b3c10" strokeWidth="2" strokeLinejoin="round">
-          <path d="M116 160 H140 V186 Q128 192 116 186Z" />
-          <path d="M140 165 H147 Q151 173 147 181 H140" fill="none" strokeWidth="4" />
-          <path d="M113 161 Q114 151 121 154 Q128 146 134 154 Q143 151 143 161Z" fill="#fff3d3" />
-        </g>
-
-        {/* Elmo: por dentro só há escuridão e fogo */}
-        <g className="jurado-cabeca">
-          <path
-            className="jurado-pluma"
-            d="M130 40 Q120 4 150 6 Q196 2 210 46 Q218 72 204 92 Q204 66 186 54 Q190 66 184 74 Q174 48 150 44Z"
-            fill="#b8322c"
-            stroke={TRACO}
-            strokeWidth="3"
-            strokeLinejoin="round"
-          />
-          <path d="M104 124 H156 L164 142 Q130 154 96 142Z" fill="url(#jurado-aco)" stroke={TRACO} strokeWidth="3" />
-          <path d="M86 90 Q84 34 130 32 Q176 34 174 90 L168 122 Q130 138 92 122Z" fill="url(#jurado-aco)" stroke={TRACO} strokeWidth="3" />
-          <path d="M96 74 H164 V104 Q130 126 96 104Z" fill="#0d0806" />
-          <g className="jurado-olhos">
-            <ellipse cx="114" cy="88" rx="15" ry="13" fill="url(#jurado-fogo)" />
-            <ellipse cx="146" cy="88" rx="15" ry="13" fill="url(#jurado-fogo)" />
-            <path d="M114 74 Q123 86 114 96 Q105 86 114 74Z" fill="#ffd873" />
-            <path d="M146 74 Q155 86 146 96 Q137 86 146 74Z" fill="#ffd873" />
-          </g>
-          <path d="M124 32 H136 V72 H124Z" fill="url(#jurado-ouro)" stroke={TRACO} strokeWidth="2.5" />
-          {/* Viseira: gira pelos parafusos do lado do elmo */}
-          <g className="jurado-viseira" stroke={TRACO} strokeWidth="3" strokeLinejoin="round">
-            <path d="M88 76 H172 L170 100 Q152 128 130 136 Q108 128 90 100Z" fill="url(#jurado-aco)" />
-            <path d="M98 86 L125 90 V97 L99 94Z M162 86 L135 90 V97 L161 94Z" fill="#0d0806" strokeWidth="2" />
-            <path d="M130 78 V134" stroke="#6d6b6b" strokeWidth="2" />
-            <path d="M108 108v8M116 111v9M144 111v9M152 108v8" strokeWidth="3.5" strokeLinecap="round" />
-          </g>
-          <g className="jurado-brilho">
-            <ellipse cx="112" cy="91" rx="9" ry="3" fill="#ffb13d" />
-            <ellipse cx="148" cy="91" rx="9" ry="3" fill="#ffb13d" />
-          </g>
-          <circle cx="88" cy="80" r="6" fill="url(#jurado-ouro)" stroke={TRACO} strokeWidth="2.5" />
-          <circle cx="172" cy="80" r="6" fill="url(#jurado-ouro)" stroke={TRACO} strokeWidth="2.5" />
-          {humor === "surdo" && (
-            <g stroke="#e8e0d0" strokeWidth="1.5" fill="none" opacity="0.9">
-              <path d="M172 60 L206 40 M172 60 L212 66 M172 60 L198 90 M184 53 Q190 60 187 63 Q188 72 181 71 M195 47 Q203 58 199 64 Q200 78 189 79" />
-            </g>
-          )}
-        </g>
-
-        {tambor && (
-          <g stroke={TRACO} strokeWidth="3" strokeLinejoin="round">
-            <path d="M74 214 V258 Q130 286 186 258 V214Z" fill="#8b2e2e" />
-            <path d="M76 226 L98 268 L120 232 L142 274 L164 232 L184 260" fill="none" stroke="#f0c877" strokeWidth="3" />
-            <ellipse cx="130" cy="214" rx="56" ry="16" fill="#f3e2bd" />
-            <path d="M74 214 A56 16 0 0 0 186 214 V223 A56 16 0 0 1 74 223Z" fill="url(#jurado-ouro)" />
+    <svg className={`bardo bardo-${humor}`} viewBox="170 50 700 910" role="img" aria-label={DESCRICAO[humor]}>
+      <ellipse className="bardo-sombra" cx="475" cy="932" rx="200" ry="16" fill="#000" opacity="0.35" />
+      <g className="bardo-todo">
+        <image href={`${IMAGEM}/corpo.webp`} x="180" y="290" width="680" height="670" />
+        {humor === "ruim" && (
+          <g className="bardo-cordas" fill="none" stroke="#f3e3c0" strokeWidth="2.6" strokeLinecap="round">
+            <path d="M590 446Q560 400 585 380Q606 366 598 392Q590 410 575 396" />
+            <path d="M606 432Q622 392 648 396Q668 402 650 414Q636 420 634 404" />
           </g>
         )}
-
-        <g transform="translate(72 150)">
-          <g className="jurado-braco jurado-braco-e">
-            <Braco />
-            {tambor && (
-              <g stroke={TRACO} strokeWidth="2.5">
-                <path d="M-3 84 L-3 132 L3 132 L3 84Z" fill="#a9713c" />
-                <circle cx="0" cy="134" r="7" fill="#e8c48a" />
-              </g>
-            )}
-          </g>
+        <g className="bardo-mao">
+          <image href={`${IMAGEM}/mao.webp`} x="435" y="475" width="105" height="90" />
         </g>
-        <g transform="translate(188 150)">
-          <g className="jurado-braco jurado-braco-d">
-            <Braco />
-            {tambor && (
-              <g stroke={TRACO} strokeWidth="2.5">
-                <path d="M-3 84 L-3 132 L3 132 L3 84Z" fill="#a9713c" />
-                <circle cx="0" cy="134" r="7" fill="#e8c48a" />
-              </g>
-            )}
-            {brinda && (
-              // De cabeça para baixo aqui, porque o braço sobe no brinde.
-              <g transform="translate(0 88) rotate(180)" stroke={TRACO} strokeWidth="3" strokeLinejoin="round">
-                <path d="M17 -14 H28 Q34 0 28 14 H17" fill="none" stroke="#c98a35" strokeWidth="6" />
-                <path d="M-18 -22 H18 V20 Q0 28 -18 20Z" fill="#9a5f2c" />
-                <path d="M-18 -10 H18 M-18 10 H18" stroke="#e0a647" strokeWidth="5" />
-                <path className="jurado-espuma" d="M-22 -20 Q-24 -34 -11 -32 Q-2 -44 8 -33 Q24 -35 22 -20 Q14 -14 8 -20 Q0 -12 -8 -20 Q-16 -14 -22 -20Z" fill="#fff6dd" />
-              </g>
-            )}
+        <g className="bardo-cabeca">
+          <g className="bardo-pena">
+            <image href={`${IMAGEM}/pena.webp`} x="270" y="95" width="160" height="110" />
           </g>
-        </g>
-        {/* Ombreiras por cima dos braços */}
-        <g stroke={TRACO} strokeWidth="3" strokeLinejoin="round">
-          <path d="M50 162 Q48 128 84 130 Q98 136 94 160 Q72 150 50 162Z" fill="url(#jurado-aco)" />
-          <path d="M210 162 Q212 128 176 130 Q162 136 166 160 Q188 150 210 162Z" fill="url(#jurado-aco)" />
-          <path d="M50 162 Q72 150 94 160 L93 167 Q72 158 51 169Z M210 162 Q188 150 166 160 L167 167 Q188 158 209 169Z" fill="url(#jurado-ouro)" />
+          {/* As duas cabeças ficam sempre na página: a troca de humor não espera imagem carregar. */}
+          <image href={`${IMAGEM}/cabeca.webp`} x="365" y="80" width="285" height="260" opacity={humor === "bom" ? 0 : 1} />
+          <image href={`${IMAGEM}/cabeca-pisca.webp`} x="365" y="80" width="285" height="260" opacity={humor === "bom" ? 1 : 0} />
+          {humor !== "bom" && <Expressao humor={humor} />}
+          {humor === "ruim" && <path className="bardo-gota" d="M448 176Q436 194 440 201Q448 210 456 201Q460 194 448 176Z" fill="#8fd3f0" stroke={TRACO} strokeWidth="2" />}
         </g>
       </g>
+      {(humor === "tambores" || humor === "bom" || humor === "lenda") &&
+        NOTAS.map((n) => (
+          <g key={n.arquivo} className={`bardo-${n.arquivo}`}>
+            {/* As notas da arte são escuras; o fundo claro faz aparecerem na TV. */}
+            <circle cx={n.x + n.w / 2} cy={n.y + n.h / 2} r="31" fill="#f6c879" />
+            <image href={`${IMAGEM}/${n.arquivo}.webp`} x={n.x} y={n.y} width={n.w} height={n.h} />
+          </g>
+        ))}
       {humor === "lenda" && (
-        <g className="jurado-faiscas" fill="#ffd873">
-          <path d="M30 60 l5 12 12 5 -12 5 -5 12 -5 -12 -12 -5 12 -5z" />
-          <path d="M60 18 l4 9 9 4 -9 4 -4 9 -4 -9 -9 -4 9 -4z" />
-          <path d="M30 124 l3 7 7 3 -7 3 -3 7 -3 -7 -7 -3 7 -3z" />
+        <g className="bardo-faiscas" fill="#ffd76a">
+          {[
+            [235, 250, 1.3],
+            [300, 80, 0.9],
+            [700, 130, 1.2],
+            [800, 230, 0.8],
+            [215, 430, 0.8],
+            [790, 560, 1.1],
+          ].map(([x, y, e]) => (
+            <path key={x} transform={`translate(${x} ${y}) scale(${e})`} d="M0-26L6-6L26 0L6 6L0 26L-6 6L-26 0L-6-6Z" />
+          ))}
+        </g>
+      )}
+      {humor === "surdo" && (
+        <g className="bardo-sono" fill="#f6c879" fontWeight="800" fontFamily="Georgia, serif">
+          {[
+            [640, 200, 46],
+            [690, 150, 62],
+            [755, 95, 80],
+          ].map(([x, y, t]) => (
+            <text key={x} x={x} y={y} fontSize={t}>
+              Z
+            </text>
+          ))}
         </g>
       )}
     </svg>

@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 
-import { fraseDoRobo, lerLeva, ranking, reacoesLiberadas } from "./plateia";
+import { fraseDoRobo,
+  FRASES_DO_VEREDITO, lerLeva, ranking, reacoesLiberadas } from "./plateia";
 import type { Pedido } from "./regras";
 import { alturaDe, captacaoDe, type Instante, nivelDoSom, notaDoRobo, ouvidoDaVez, PISO, POR_SEGUNDO, SOM_FRACO, volumeDe } from "./robo";
 
@@ -97,9 +98,16 @@ describe("plateia", () => {
   });
 
   it("a frase acompanha a nota e não muda para a mesma música", () => {
-    expect(fraseDoRobo("abc", 95)).toBe(fraseDoRobo("abc", 91));
-    expect(new Set([95, 75, 50, 10, null].map((n) => fraseDoRobo("abc", n))).size).toBe(5);
-    expect(fraseDoRobo("abc", 95, 8)).not.toBe(fraseDoRobo("abc", 95));
+    expect(fraseDoRobo("abc", 3, 95)).toBe(fraseDoRobo("abc", 3, 91));
+    expect(new Set([95, 75, 50, 10, null].map((n) => fraseDoRobo("abc", 3, n))).size).toBe(5);
+    expect(fraseDoRobo("abc", 3, 95, 8)).not.toBe(fraseDoRobo("abc", 3, 95));
+  });
+
+  it("frases do veredito: sem repetir na noite e curtas para a TV", () => {
+    expect(new Set(Array.from({ length: 20 }, (_, i) => fraseDoRobo("abc", i, 80))).size).toBe(20);
+    const todas = Object.values(FRASES_DO_VEREDITO).flat();
+    expect(new Set(todas).size).toBe(todas.length);
+    expect(todas.filter((f) => f.length > 64)).toEqual([]);
   });
 
   it("ranking guarda a melhor nota de cada um e ignora música sem nota", () => {

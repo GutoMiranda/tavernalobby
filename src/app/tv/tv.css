@@ -504,202 +504,249 @@
   line-height: 1;
 }
 
-/* Jurado: armadura encantada. Os pontos de giro são medidas do desenho (260 x 280). */
-.jurado {
+/* Bardo jurado. Origens em medidas da arte: pescoço, encaixe da pena e pulso. */
+.bardo {
   display: block;
   flex-shrink: 0;
-  width: calc(var(--u) * 19);
-  height: calc(var(--u) * 20.5);
+  width: calc(var(--u) * 20);
+  height: calc(var(--u) * 26);
   overflow: visible;
 }
-.jurado-tambores {
+.bardo-tambores {
   width: calc(var(--u) * 24);
-  height: calc(var(--u) * 25.8);
+  height: calc(var(--u) * 31.2);
 }
-.jurado-corpo {
-  transform-origin: 130px 270px;
-  animation: jurado-respira 3.2s ease-in-out infinite;
+.bardo-todo {
+  transform-origin: 475px 930px;
+  animation: bardo-respira 3s ease-in-out infinite;
 }
-.jurado-cabeca {
-  transform-origin: 130px 134px;
-  animation: jurado-olha 5s ease-in-out infinite;
+.bardo-cabeca {
+  transform-origin: 505px 322px;
+  animation: bardo-olha 4s ease-in-out infinite;
 }
-.jurado-pluma {
-  transform-origin: 134px 38px;
-  animation: jurado-balanca 2.4s ease-in-out infinite;
+.bardo-pena {
+  transform-origin: 422px 165px;
+  animation: bardo-pena 1.8s ease-in-out infinite;
 }
-.jurado-olhos,
-.jurado-brilho {
-  animation: jurado-chama 0.9s ease-in-out infinite;
+.bardo-mao {
+  transform-origin: 446px 512px;
+  animation: bardo-dedilha 0.7s ease-in-out infinite;
 }
-.jurado-viseira {
-  transform-origin: 130px 78px;
+.bardo-olho {
+  animation: bardo-pisca 3.4s linear infinite;
 }
-.jurado-braco {
-  transform-origin: 0 0;
+.bardo-nota1,
+.bardo-nota2,
+.bardo-nota3 {
+  animation: bardo-nota 2.4s ease-out infinite;
 }
-.jurado-braco-e {
-  transform: rotate(8deg);
+.bardo-nota2 {
+  animation-delay: -0.8s;
 }
-.jurado-braco-d {
-  transform: rotate(-8deg);
+.bardo-nota3 {
+  animation-delay: -1.6s;
 }
-@keyframes jurado-respira {
+@keyframes bardo-respira {
   50% {
-    transform: translateY(-2px) scale(1.01);
+    transform: scale(1.005, 1.012);
   }
 }
-@keyframes jurado-olha {
+@keyframes bardo-olha {
   0%,
-  40%,
   100% {
-    transform: rotate(0);
+    transform: rotate(-1.5deg);
   }
-  55%,
-  75% {
+  50% {
+    transform: rotate(2.5deg);
+  }
+}
+@keyframes bardo-pena {
+  0%,
+  100% {
+    transform: rotate(-4deg);
+  }
+  50% {
     transform: rotate(5deg);
   }
 }
-@keyframes jurado-balanca {
-  50% {
-    transform: rotate(7deg);
-  }
-}
-@keyframes jurado-chama {
-  50% {
-    opacity: 0.6;
-  }
-}
-
-/* Tambores: baquetas alternadas e cabeça no ritmo. */
-.jurado-tambores .jurado-braco-e {
-  animation: jurado-bate-e 0.32s ease-in-out infinite;
-}
-.jurado-tambores .jurado-braco-d {
-  animation: jurado-bate-d 0.32s ease-in-out infinite;
-}
-.jurado-tambores .jurado-cabeca {
-  animation: jurado-ritmo 0.64s ease-in-out infinite;
-}
-@keyframes jurado-bate-e {
+@keyframes bardo-dedilha {
   0%,
   100% {
-    transform: rotate(-28deg) scaleY(0.62);
+    transform: rotate(-3deg);
   }
   50% {
-    transform: rotate(-52deg) scaleY(0.62);
-  }
-}
-@keyframes jurado-bate-d {
-  0%,
-  100% {
-    transform: rotate(52deg) scaleY(0.62);
-  }
-  50% {
-    transform: rotate(28deg) scaleY(0.62);
-  }
-}
-@keyframes jurado-ritmo {
-  50% {
-    transform: translateY(4px) rotate(-3deg);
-  }
-}
-
-/* Nota boa: viseira aberta e brinde. */
-.jurado-lenda .jurado-viseira,
-.jurado-bom .jurado-viseira {
-  transform: translateY(-14px) scaleY(-0.62);
-  animation: jurado-abre 0.7s ease-out;
-}
-.jurado-lenda .jurado-brilho,
-.jurado-bom .jurado-brilho {
-  display: none;
-}
-@keyframes jurado-abre {
-  from {
-    transform: scaleY(1);
-  }
-}
-.jurado-lenda .jurado-braco-d,
-.jurado-bom .jurado-braco-d {
-  transform: rotate(-158deg);
-  animation: jurado-brinda 1.1s ease-in-out infinite;
-}
-@keyframes jurado-brinda {
-  50% {
-    transform: rotate(-168deg) translateY(5px);
-  }
-}
-.jurado-lenda .jurado-braco-e {
-  transform: rotate(158deg);
-  animation: jurado-vibra 0.5s ease-in-out infinite;
-}
-@keyframes jurado-vibra {
-  50% {
-    transform: rotate(172deg);
-  }
-}
-.jurado-lenda .jurado-corpo {
-  animation: jurado-pula 0.55s ease-in-out infinite;
-}
-@keyframes jurado-pula {
-  50% {
-    transform: translateY(-9px);
-  }
-}
-.jurado-faiscas {
-  animation: jurado-chama 0.7s ease-in-out infinite;
-}
-
-/* Nota média: cabeça de um lado para o outro. */
-.jurado-medio .jurado-cabeca {
-  animation: jurado-duvida 1.8s ease-in-out infinite;
-}
-@keyframes jurado-duvida {
-  0%,
-  100% {
-    transform: rotate(-9deg);
-  }
-  50% {
-    transform: rotate(9deg);
-  }
-}
-
-/* Nota ruim: mãos no elmo e cabeça baixa. */
-.jurado-ruim .jurado-braco-e {
-  transform: rotate(-152deg);
-}
-.jurado-ruim .jurado-braco-d {
-  transform: rotate(152deg);
-}
-.jurado-ruim .jurado-cabeca {
-  animation: jurado-nega 0.7s ease-in-out infinite;
-}
-@keyframes jurado-nega {
-  0%,
-  100% {
-    transform: translate(-3px, 7px) rotate(-5deg);
-  }
-  50% {
-    transform: translate(3px, 7px) rotate(5deg);
-  }
-}
-
-/* Sem ouvido: dormindo em pé, fogo quase apagado e teia de aranha. */
-.jurado-surdo .jurado-cabeca {
-  animation: jurado-cochila 4s ease-in-out infinite;
-}
-.jurado-surdo .jurado-brilho {
-  opacity: 0.25;
-  animation: none;
-}
-@keyframes jurado-cochila {
-  0%,
-  100% {
     transform: rotate(4deg);
   }
+}
+@keyframes bardo-pisca {
+  0%,
+  93%,
+  100% {
+    transform: scaleY(1);
+  }
+  96% {
+    transform: scaleY(0.12);
+  }
+}
+@keyframes bardo-nota {
+  0% {
+    opacity: 0;
+    transform: translate(-30px, 40px);
+  }
+  25%,
   60% {
-    transform: translateY(5px) rotate(14deg);
+    opacity: 1;
+  }
+  100% {
+    opacity: 0;
+    transform: translate(40px, -110px);
+  }
+}
+
+/* Suspense: toca cada vez mais rápido e balança a cabeça no ritmo. */
+.bardo-tambores .bardo-mao {
+  animation-duration: 0.18s;
+}
+.bardo-tambores .bardo-cabeca {
+  animation: bardo-ritmo 0.36s ease-in-out infinite;
+}
+@keyframes bardo-ritmo {
+  50% {
+    transform: translateY(4px) rotate(3deg);
+  }
+}
+
+/* Nota boa: gingado de um lado para o outro. */
+.bardo-bom .bardo-todo {
+  animation: bardo-ginga 1.4s ease-in-out infinite;
+}
+@keyframes bardo-ginga {
+  0%,
+  100% {
+    transform: rotate(-2.5deg);
+  }
+  50% {
+    transform: rotate(2.5deg);
+  }
+}
+
+/* Lenda: pula, a sombra encolhe junto e tudo brilha. */
+.bardo-lenda .bardo-todo {
+  animation: bardo-pula 0.6s cubic-bezier(0.3, 0, 0.5, 1) infinite alternate;
+}
+.bardo-lenda .bardo-sombra {
+  transform-origin: 475px 932px;
+  animation: bardo-sombra 0.6s cubic-bezier(0.3, 0, 0.5, 1) infinite alternate;
+}
+.bardo-lenda .bardo-mao {
+  animation-duration: 0.3s;
+}
+.bardo-lenda .bardo-cabeca {
+  animation-duration: 1.2s;
+}
+.bardo-faiscas {
+  animation: bardo-brilha 0.7s ease-in-out infinite;
+}
+@keyframes bardo-pula {
+  from {
+    transform: scale(1.03, 0.96);
+  }
+  30% {
+    transform: scale(1);
+  }
+  to {
+    transform: translateY(-46px) rotate(2deg);
+  }
+}
+@keyframes bardo-sombra {
+  to {
+    opacity: 0.18;
+    transform: scale(0.75);
+  }
+}
+@keyframes bardo-brilha {
+  50% {
+    opacity: 0.35;
+  }
+}
+
+/* Nota média: cabeça de um lado para o outro, dedilhado sem vontade. */
+.bardo-medio .bardo-mao {
+  animation-duration: 1.6s;
+}
+.bardo-medio .bardo-cabeca {
+  animation: bardo-duvida 2.4s ease-in-out infinite;
+}
+@keyframes bardo-duvida {
+  0%,
+  100% {
+    transform: rotate(-4deg);
+  }
+  50% {
+    transform: rotate(5deg);
+  }
+}
+
+/* Nota ruim: a corda arrebentou, a cabeça nega e a gota escorre. */
+.bardo-ruim .bardo-mao {
+  animation: none;
+}
+.bardo-ruim .bardo-cabeca {
+  animation: bardo-nega 0.5s ease-in-out infinite;
+}
+.bardo-cordas {
+  transform-origin: 600px 440px;
+  animation: bardo-dedilha 0.4s ease-in-out infinite;
+}
+.bardo-gota {
+  animation: bardo-gota 1.6s ease-in infinite;
+}
+@keyframes bardo-nega {
+  0%,
+  100% {
+    transform: translate(-4px, 3px) rotate(-3deg);
+  }
+  50% {
+    transform: translate(4px, 3px) rotate(3deg);
+  }
+}
+@keyframes bardo-gota {
+  0% {
+    opacity: 0;
+    transform: translateY(-8px);
+  }
+  30% {
+    opacity: 1;
+  }
+  100% {
+    opacity: 0;
+    transform: translateY(70px);
+  }
+}
+
+/* Sem ouvido: cochila em pé. */
+.bardo-surdo .bardo-mao {
+  animation: none;
+}
+.bardo-surdo .bardo-cabeca {
+  animation: bardo-cochila 3.6s ease-in-out infinite;
+}
+.bardo-sono text {
+  animation: bardo-brilha 2.4s ease-in-out infinite;
+}
+.bardo-sono text:nth-child(2) {
+  animation-delay: 0.4s;
+}
+.bardo-sono text:nth-child(3) {
+  animation-delay: 0.8s;
+}
+@keyframes bardo-cochila {
+  0%,
+  100% {
+    transform: rotate(3deg);
+  }
+  65% {
+    transform: translateY(5px) rotate(8deg);
   }
 }
 .tv-tambores {
@@ -723,8 +770,21 @@
   display: flex;
   align-items: center;
 }
-.tv-veredito-topo > * + * {
+.tv-veredito-quem {
+  display: flex;
+  align-items: center;
+}
+.tv-veredito-topo > * + *,
+.tv-veredito-quem > * + * {
   margin-left: calc(var(--u) * 1.6);
+}
+.tv-veredito-topo > div,
+.tv-veredito-quem > div:last-child {
+  flex: 1;
+  min-width: 0;
+}
+.tv-veredito-quem ~ * {
+  margin-top: calc(var(--u) * 1.4);
 }
 .tv-nota {
   color: #fff8e7;

@@ -8,6 +8,7 @@ import { ranking } from "@/lib/karaoke/plateia";
 import {
   cenaDaEspera,
   type EstadoTv,
+  embaralhar,
   FRASES_PALCO_VAZIO,
   type Noite,
   nomesDosCantores,
@@ -499,14 +500,14 @@ function Cantando({
 
 function Espera({ noite, endereco }: { noite: Noite; endereco: string }) {
   const [parada, setParada] = useState(0);
+  const [frases] = useState(() => embaralhar(FRASES_PALCO_VAZIO));
   useEffect(() => {
     const inicio = Date.now();
     const t = setInterval(() => setParada(Math.floor((Date.now() - inicio) / 1000)), 1000);
     return () => clearInterval(t);
   }, []);
   const cena = cenaDaEspera(parada);
-  const volta = Math.floor(parada / 12);
-  const frase = FRASES_PALCO_VAZIO[(cena === "convite" ? 0 : volta) % FRASES_PALCO_VAZIO.length];
+  const frase = frases[Math.floor(parada / 12) % frases.length];
   const colocados = ranking(noite).slice(0, 5);
   const comProblema = noite.fila.find((p) => p.problema);
   const hora = new Date().toLocaleTimeString("pt-BR", { hour: "2-digit", minute: "2-digit", timeZone: "America/Sao_Paulo" });
