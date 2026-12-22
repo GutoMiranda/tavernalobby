@@ -3,7 +3,7 @@ import Link from "next/link";
 
 import { CartaAventura } from "@/components/aventura/carta-aventura";
 import { ResumoInicio } from "@/components/aventura/resumo-inicio";
-import { IconeCoroa, IconeD20, IconeEscudo } from "@/components/icones";
+import { IconeCoroa, IconeD20, IconeEscudo, IconeMicrofone } from "@/components/icones";
 import { CartaoConquistas } from "@/components/inicio/cartao-conquistas";
 import { DestaqueAventura } from "@/components/inicio/destaque-aventura";
 import { QuadroMissoes } from "@/components/inicio/quadro-missoes";
@@ -180,6 +180,13 @@ export default async function TavernaPage() {
             </div>
           )}
           <div className="order-6 flex flex-col gap-4 lg:order-none">
+            <Atalho
+              href="/karaoke"
+              icone={IconeMicrofone}
+              titulo="Noite de karaokê"
+              comum="palco na TV"
+              texto="Ligue a TV sem login, peça músicas e acompanhe a fila pelo celular."
+            />
             <Atalho
               href="/familia"
               icone={IconeEscudo}

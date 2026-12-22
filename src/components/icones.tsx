@@ -73,6 +73,17 @@ export const IconeEscudo = (p: Props) => (
   </Icone>
 );
 
+/** Microfone de bardo com nota: karaokê. */
+export const IconeMicrofone = (p: Props) => (
+  <Icone {...p}>
+    <path d="M10.5 11.5L5 19.5a1.4 1.4 0 0 1-2-2l8-5.5" />
+    <circle cx="13.5" cy="9" r="4.3" {...F} />
+    <path d="M10.6 6l6 6" />
+    <path d="M19.5 20v-5l2 .8" />
+    <circle cx="18.2" cy="20" r="1.3" fill="var(--gold)" />
+  </Icone>
+);
+
 /** Saco de mantimentos: armazém. */
 export const IconeMantimentos = (p: Props) => (
   <Icone {...p}>

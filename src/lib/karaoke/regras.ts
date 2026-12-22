@@ -1,0 +1,147 @@
+/** Tipos e regras puras do karaokê (decisão 146). O estado vem pronto do banco (migração 39). */
+
+export type Cantor = {
+  pessoa_id: string | null;
+  nome: string;
+  avatar?: string | null;
+  cor?: string | null;
+  epiteto?: string | null;
+  foto?: string | null;
+};
+
+export type Musica = { video_id: string; titulo: string; canal_video: string | null; duracao: number | null };
+
+export type Pedido = Musica & {
+  id: string;
+  status: "fila" | "chamando" | "cantando" | "cantada" | "pulada" | "cancelada";
+  pedido_por: string | null;
+  faltas: number;
+  problema: boolean;
+  /** Segundos que faltam para a convocação vencer. */
+  chamada_restante: number | null;
+  /** Segundos para começar, depois do "Estou indo". */
+  inicio_restante: number | null;
+  cantores: Cantor[];
+};
+
+export type Noite = {
+  id: string;
+  canal: string;
+  anfitriao_id: string | null;
+  anfitriao: string | null;
+  rodizio: boolean;
+  pausada: boolean;
+  aberta: boolean;
+  tv_ligada: boolean;
+  atual: Pedido | null;
+  fila: Pedido[];
+  cantadas: Pedido[];
+};
+
+export type EstadoTv =
+  | { fase: "sem_passe" }
+  | { fase: "aguardando"; codigo: string; restante: number }
+  | { fase: "palco" | "encerrada"; noite: Noite };
+
+/** Sem 0, O, 1 e I: letras que se confundem lidas de longe na TV. */
+export const ALFABETO_CODIGO = "ABCDEFGHJKLMNPQRSTUVWXYZ23456789";
+
+export function codigoValido(codigo: string | null | undefined): string | null {
+  const c = (codigo ?? "").replace(/[\s-]/g, "").toUpperCase();
+  return /^[A-HJ-NP-Z2-9]{6}$/.test(c) ? c : null;
+}
+
+const ID_VIDEO = /^[A-Za-z0-9_-]{11}$/;
+const SITES = new Set(["youtube.com", "www.youtube.com", "m.youtube.com", "music.youtube.com", "youtu.be"]);
+
+/** Id do vídeo num link do YouTube (watch, youtu.be, shorts, embed, live). Outra coisa → null. */
+export function idDoYoutube(texto: string): string | null {
+  const t = texto.trim();
+  if (!/^(https?:\/\/)?[\w.]*youtu/i.test(t)) return null;
+  let url: URL;
+  try {
+    url = new URL(/^https?:\/\//i.test(t) ? t : `https://${t}`);
+  } catch {
+    return null;
+  }
+  if (!SITES.has(url.hostname.toLowerCase())) return null;
+  const partes = url.pathname.split("/").filter(Boolean);
+  const id =
+    url.hostname.toLowerCase() === "youtu.be"
+      ? partes[0]
+      : partes[0] === "watch"
+        ? url.searchParams.get("v")
+        : ["shorts", "embed", "live"].includes(partes[0])
+          ? partes[1]
+          : null;
+  return id && ID_VIDEO.test(id) ? id : null;
+}
+
+/** Duração ISO 8601 do YouTube ("PT3M25S") em segundos. */
+export function segundosDaDuracao(iso: string | null | undefined): number | null {
+  const m = /^P(?:(\d+)D)?(?:T(?:(\d+)H)?(?:(\d+)M)?(?:(\d+)S)?)?$/.exec(iso ?? "");
+  if (!m) return null;
+  const [d, h, min, s] = m.slice(1).map((v) => Number(v ?? 0));
+  const total = d * 86400 + h * 3600 + min * 60 + s;
+  return total > 0 ? total : null;
+}
+
+export function tempoCurto(segundos: number | null): string {
+  if (segundos == null) return "";
+  return `${Math.floor(segundos / 60)}:${String(Math.floor(segundos % 60)).padStart(2, "0")}`;
+}
+
+/** Texto igual para a mesma busca (minúsculas, sem acentos nem espaços sobrando), usado como chave do cache. */
+export function chaveDaBusca(texto: string): string {
+  return texto
+    .normalize("NFD")
+    .replace(/[\u0300-\u036f]/g, "")
+    .toLowerCase()
+    .replace(/\s+/g, " ")
+    .trim()
+    .slice(0, 100);
+}
+
+/** O YouTube devolve títulos com entidades HTML ("Evid&#234;ncias", "&amp;"). */
+export function semEntidades(texto: string): string {
+  const nomes: Record<string, string> = { amp: "&", lt: "<", gt: ">", quot: '"', apos: "'" };
+  return texto.replace(/&(?:#(\d+)|#x([0-9a-f]+)|(amp|lt|gt|quot|apos));/gi, (tudo, dec, hex, nome) => {
+    if (nome) return nomes[nome.toLowerCase()];
+    const codigo = dec ? Number(dec) : parseInt(hex, 16);
+    return codigo > 0 && codigo <= 0x10ffff ? String.fromCodePoint(codigo) : tudo;
+  });
+}
+
+const DURACAO_PADRAO = 240;
+/** Tempo entre uma música e outra: chamar, chegar ao palco e começar. */
+const INTERVALO = 30;
+
+/** Espera estimada, em minutos, até a música na posição `indice` da fila (0 = a próxima). */
+export function esperaEmMinutos(noite: Pick<Noite, "atual" | "fila">, indice: number): number {
+  const antes = [...(noite.atual ? [noite.atual] : []), ...noite.fila.slice(0, indice).filter((p) => !p.problema)];
+  const segundos = antes.reduce((s, p) => s + (p.duracao ?? DURACAO_PADRAO) + INTERVALO, 0);
+  return Math.round(segundos / 60);
+}
+
+export function nomesDosCantores(cantores: Pick<Cantor, "nome">[]): string {
+  return cantores.map((c) => c.nome).join(" e ");
+}
+
+/** O que a TV mostra sem ninguém na fila, conforme o tempo parado. */
+export function cenaDaEspera(segundosParada: number): "convite" | "cenas" | "penumbra" {
+  if (segundosParada >= 20 * 60) return "penumbra";
+  return segundosParada >= 60 ? "cenas" : "convite";
+}
+
+export const FRASES_PALCO_VAZIO = [
+  "O palco está vazio. O bardo está com sede.",
+  "Silêncio demais. Até o fantasma da adega pediu música.",
+  "O alaúde está afinado. Falta só a coragem.",
+  "Quem canta espanta os goblins. Alguém precisa começar.",
+  "O taverneiro prometeu não rir. Muito.",
+  "Um dragão dormiu de tédio na terceira mesa.",
+  "Cantar mal também conta experiência.",
+  "A última pessoa tímida virou estátua no jardim.",
+  "Role um d20 de carisma. Não importa o resultado, suba no palco.",
+  "O microfone não morde. O mímico da adega, sim.",
+];

@@ -262,8 +262,8 @@ as $$
     'id', e.id, 'video_id', e.video_id, 'titulo', e.title, 'canal_video', e.video_channel,
     'duracao', e.duration_seconds, 'status', e.status, 'pedido_por', e.requested_by,
     'faltas', e.misses, 'problema', e.video_error,
-    'chamada_restante', ceil(greatest(0, extract(epoch from e.call_until - now()))),
-    'inicio_restante', ceil(greatest(0, extract(epoch from e.starts_at - now()))),
+    'chamada_restante', case when e.call_until is not null then ceil(greatest(0, extract(epoch from e.call_until - now()))) end,
+    'inicio_restante', case when e.starts_at is not null then ceil(greatest(0, extract(epoch from e.starts_at - now()))) end,
     'cantores', (
       select jsonb_agg(jsonb_build_object(
         'pessoa_id', p.id, 'nome', coalesce(p.name, s.value ->> 'nome'), 'avatar', p.avatar,

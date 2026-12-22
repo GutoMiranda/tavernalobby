@@ -226,9 +226,9 @@ describe("Karaokê: palco", () => {
   it("chama, espera a confirmação, toca e passa para o próximo", async () => {
     const a = await pedir(caio, "A");
     await pedir(bia, "B");
-    expect((await tv()).noite?.atual).toMatchObject({ id: a, status: "chamando", chamada_restante: 60 });
+    expect((await tv()).noite?.atual).toMatchObject({ id: a, status: "chamando", chamada_restante: 60, inicio_restante: null });
     await responder(caio, a, "indo");
-    expect((await tv()).noite?.atual?.status).toBe("chamando");
+    expect((await tv()).noite?.atual).toMatchObject({ status: "chamando", inicio_restante: 5 });
     await vencer("starts_at");
     expect((await tv()).noite?.atual?.status).toBe("cantando");
     const e = await evento("terminou", a);
