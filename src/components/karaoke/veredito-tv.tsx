@@ -63,27 +63,31 @@ export function Veredito({ pedido, noite, restante, tomates, rosto, onVirou, onS
       <div>
         <div className="tv-veredito-topo">
           <Jurado humor={humorDaNota(nota.final)} />
-          {rosto}
           <div>
-            <p className="tv-olho">Veredito do robô da taverna</p>
-            <p className="tv-nome">{nomesDosCantores(pedido.cantores)}</p>
+            <div className="tv-veredito-quem">
+              {rosto}
+              <div>
+                <p className="tv-olho">Veredito do robô da taverna</p>
+                <p className="tv-nome">{nomesDosCantores(pedido.cantores)}</p>
+              </div>
+            </div>
+            {nota.final == null ? (
+              <p className="tv-texto">{votos ? `Sem nota do robô. A galera: ${galera}.` : "Sem nota do robô nesta música."}</p>
+            ) : (
+              <>
+                <p className="tv-nota">
+                  {nota.final}
+                  <span>/100</span>
+                </p>
+                <p className="tv-texto">
+                  Robô {nota.robo}
+                  {votos ? ` · galera ${nota.ajuste > 0 ? "+" : ""}${nota.ajuste} (${galera})` : " · a galera não votou"}
+                </p>
+              </>
+            )}
           </div>
         </div>
-        {nota.final == null ? (
-          <p className="tv-texto">{votos ? `Sem nota do robô. A galera: ${galera}.` : "Sem nota do robô nesta música."}</p>
-        ) : (
-          <>
-            <p className="tv-nota">
-              {nota.final}
-              <span>/100</span>
-            </p>
-            <p className="tv-texto">
-              Robô {nota.robo}
-              {votos ? ` · galera ${nota.ajuste > 0 ? "+" : ""}${nota.ajuste} (${galera})` : " · a galera não votou"}
-            </p>
-          </>
-        )}
-        <h1 className="tv-titulo tv-impacto">“{fraseDoRobo(pedido.id, nota.final, tomates)}”</h1>
+        <h1 className="tv-titulo tv-impacto">“{fraseDoRobo(noite.id, noite.cantadas.length, nota.final, tomates)}”</h1>
         <button type="button" className="tv-botao tv-botao-menor" onClick={onSeguir} autoFocus>
           Continuar
         </button>

@@ -2,6 +2,8 @@ import { describe, expect, it } from "vitest";
 
 import {
   cenaDaEspera,
+  embaralhar,
+  FRASES_PALCO_VAZIO,
   chaveDaBusca,
   codigoValido,
   esperaEmMinutos,
@@ -60,6 +62,12 @@ describe("textos e tempos", () => {
 });
 
 describe("espera", () => {
+  it("frases do palco vazio: sem repetidas, curtas e em ordem sorteada", () => {
+    expect(new Set(FRASES_PALCO_VAZIO).size).toBe(FRASES_PALCO_VAZIO.length);
+    expect(FRASES_PALCO_VAZIO.filter((f) => f.length > 66)).toEqual([]);
+    expect(embaralhar(FRASES_PALCO_VAZIO).sort()).toEqual([...FRASES_PALCO_VAZIO].sort());
+  });
+
   it("soma a música do palco e as da frente, com intervalo; a que não toca não conta", () => {
     const noite = { atual: pedido(), fila: [pedido(), pedido({ problema: true }), pedido({ duracao: null })] };
     expect(esperaEmMinutos(noite, 0)).toBe(4);
