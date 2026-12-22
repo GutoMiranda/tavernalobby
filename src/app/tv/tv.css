@@ -287,9 +287,11 @@
 .tv-video-guardado {
   visibility: hidden;
 }
-.tv-botao-menor {
+.tv-placa .tv-botao-menor {
   flex-shrink: 0;
   margin-left: calc(var(--u) * 1);
+}
+.tv-botao-menor {
   padding: calc(var(--u) * 0.6) calc(var(--u) * 2.2);
   font-size: calc(var(--u) * 1.6);
 }
@@ -413,9 +415,171 @@
   opacity: 0.4;
 }
 
+/* Reações da plateia: nas cortinas durante a música, na tela toda depois dela. Nunca em cima do vídeo. */
+.tv-voos {
+  position: absolute;
+  top: 0;
+  right: 0;
+  bottom: 0;
+  left: 0;
+  overflow: hidden;
+  pointer-events: none;
+}
+.tv-voo {
+  position: absolute;
+  bottom: calc(var(--u) * -6);
+  font-size: calc(var(--u) * 3.6);
+  line-height: 1;
+  animation: tv-sobe 2.6s ease-out both;
+}
+.tv-voo-cai {
+  top: calc(var(--u) * -6);
+  bottom: auto;
+  animation: tv-cai 0.9s ease-in both;
+}
+@keyframes tv-sobe {
+  from {
+    opacity: 1;
+    transform: translateY(0) rotate(-8deg);
+  }
+  70% {
+    opacity: 1;
+  }
+  to {
+    opacity: 0;
+    transform: translateY(calc(var(--u) * -46)) rotate(10deg);
+  }
+}
+@keyframes tv-cai {
+  from {
+    transform: translateY(0) rotate(0);
+  }
+  to {
+    transform: translateY(calc(var(--u) * 62)) rotate(540deg);
+  }
+}
+.tv-rostos {
+  position: relative;
+}
+.tv-manchas {
+  position: absolute;
+  top: 0;
+  right: 0;
+  bottom: 0;
+  left: 0;
+  z-index: 2;
+}
+.tv-manchas > span {
+  position: absolute;
+  font-size: calc(var(--u) * 2.4);
+  line-height: 1;
+}
+
+.tv-robo {
+  display: block;
+  width: calc(var(--u) * 12);
+  height: calc(var(--u) * 12);
+}
+.tv-robo-olho {
+  animation: tv-tremula 1.2s ease-in-out infinite;
+}
+.tv-tambores {
+  animation: tv-treme 0.16s linear infinite;
+}
+@keyframes tv-treme {
+  from {
+    transform: translate(-2px, 1px);
+  }
+  to {
+    transform: translate(2px, -1px);
+  }
+}
+.tv-duas.tv-veredito > div:first-child {
+  padding-right: calc(var(--u) * 3);
+}
+.tv-duas.tv-veredito > div:first-child > * + * {
+  margin-top: calc(var(--u) * 1.1);
+}
+.tv-veredito-topo {
+  display: flex;
+  align-items: center;
+}
+.tv-veredito-topo > * + * {
+  margin-left: calc(var(--u) * 1.6);
+}
+.tv-nota {
+  color: #fff8e7;
+  font-family: var(--font-titulo), Georgia, serif;
+  font-size: calc(var(--u) * 11);
+  font-weight: 700;
+  line-height: 0.9;
+  animation: tv-carimba 0.5s ease-out;
+}
+.tv-nota span {
+  color: #cdb999;
+  font-size: calc(var(--u) * 3);
+}
+@keyframes tv-carimba {
+  from {
+    opacity: 0;
+    transform: scale(2.2);
+  }
+}
+.tv-titulo.tv-impacto {
+  max-width: calc(var(--u) * 56);
+  font-size: calc(var(--u) * 3.6);
+}
+.tv-duas.tv-veredito > div:first-child > .tv-botao-menor {
+  margin-top: calc(var(--u) * 2);
+}
+.tv-pergaminho-lista {
+  flex-shrink: 0;
+  width: calc(var(--u) * 34);
+  min-width: 0;
+  padding: calc(var(--u) * 2);
+}
+.tv-ranking {
+  padding: 0;
+  list-style: none;
+  font-size: calc(var(--u) * 1.9);
+  text-align: left;
+}
+.tv-ranking li {
+  display: flex;
+  align-items: baseline;
+  padding: calc(var(--u) * 0.5) calc(var(--u) * 0.8);
+  border-radius: calc(var(--u) * 0.5);
+}
+.tv-ranking li > b {
+  flex: 1;
+  min-width: 0;
+  margin: 0 calc(var(--u) * 0.9);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.tv-ranking-nota {
+  font-weight: 800;
+}
+.tv-ranking-novo {
+  background: rgba(242, 165, 65, 0.45);
+}
+.tv-ranking-solto {
+  max-width: calc(var(--u) * 46);
+}
+.tv-ranking-solto b,
+.tv-ranking-solto .tv-ranking-nota {
+  color: #f6c879;
+}
+
 @media (prefers-reduced-motion: reduce) {
   .tv-raiz *,
   .tv-raiz *::before {
     animation: none !important;
+  }
+  /* Sem movimento, a reação aparece parada na cortina. */
+  .tv-voo {
+    top: 40%;
+    bottom: auto;
   }
 }

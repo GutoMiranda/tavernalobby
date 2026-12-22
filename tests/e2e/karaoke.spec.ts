@@ -18,3 +18,12 @@ test("a busca de músicas não responde a visitante", async ({ request }) => {
   const r = await request.get("/api/karaoke/buscar?q=evidencias", { maxRedirects: 0 });
   expect([307, 401]).toContain(r.status());
 });
+
+test("o ouvido do robô exige login, e só a página dele libera o microfone", async ({ page, request }) => {
+  await page.goto("/karaoke/ouvido");
+  await expect(page).toHaveURL(/\/entrar\?depois=%2Fkaraoke%2Fouvido/);
+  const ouvido = await request.get("/karaoke/ouvido", { maxRedirects: 0 });
+  expect(ouvido.headers()["permissions-policy"]).toContain("microphone=(self)");
+  const tv = await request.get("/tv");
+  expect(tv.headers()["permissions-policy"]).toContain("microphone=()");
+});
