@@ -1,4 +1,4 @@
-/** Tipos e regras puras do karaokê (decisão 146). O estado vem pronto do banco (migração 39). */
+/** Tipos e regras puras do karaokê (decisões 146 e 148). O estado vem pronto do banco (migrações 39 e 40). */
 
 export type Cantor = {
   pessoa_id: string | null;
@@ -11,9 +11,12 @@ export type Cantor = {
 
 export type Musica = { video_id: string; titulo: string; canal_video: string | null; duracao: number | null };
 
+/** Nota da música: o robô dá, a galera ajusta. `final` null = o robô não ouviu. */
+export type Nota = { robo: number | null; gostei: number; nao_gostei: number; ajuste: number; final: number | null };
+
 export type Pedido = Musica & {
   id: string;
-  status: "fila" | "chamando" | "cantando" | "cantada" | "pulada" | "cancelada";
+  status: "fila" | "chamando" | "cantando" | "veredito" | "cantada" | "pulada" | "cancelada";
   pedido_por: string | null;
   faltas: number;
   problema: boolean;
@@ -21,6 +24,12 @@ export type Pedido = Musica & {
   chamada_restante: number | null;
   /** Segundos para começar, depois do "Estou indo". */
   inicio_restante: number | null;
+  /** Modo tímido: sem tomates nesta música. */
+  timido?: boolean;
+  /** Segundos até o fim do veredito. Nos primeiros 6 rufam os tambores, sem nota. */
+  veredito_restante?: number | null;
+  /** Só aparece depois do suspense. */
+  nota?: Nota | null;
   cantores: Cantor[];
 };
 
@@ -30,6 +39,12 @@ export type Noite = {
   anfitriao_id: string | null;
   anfitriao: string | null;
   rodizio: boolean;
+  /** Tomates e afins liberados pelo anfitrião. */
+  zoeiras?: boolean;
+  /** Nome de quem está com o celular de ouvido do robô. */
+  ouvido?: string | null;
+  /** Só no celular: o meu voto na música do palco. */
+  meu_voto?: boolean | null;
   pausada: boolean;
   aberta: boolean;
   tv_ligada: boolean;

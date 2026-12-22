@@ -13,6 +13,7 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { vibrar } from "@/lib/efeitos";
 import { mensagemErro } from "@/lib/erros";
+import { ranking } from "@/lib/karaoke/plateia";
 import {
   type Cantor,
   codigoValido,
@@ -27,6 +28,7 @@ import { createClient } from "@/lib/supabase/client";
 
 import { useCanalDaNoite } from "./canal";
 import { EscolherCantores, EscolherMusica } from "./escolhas";
+import { ConviteOuvido, PlateiaNoCelular, RankingNoCelular } from "./plateia";
 
 export type PessoaCantora = {
   id: string;
@@ -247,6 +249,10 @@ export function PainelKaraoke({ euId, mestre, pessoas, noiteInicial, maisCantada
             fazer={fazer}
           />
 
+          {atual && (atual.status === "cantando" || atual.status === "veredito") && !canto(atual) && (
+            <PlateiaNoCelular key={atual.id} noite={noite} pedido={atual} onVotou={atualizar} />
+          )}
+
           <Button size="lg" className="h-14 text-lg" data-acao-principal onClick={() => setAberto({ tipo: "pedir" })}>
             <Plus className="size-6" aria-hidden /> Pedir uma música
           </Button>
@@ -287,6 +293,9 @@ export function PainelKaraoke({ euId, mestre, pessoas, noiteInicial, maisCantada
             )}
           </Card>
 
+          <ConviteOuvido ouvido={noite.ouvido ?? null} />
+          <RankingNoCelular colocados={ranking(noite)} />
+
           {noite.cantadas.length > 0 && (
             <Card>
               <CardHeader>
@@ -297,6 +306,7 @@ export function PainelKaraoke({ euId, mestre, pessoas, noiteInicial, maisCantada
                   {noite.cantadas.map((p) => (
                     <li key={p.id} className="break-words">
                       <b>{nomesDosCantores(p.cantores)}</b> · {p.titulo}
+                      {p.nota?.final != null && <b className="text-wood"> · nota {p.nota.final}</b>}
                     </li>
                   ))}
                 </ul>
@@ -434,13 +444,14 @@ function Palco({
 }) {
   if (!atual) return null;
   const chamando = atual.status === "chamando";
+  const veredito = atual.status === "veredito";
   const responder = (p_resposta: string, ok: string) => fazer("karaoke_responder", { p_entry: atual.id, p_resposta }, ok);
   return (
     <Card moldura={minhaVez ? "verde" : undefined}>
       <CardHeader>
         <CardTitle className="flex items-center gap-2">
           <Mic className="text-gold" aria-hidden />
-          {minhaVez ? "É a sua vez!" : chamando ? "O palco está chamando" : pausada ? "Pausado" : "No palco agora"}
+          {minhaVez ? "É a sua vez!" : chamando ? "O palco está chamando" : veredito ? "Hora do veredito" : pausada ? "Pausado" : "No palco agora"}
         </CardTitle>
       </CardHeader>
       <CardContent className="flex flex-col gap-4">
@@ -466,7 +477,17 @@ function Palco({
             )}
           </div>
         )}
-        {posso && (
+        {veredito && (
+          <p>
+            {!atual.nota
+              ? "Rufam os tambores… olhe para a TV!"
+              : atual.nota.final == null
+                ? "O robô não ouviu esta. Fica sem nota."
+                : `Nota ${atual.nota.final}!`}
+          </p>
+        )}
+        {respondo && !veredito && <ModoTimido pedido={atual} ocupado={ocupado} fazer={fazer} />}
+        {posso && !veredito && (
           <div className="flex flex-wrap gap-3">
             {!chamando && (
               <Button variant="outline" disabled={ocupado} onClick={() => fazer("karaoke_pausar", { p_pausada: !pausada })}>
@@ -481,6 +502,23 @@ function Palco({
         )}
       </CardContent>
     </Card>
+  );
+}
+
+function ModoTimido({ pedido, ocupado, fazer }: { pedido: Pedido; ocupado: boolean; fazer: Fazer }) {
+  return (
+    <label className="flex items-center gap-2 text-sm">
+      <input
+        type="checkbox"
+        className="size-5 accent-[var(--gold)]"
+        checked={!!pedido.timido}
+        disabled={ocupado}
+        onChange={(e) => fazer("karaoke_timido", { p_entry: pedido.id, p_ligado: e.target.checked })}
+      />
+      <span>
+        <b>Modo tímido</b> · sem tomates nesta música
+      </span>
+    </label>
   );
 }
 
@@ -532,6 +570,7 @@ function ItemDaFila({
           )}
         </div>
       </div>
+      {(posso || destaque) && <ModoTimido pedido={pedido} ocupado={ocupado} fazer={fazer} />}
       {posso && (
         <div className="flex flex-wrap gap-2">
           <Button size="sm" variant="outline" disabled={ocupado} onClick={onMusica}>
@@ -585,6 +624,19 @@ function Comando({ noite, ocupado, fazer }: { noite: Noite; ocupado: boolean; fa
           <span>
             <b>Rodízio</b>
             <span className="block text-sm text-muted-foreground">Ninguém canta duas seguidas se houver outra pessoa esperando.</span>
+          </span>
+        </label>
+        <label className="flex items-start gap-3">
+          <input
+            type="checkbox"
+            className="mt-1 size-5 accent-[var(--gold)]"
+            checked={noite.zoeiras !== false}
+            disabled={ocupado}
+            onChange={(e) => fazer("karaoke_configurar_zoeiras", { p_ligado: e.target.checked })}
+          />
+          <span>
+            <b>Zoeiras</b>
+            <span className="block text-sm text-muted-foreground">Tomates, ovos, galinhas e peixes liberados na TV.</span>
           </span>
         </label>
         <div className="flex flex-wrap gap-3">

@@ -13,7 +13,14 @@ const cabecalhos = [
 const nextConfig: NextConfig = {
   poweredByHeader: false,
   async headers() {
-    return [{ source: "/:path*", headers: cabecalhos }];
+    return [
+      { source: "/:path*", headers: cabecalhos },
+      // Única página que usa o microfone: o ouvido do robô do karaokê. A última regra vale.
+      {
+        source: "/karaoke/ouvido",
+        headers: [{ key: "Permissions-Policy", value: "camera=(), microphone=(self), geolocation=(), payment=()" }],
+      },
+    ];
   },
 };
 
