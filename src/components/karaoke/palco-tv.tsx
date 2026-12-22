@@ -1,0 +1,460 @@
+"use client";
+
+import { useCallback, useEffect, useRef, useState } from "react";
+
+import { LogoBrasao } from "@/components/logo";
+import { Avatar } from "@/components/personagem/avatar";
+import {
+  cenaDaEspera,
+  type EstadoTv,
+  FRASES_PALCO_VAZIO,
+  type Noite,
+  nomesDosCantores,
+  type Pedido,
+} from "@/lib/karaoke/regras";
+
+import { useCanalDaNoite } from "./canal";
+import { Qr } from "./qr";
+import { VideoYoutube } from "./video-youtube";
+
+/** Fotos têm endereço temporário que muda a cada consulta: guarda o primeiro para a imagem não piscar. */
+const fotos = new Map<string, string>();
+function fotoEstavel(pessoa: string | null, foto?: string | null) {
+  if (!pessoa || !foto) return null;
+  if (!fotos.has(pessoa)) fotos.set(pessoa, foto);
+  return fotos.get(pessoa)!;
+}
+
+async function chamar(caminho: string, corpo?: object): Promise<EstadoTv> {
+  const r = await fetch(caminho, {
+    method: corpo ? "POST" : "GET",
+    headers: corpo ? { "content-type": "application/json" } : undefined,
+    body: corpo ? JSON.stringify(corpo) : undefined,
+    cache: "no-store",
+  });
+  if (!r.ok) throw new Error(String(r.status));
+  return r.json();
+}
+
+/** Segundos que faltam, contados na TV a partir do que o servidor informou. */
+function useContagem(restante: number | null | undefined, chave: string) {
+  const [agora, setAgora] = useState(() => Date.now());
+  const [fim, setFim] = useState<number | null>(null);
+  useEffect(() => {
+    setFim(restante == null ? null : Date.now() + restante * 1000);
+    setAgora(Date.now());
+  }, [restante, chave]);
+  useEffect(() => {
+    const t = setInterval(() => setAgora(Date.now()), 250);
+    return () => clearInterval(t);
+  }, []);
+  return fim == null ? null : Math.max(0, Math.ceil((fim - agora) / 1000));
+}
+
+export function PalcoTv() {
+  const raiz = useRef<HTMLDivElement>(null);
+  const [aberta, setAberta] = useState(false);
+  const [abrindo, setAbrindo] = useState(false);
+  const [estado, setEstado] = useState<EstadoTv | null>(null);
+  const [recado, setRecado] = useState("");
+  const [semRede, setSemRede] = useState(false);
+  const [telaCheia, setTelaCheia] = useState(true);
+  const [endereco, setEndereco] = useState("");
+  const estadoRef = useRef<EstadoTv | null>(null);
+  // Só vale a resposta do pedido mais novo: uma consulta lenta não pode voltar a tela no tempo.
+  const pedidoAtual = useRef(0);
+
+  const aplicar = useCallback(async (busca: () => Promise<EstadoTv>) => {
+    const n = ++pedidoAtual.current;
+    try {
+      let novo = await busca();
+      if (novo.fase === "sem_passe" && estadoRef.current?.fase === "aguardando") {
+        novo = await chamar("/api/tv", {}); // o código venceu: mostra outro
+      }
+      if (n !== pedidoAtual.current) return;
+      setSemRede(false);
+      if (novo.fase === "sem_passe") {
+        if (estadoRef.current?.fase === "palco") setRecado("Esta TV foi desconectada. Abra as portas para um novo código.");
+        setAberta(false);
+      }
+      estadoRef.current = novo;
+      setEstado(novo);
+    } catch {
+      if (n === pedidoAtual.current) setSemRede(true);
+    }
+  }, []);
+  const atualizar = useCallback(() => aplicar(() => chamar("/api/tv")), [aplicar]);
+
+  useEffect(() => {
+    setEndereco(window.location.origin);
+    const mudou = () => setTelaCheia(!!document.fullscreenElement || !document.fullscreenEnabled);
+    document.addEventListener("fullscreenchange", mudou);
+    return () => document.removeEventListener("fullscreenchange", mudou);
+  }, []);
+
+  const maximizar = useCallback(() => {
+    raiz.current?.requestFullscreen?.().catch(() => setTelaCheia(false));
+  }, []);
+
+  async function abrir() {
+    maximizar();
+    setRecado("");
+    setAbrindo(true);
+    // Página recarregada: se o passe ainda vale, volta direto para a mesma noite.
+    await aplicar(async () => {
+      const atual = await chamar("/api/tv");
+      return atual.fase === "sem_passe" || atual.fase === "encerrada" ? chamar("/api/tv", {}) : atual;
+    });
+    setAbrindo(false);
+    if (estadoRef.current && estadoRef.current.fase !== "sem_passe") setAberta(true);
+    else setRecado("Não consegui abrir as portas. Confira a internet da TV e tente de novo.");
+  }
+
+  const noite = estado && "noite" in estado ? estado.noite : null;
+  const atual = estado?.fase === "palco" ? (noite?.atual ?? null) : null;
+  const avisarCelulares = useCanalDaNoite(aberta ? noite?.canal : null, atualizar);
+
+  // Consulta periódica: é ela que faz o palco andar. Mais rápida quando há uma contagem correndo.
+  const intervalo = estado?.fase === "aguardando" || atual?.status === "chamando" ? 2000 : 5000;
+  useEffect(() => {
+    if (!aberta) return;
+    const t = setInterval(atualizar, intervalo);
+    return () => clearInterval(t);
+  }, [aberta, intervalo, atualizar]);
+
+  // A música do palco mudou por conta do relógio: conta para os celulares.
+  const marca = atual ? `${atual.id}:${atual.status}` : "vazio";
+  useEffect(() => {
+    if (aberta && noite?.canal) avisarCelulares();
+  }, [aberta, marca, noite?.canal, avisarCelulares]);
+
+  const avisar = useCallback(
+    (evento: string, pedido: string) => aplicar(() => chamar("/api/tv/evento", { evento, pedido })),
+    [aplicar],
+  );
+
+  // Não deixa a TV apagar no meio da festa (quando o navegador permite).
+  useEffect(() => {
+    if (!aberta || !("wakeLock" in navigator)) return;
+    let trava: WakeLockSentinel | null = null;
+    const pedir = () => {
+      if (document.visibilityState === "visible")
+        navigator.wakeLock.request("screen").then(
+          (t) => (trava = t),
+          () => {},
+        );
+    };
+    pedir();
+    document.addEventListener("visibilitychange", pedir);
+    return () => {
+      document.removeEventListener("visibilitychange", pedir);
+      trava?.release().catch(() => {});
+    };
+  }, [aberta]);
+
+  return (
+    <div ref={raiz} className="tv-raiz">
+      <div className="tv-luz" aria-hidden />
+      {!aberta || !estado || estado.fase === "sem_passe" ? (
+        <Porta abrindo={abrindo} recado={recado} onAbrir={abrir} />
+      ) : estado.fase === "aguardando" ? (
+        <Senha codigo={estado.codigo} endereco={endereco} />
+      ) : estado.fase === "encerrada" ? (
+        <Despedida noite={estado.noite} />
+      ) : !atual ? (
+        <Espera noite={estado.noite} endereco={endereco} />
+      ) : atual.status === "chamando" ? (
+        <Convocacao
+          key={atual.id}
+          pedido={atual}
+          proximo={estado.noite.fila.find((p) => !p.problema)}
+          onComecar={() => avisar("comecar", atual.id)}
+          onVirou={atualizar}
+        />
+      ) : (
+        <Cantando key={atual.id} pedido={atual} noite={estado.noite} endereco={endereco} onAviso={avisar} />
+      )}
+      {aberta && semRede && <p className="tv-aviso-rede">Sem internet na TV. Tentando de novo…</p>}
+      {aberta && !telaCheia && (
+        <button type="button" className="tv-botao-canto" onClick={maximizar}>
+          Tela cheia
+        </button>
+      )}
+    </div>
+  );
+}
+
+function Porta({ abrindo, recado, onAbrir }: { abrindo: boolean; recado: string; onAbrir: () => void }) {
+  return (
+    <section className="tv-centro">
+      <div className="tv-brasao">
+        <LogoBrasao largura={420} />
+      </div>
+      <h1 className="tv-titulo">Noite de karaokê</h1>
+      <p className="tv-texto">O palco está montado e as velas, acesas. Aperte OK para entrar em tela cheia.</p>
+      <button type="button" className="tv-botao" onClick={onAbrir} disabled={abrindo} autoFocus>
+        {abrindo ? "Abrindo…" : "Abrir as portas"}
+      </button>
+      <p className="tv-recado" role="status">
+        {recado}
+      </p>
+      <p className="tv-miudo">Nenhuma conta é usada nesta TV. Um membro da Taverna libera pelo celular.</p>
+    </section>
+  );
+}
+
+function Senha({ codigo, endereco }: { codigo: string; endereco: string }) {
+  return (
+    <section className="tv-duas">
+      <div>
+        <p className="tv-olho">Senha da porta</p>
+        <h1 className="tv-titulo">Quem libera o palco?</h1>
+        <ol className="tv-passos">
+          <li>Aponte a câmera do celular para o QR code.</li>
+          <li>Entre na Taverna com a sua conta, no celular.</li>
+          <li>Confira o código e toque em “Liberar esta TV”.</li>
+        </ol>
+        <p className="tv-codigo" aria-label={`Código ${codigo.split("").join(" ")}`}>
+          {codigo.slice(0, 3)}
+          <span> </span>
+          {codigo.slice(3)}
+        </p>
+      </div>
+      {endereco && <Qr className="tv-qr tv-qr-grande" texto={`${endereco}/karaoke?tv=${codigo}`} rotulo="QR code para liberar a TV" />}
+    </section>
+  );
+}
+
+function Rosto({ pedido, tamanho }: { pedido: Pedido; tamanho: number }) {
+  return (
+    <span className="tv-rostos">
+      {pedido.cantores.map((c, i) => (
+        <Avatar
+          key={i}
+          nome={c.nome}
+          avatar={c.avatar}
+          cor={c.cor}
+          foto={fotoEstavel(c.pessoa_id, c.foto)}
+          tamanho={tamanho}
+        />
+      ))}
+    </span>
+  );
+}
+
+function Convocacao({
+  pedido,
+  proximo,
+  onComecar,
+  onVirou,
+}: {
+  pedido: Pedido;
+  proximo?: Pedido;
+  onComecar: () => void;
+  onVirou: () => void;
+}) {
+  const inicio = useContagem(pedido.inicio_restante, pedido.id);
+  const chamada = useContagem(pedido.chamada_restante, pedido.id);
+  const contando = inicio != null;
+  // Chegou a zero: pergunta na hora, sem esperar a próxima consulta.
+  const zerou = (contando ? inicio : chamada) === 0;
+  useEffect(() => {
+    if (!zerou) return;
+    const t = setTimeout(onVirou, 250);
+    return () => clearTimeout(t);
+  }, [zerou, onVirou]);
+
+  const epiteto = pedido.cantores.length === 1 ? pedido.cantores[0].epiteto : null;
+  return (
+    <section className="tv-centro">
+      <div className="tv-pergaminho">
+        <p className="tv-olho">{pedido.cantores.length > 1 ? "O palco chama a dupla" : "O palco chama"}</p>
+        <Rosto pedido={pedido} tamanho={150} />
+        <h1 className="tv-titulo">{nomesDosCantores(pedido.cantores)}</h1>
+        {epiteto && <p className="tv-epiteto">{epiteto}</p>}
+        <p className="tv-musica">{pedido.titulo}</p>
+      </div>
+      {contando ? (
+        <p className="tv-contagem" role="status">
+          {inicio || "Já!"}
+        </p>
+      ) : (
+        <>
+          <button type="button" className="tv-botao" onClick={onComecar} autoFocus>
+            Estou no palco
+          </button>
+          <p className="tv-texto">
+            Toque em “Estou indo” no celular ou aperte OK no controle. A vez passa em {chamada ?? 0} s.
+          </p>
+        </>
+      )}
+      {proximo && (
+        <p className="tv-miudo">
+          Depois: {nomesDosCantores(proximo.cantores)} · {proximo.titulo}
+        </p>
+      )}
+    </section>
+  );
+}
+
+function Cantando({
+  pedido,
+  noite,
+  endereco,
+  onAviso,
+}: {
+  pedido: Pedido;
+  noite: Noite;
+  endereco: string;
+  onAviso: (evento: string, pedido: string) => void;
+}) {
+  const [tocando, setTocando] = useState(false);
+  const [parado, setParado] = useState(false);
+  const [semYoutube, setSemYoutube] = useState(false);
+  const [empurrao, setEmpurrao] = useState(0);
+  const [aviso, setAviso] = useState<"terminou" | "problema" | null>(null);
+  const proximo = noite.fila.find((p) => !p.problema);
+  const esperando = noite.fila.filter((p) => !p.problema).length;
+
+  // Repete o aviso até o palco andar: sem isso, uma queda de internet no fim da música travaria a fila.
+  useEffect(() => {
+    if (!aviso) return;
+    onAviso(aviso, pedido.id);
+    const t = setInterval(() => onAviso(aviso, pedido.id), 4000);
+    return () => clearInterval(t);
+  }, [aviso, onAviso, pedido.id]);
+
+  // Alguns navegadores seguram o som até um OK no controle.
+  useEffect(() => {
+    if (tocando) return;
+    const t = setTimeout(() => setParado(true), 7000);
+    return () => clearTimeout(t);
+  }, [tocando]);
+  useEffect(() => {
+    if (tocando) return;
+    const tecla = (e: KeyboardEvent) => e.key === "Enter" && setEmpurrao((n) => n + 1);
+    window.addEventListener("keydown", tecla);
+    return () => window.removeEventListener("keydown", tecla);
+  }, [tocando]);
+
+  return (
+    <section className="tv-palco">
+      <div className="tv-cortina tv-cortina-e" aria-hidden>
+        <span className="tv-vela" />
+      </div>
+      <div className="tv-video">
+        <VideoYoutube
+          videoId={pedido.video_id}
+          pausado={noite.pausada}
+          empurrao={empurrao}
+          onTocando={() => {
+            setTocando(true);
+            setParado(false);
+          }}
+          onFim={() => setAviso("terminou")}
+          onProblema={() => setAviso("problema")}
+          onSemYoutube={() => setSemYoutube(true)}
+        />
+      </div>
+      <div className="tv-cortina tv-cortina-d" aria-hidden>
+        <span className="tv-vela" />
+      </div>
+      <div className="tv-placa tv-cantor">
+        <Rosto pedido={pedido} tamanho={84} />
+        <div>
+          <p className="tv-olho">{noite.pausada ? "Pausado" : "No palco"}</p>
+          <p className="tv-nome">{nomesDosCantores(pedido.cantores)}</p>
+          <p className="tv-linha">
+            {semYoutube
+              ? "O YouTube não abriu nesta TV. Pule a música pelo celular ou recarregue a página."
+              : parado && !noite.pausada
+                ? "Aperte OK no controle para soltar o som."
+                : pedido.titulo}
+          </p>
+        </div>
+      </div>
+      <div className="tv-placa">
+        <div>
+          <p className="tv-olho">A seguir</p>
+          <p className="tv-nome">{proximo ? nomesDosCantores(proximo.cantores) : "Quem se arrisca?"}</p>
+          <p className="tv-linha">
+            {proximo ? `${proximo.titulo}${esperando > 1 ? ` · ${esperando} na fila` : ""}` : "Peça uma música pelo celular."}
+          </p>
+        </div>
+      </div>
+      <div className="tv-placa tv-placa-qr">
+        {endereco && <Qr className="tv-qr" texto={`${endereco}/karaoke`} rotulo="QR code para pedir música" />}
+      </div>
+    </section>
+  );
+}
+
+function Espera({ noite, endereco }: { noite: Noite; endereco: string }) {
+  const [parada, setParada] = useState(0);
+  useEffect(() => {
+    const inicio = Date.now();
+    const t = setInterval(() => setParada(Math.floor((Date.now() - inicio) / 1000)), 1000);
+    return () => clearInterval(t);
+  }, []);
+  const cena = cenaDaEspera(parada);
+  const volta = Math.floor(parada / 12);
+  const mostrarCantadas = cena === "cenas" && volta % 3 === 2 && noite.cantadas.length > 0;
+  const frase = FRASES_PALCO_VAZIO[(cena === "convite" ? 0 : volta) % FRASES_PALCO_VAZIO.length];
+  const comProblema = noite.fila.find((p) => p.problema);
+  const hora = new Date().toLocaleTimeString("pt-BR", { hour: "2-digit", minute: "2-digit", timeZone: "America/Sao_Paulo" });
+
+  return (
+    <section className={`tv-duas ${cena === "penumbra" ? "tv-penumbra" : ""}`}>
+      <div>
+        <p className="tv-olho">Taverna em espera{noite.anfitriao ? ` · anfitrião: ${noite.anfitriao}` : ""}</p>
+        {cena === "penumbra" ? (
+          <p className="tv-relogio">{hora}</p>
+        ) : mostrarCantadas ? (
+          <>
+            <h1 className="tv-titulo">Já subiram ao palco</h1>
+            <ul className="tv-lista">
+              {noite.cantadas.slice(0, 5).map((p) => (
+                <li key={p.id}>
+                  <b>{nomesDosCantores(p.cantores)}</b> · {p.titulo}
+                </li>
+              ))}
+            </ul>
+          </>
+        ) : (
+          <h1 className="tv-titulo tv-frase" key={frase}>
+            {frase}
+          </h1>
+        )}
+        <p className="tv-texto">
+          {comProblema
+            ? `“${comProblema.titulo}” não toca fora do YouTube. ${nomesDosCantores(comProblema.cantores)}, escolha outra versão no celular.`
+            : "Aponte a câmera para o QR code e peça a primeira música."}
+        </p>
+      </div>
+      {endereco && <Qr className="tv-qr tv-qr-grande" texto={`${endereco}/karaoke`} rotulo="QR code para pedir música" />}
+    </section>
+  );
+}
+
+function Despedida({ noite }: { noite: Noite }) {
+  const n = noite.cantadas.length;
+  return (
+    <section className="tv-centro">
+      <p className="tv-olho">As velas se apagam</p>
+      <h1 className="tv-titulo">Fim da noite de karaokê</h1>
+      <p className="tv-texto">
+        {n === 0
+          ? "Ninguém cantou, e o fantasma da adega agradece o silêncio."
+          : `${n} ${n === 1 ? "música cantada" : "músicas cantadas"}. O taverneiro nunca mais será o mesmo.`}
+      </p>
+      <ul className="tv-lista">
+        {noite.cantadas.slice(0, 6).map((p) => (
+          <li key={p.id}>
+            <b>{nomesDosCantores(p.cantores)}</b> · {p.titulo}
+          </li>
+        ))}
+      </ul>
+      <p className="tv-miudo">Esta TV já não tem acesso à noite.</p>
+    </section>
+  );
+}

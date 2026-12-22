@@ -89,6 +89,18 @@ Pix com confirmação automática no Baú. Taxa zero no Pix pelo link. O dinheir
 - O resumo usa o agendamento grátis da Vercel (Cron, 1 vez por dia, por volta das 9h). Crie a variável `CRON_SECRET` com um texto aleatório. No PowerShell: `[guid]::NewGuid().ToString("N") + [guid]::NewGuid().ToString("N")` e copie o resultado (**segredo**). A Vercel usa esse valor sozinha para chamar o site.
 - Na Vercel: em **Settings → Environments → Production → Environment Variables**, adicione as variáveis e faça **Deployments → ⋯ no mais recente → Redeploy**.
 
+## 9. Busca de músicas do karaokê (YouTube)
+
+Opcional: sem esta chave, o karaokê funciona colando o link do YouTube. Com ela, dá para buscar pelo nome.
+É grátis, até 100 buscas por dia (buscas repetidas não gastam).
+
+1. Abra https://console.cloud.google.com/apis/library/youtube.googleapis.com?project=rotaschacara e clique em **Ativar**.
+2. Abra https://console.cloud.google.com/apis/credentials?project=rotaschacara → **Criar credenciais → Chave de API**.
+3. Em **Restrições de API**, escolha **Restringir chave** e marque só **YouTube Data API v3**. Em restrições de aplicativo, deixe **Nenhuma** (a chave fica só no servidor).
+4. Na Vercel → projeto → **Settings → Environment Variables**, crie `YOUTUBE_API_KEY` com a chave e faça **Redeploy**. No PC, coloque também no `.env.local`.
+
+A TV precisa também da `SUPABASE_SERVICE_ROLE_KEY` (seção 2), que o site já usa.
+
 ## Resumo das variáveis (`.env.local`)
 
 ```

@@ -11,6 +11,9 @@ const PUBLICAS = [
   "/offline",
   "/api/infinitepay",
   "/api/cron",
+  // TV do karaokê: sem conta, só com o passe da noite (decisão 146).
+  "/tv",
+  "/api/tv",
   "/privacidade",
   "/termos",
 ];

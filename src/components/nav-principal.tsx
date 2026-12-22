@@ -12,6 +12,7 @@ export function NavPrincipal({ salao }: { salao: boolean }) {
     { href: "/", rotulo: "Taverna" },
     { href: "/aventuras", rotulo: "Aventuras" },
     { href: "/familia", rotulo: "Minha família" },
+    { href: "/karaoke", rotulo: "Karaokê" },
     { href: "/conquistas", rotulo: "Conquistas" },
     ...(salao ? [{ href: "/mestre", rotulo: "Salão do Mestre" }] : []),
   ];
