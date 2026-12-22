@@ -51,6 +51,11 @@ function useContagem(restante: number | null | undefined, chave: string) {
   return fim == null ? null : Math.max(0, Math.ceil((fim - agora) / 1000));
 }
 
+type EstadoVideo = {
+  pedido: string;
+  situacao: "abrindo" | "tocando" | "segurou" | "terminou" | "problema" | "sem_youtube";
+};
+
 export function PalcoTv() {
   const raiz = useRef<HTMLDivElement>(null);
   const [aberta, setAberta] = useState(false);
@@ -152,6 +157,23 @@ export function PalcoTv() {
     };
   }, [aberta]);
 
+  // O player do YouTube vive fora das cenas, para ser o mesmo a noite toda.
+  const cantando = atual?.status === "cantando" ? atual : null;
+  const [video, setVideo] = useState<EstadoVideo>({ pedido: "", situacao: "abrindo" });
+  const [empurrao, setEmpurrao] = useState(0);
+  const situacao = video.pedido === cantando?.id ? video.situacao : "abrindo";
+  const mudarVideo = (situacao: EstadoVideo["situacao"]) => (pedido: string) => setVideo({ pedido, situacao });
+
+  // Repete o aviso até o palco andar: sem isso, uma queda de internet no fim da música travaria a fila.
+  const aviso = situacao === "terminou" || situacao === "problema" ? situacao : null;
+  const cantandoId = cantando?.id;
+  useEffect(() => {
+    if (!aviso || !cantandoId) return;
+    avisar(aviso, cantandoId);
+    const t = setInterval(() => avisar(aviso, cantandoId), 4000);
+    return () => clearInterval(t);
+  }, [aviso, avisar, cantandoId]);
+
   return (
     <div ref={raiz} className="tv-raiz">
       <div className="tv-luz" aria-hidden />
@@ -172,7 +194,26 @@ export function PalcoTv() {
           onVirou={atualizar}
         />
       ) : (
-        <Cantando key={atual.id} pedido={atual} noite={estado.noite} endereco={endereco} onAviso={avisar} />
+        <Cantando
+          key={atual.id}
+          pedido={atual}
+          noite={estado.noite}
+          endereco={endereco}
+          situacao={situacao}
+          onEmpurrar={() => setEmpurrao((n) => n + 1)}
+        />
+      )}
+      {aberta && (
+        <VideoYoutube
+          musica={cantando && { pedido: cantando.id, video_id: cantando.video_id }}
+          pausado={!!noite?.pausada}
+          empurrao={empurrao}
+          onTocando={mudarVideo("tocando")}
+          onSegurou={mudarVideo("segurou")}
+          onFim={mudarVideo("terminou")}
+          onProblema={mudarVideo("problema")}
+          onSemYoutube={() => cantando && setVideo({ pedido: cantando.id, situacao: "sem_youtube" })}
+        />
       )}
       {aberta && semRede && <p className="tv-aviso-rede">Sem internet na TV. Tentando de novo…</p>}
       {aberta && !telaCheia && (
@@ -301,61 +342,38 @@ function Cantando({
   pedido,
   noite,
   endereco,
-  onAviso,
+  situacao,
+  onEmpurrar,
 }: {
   pedido: Pedido;
   noite: Noite;
   endereco: string;
-  onAviso: (evento: string, pedido: string) => void;
+  situacao: EstadoVideo["situacao"];
+  onEmpurrar: () => void;
 }) {
-  const [tocando, setTocando] = useState(false);
-  const [parado, setParado] = useState(false);
-  const [semYoutube, setSemYoutube] = useState(false);
-  const [empurrao, setEmpurrao] = useState(0);
-  const [aviso, setAviso] = useState<"terminou" | "problema" | null>(null);
   const proximo = noite.fila.find((p) => !p.problema);
   const esperando = noite.fila.filter((p) => !p.problema).length;
+  const segurou = situacao === "segurou" && !noite.pausada;
 
-  // Repete o aviso até o palco andar: sem isso, uma queda de internet no fim da música travaria a fila.
+  // O OK do controle solta o som, mesmo que o foco esteja em outro lugar.
+  const empurrar = useRef(onEmpurrar);
   useEffect(() => {
-    if (!aviso) return;
-    onAviso(aviso, pedido.id);
-    const t = setInterval(() => onAviso(aviso, pedido.id), 4000);
-    return () => clearInterval(t);
-  }, [aviso, onAviso, pedido.id]);
-
-  // Alguns navegadores seguram o som até um OK no controle.
+    empurrar.current = onEmpurrar;
+  });
   useEffect(() => {
-    if (tocando) return;
-    const t = setTimeout(() => setParado(true), 7000);
-    return () => clearTimeout(t);
-  }, [tocando]);
-  useEffect(() => {
-    if (tocando) return;
-    const tecla = (e: KeyboardEvent) => e.key === "Enter" && setEmpurrao((n) => n + 1);
+    if (situacao !== "abrindo" && situacao !== "segurou") return;
+    const tecla = (e: KeyboardEvent) => e.key === "Enter" && !(e.target instanceof HTMLButtonElement) && empurrar.current();
     window.addEventListener("keydown", tecla);
     return () => window.removeEventListener("keydown", tecla);
-  }, [tocando]);
+  }, [situacao]);
 
   return (
     <section className="tv-palco">
       <div className="tv-cortina tv-cortina-e" aria-hidden>
         <span className="tv-vela" />
       </div>
-      <div className="tv-video">
-        <VideoYoutube
-          videoId={pedido.video_id}
-          pausado={noite.pausada}
-          empurrao={empurrao}
-          onTocando={() => {
-            setTocando(true);
-            setParado(false);
-          }}
-          onFim={() => setAviso("terminou")}
-          onProblema={() => setAviso("problema")}
-          onSemYoutube={() => setSemYoutube(true)}
-        />
-      </div>
+      {/* Lugar do vídeo: o player fica por cima, fora desta cena. */}
+      <div className="tv-video" />
       <div className="tv-cortina tv-cortina-d" aria-hidden>
         <span className="tv-vela" />
       </div>
@@ -365,13 +383,18 @@ function Cantando({
           <p className="tv-olho">{noite.pausada ? "Pausado" : "No palco"}</p>
           <p className="tv-nome">{nomesDosCantores(pedido.cantores)}</p>
           <p className="tv-linha">
-            {semYoutube
+            {situacao === "sem_youtube"
               ? "O YouTube não abriu nesta TV. Pule a música pelo celular ou recarregue a página."
-              : parado && !noite.pausada
-                ? "Aperte OK no controle para soltar o som."
+              : segurou
+                ? "O navegador segurou o som. Basta um OK, só nesta vez."
                 : pedido.titulo}
           </p>
         </div>
+        {segurou && (
+          <button type="button" className="tv-botao tv-botao-menor" onClick={onEmpurrar} autoFocus>
+            Tocar
+          </button>
+        )}
       </div>
       <div className="tv-placa">
         <div>

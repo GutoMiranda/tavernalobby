@@ -100,3 +100,4 @@ Legenda: [ ] a fazer · [~] em andamento · [x] pronto (lint + typecheck + teste
 - 16/12/2026: mais 13 receitas escolhidas pelo dono no caderno (decisão 144, migração 37). Aguardando o dono aplicar as migrações 36 e 37.
 - 16/12/2026: quatro cuscuz e purê de batata no caderno (decisão 145, migração 38). Aguardando o dono aplicar a migração 38.
 - 21/12/2026: karaokê na TV, etapas 1 e 2: TV sem login liberada pelo celular, tela cheia, busca ou link do YouTube, cantores e duetos, fila editável, convocação e taverna em espera (decisão 146, migração 39). 465 testes Vitest e 14 Playwright passando. Aguardando o dono aplicar a migração 39 e, se quiser a busca por nome, criar a `YOUTUBE_API_KEY`.
+- 21/12/2026: karaokê publicado (migração 39 aplicada pelo dono) e testado por ele com link do YouTube. O vídeo pediu um clique para começar; agora o player é um só por noite e começa sozinho (decisão 147). Lint, typecheck, Vitest e Playwright passando.
