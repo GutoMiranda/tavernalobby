@@ -76,7 +76,7 @@ const FRASES = {
   surdo: [
     "Meus ouvidos estavam no conserto.",
     "Ninguém ligou meu ouvido. Vou fingir que foi lindo.",
-    "Sem ouvido, sem nota. Regras da guilda dos robôs.",
+    "Sem ouvido, sem nota. Regras da guilda dos bardos.",
   ],
 };
 

@@ -5,25 +5,7 @@ import { type ReactNode, useEffect } from "react";
 import { type Colocado, fraseDoRobo, ranking } from "@/lib/karaoke/plateia";
 import { type Noite, nomesDosCantores, type Pedido } from "@/lib/karaoke/regras";
 
-/** O robô da taverna: caneca de lata com olhos de vela. */
-function Robo({ surdo }: { surdo?: boolean }) {
-  return (
-    <svg className="tv-robo" viewBox="0 0 120 120" role="img" aria-label="Robô da taverna">
-      <path d="M60 22V10" stroke="#8a5222" strokeWidth="4" />
-      <circle cx="60" cy="8" r="6" fill="#f2a541" />
-      <rect x="22" y="24" width="76" height="62" rx="12" fill="#9b8c74" stroke="#3a210c" strokeWidth="4" />
-      <rect x="6" y="44" width="14" height="24" rx="5" fill={surdo ? "#5b5145" : "#f2a541"} stroke="#3a210c" strokeWidth="3" />
-      <rect x="100" y="44" width="14" height="24" rx="5" fill={surdo ? "#5b5145" : "#f2a541"} stroke="#3a210c" strokeWidth="3" />
-      <circle cx="44" cy="48" r="10" fill="#1d1611" />
-      <circle cx="76" cy="48" r="10" fill="#1d1611" />
-      <circle className="tv-robo-olho" cx="44" cy="48" r="5" fill="#f2a541" />
-      <circle className="tv-robo-olho" cx="76" cy="48" r="5" fill="#f2a541" />
-      <rect x="40" y="66" width="40" height="10" rx="3" fill="#1d1611" />
-      <path d="M50 66v10M60 66v10M70 66v10" stroke="#f2a541" strokeWidth="2" />
-      <path d="M34 90h52l6 26H28z" fill="#8a5222" stroke="#3a210c" strokeWidth="4" />
-    </svg>
-  );
-}
+import { humorDaNota, Jurado } from "./jurado-tv";
 
 export function ListaRanking({ colocados, destaque }: { colocados: Colocado[]; destaque?: string }) {
   return (
@@ -63,7 +45,7 @@ export function Veredito({ pedido, noite, restante, tomates, rosto, onVirou, onS
   if (!nota) {
     return (
       <section className="tv-centro">
-        <Robo />
+        <Jurado humor="tambores" />
         <h1 className="tv-titulo tv-tambores">Rufem os tambores…</h1>
         <p className="tv-texto">
           Última chance: <b>gostei</b> ou <b>não gostei</b>, no celular.
@@ -80,7 +62,7 @@ export function Veredito({ pedido, noite, restante, tomates, rosto, onVirou, onS
     <section className="tv-duas tv-veredito">
       <div>
         <div className="tv-veredito-topo">
-          <Robo surdo={nota.final == null} />
+          <Jurado humor={humorDaNota(nota.final)} />
           {rosto}
           <div>
             <p className="tv-olho">Veredito do robô da taverna</p>
