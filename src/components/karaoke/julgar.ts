@@ -30,12 +30,14 @@ export function useNoiteViva(noiteInicial: Noite | null) {
   return { supabase, noite, noiteRef, atualizar, avisarTodos };
 }
 
+export type NoiteViva = ReturnType<typeof useNoiteViva>;
+
 /**
  * Ouvido do robô: mede a voz da música do palco e manda só a nota. `iniciar` devolve null se deu certo, ou o
  * motivo da recusa. `onRecusou` avisa se parou no meio (outro celular assumiu, palco fechado).
  */
 export function useJulgar(
-  { supabase, noiteRef }: Pick<ReturnType<typeof useNoiteViva>, "supabase" | "noiteRef">,
+  { supabase, noiteRef }: Pick<NoiteViva, "supabase" | "noiteRef">,
   onRecusou: (motivo: string) => void,
 ) {
   const [volume, setVolume] = useState(0);
